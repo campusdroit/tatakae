@@ -1,0 +1,275 @@
+// Recettes TATAKAE : abordables, faisables dans un studio (1-2 feux, micro-ondes,
+// mini-four facultatif), variées et gourmandes. Aucune n'interdit le plaisir.
+// Ingrédient : [quantité, unité, nom, rayon]. Quantités pour `servings` portions.
+
+export const AISLES = {
+  legumes: 'Fruits & légumes',
+  proteines: 'Viande, poisson & œufs',
+  frais: 'Crèmerie & frais',
+  epicerie: 'Épicerie',
+  surgeles: 'Surgelés',
+  pain: 'Boulangerie',
+  placard: 'À vérifier dans les placards',
+};
+
+export const SLOTS = {
+  breakfast: { label: 'Petit-déj', long: 'Petit-déjeuner', emoji: '☀️' },
+  lunch: { label: 'Déjeuner', long: 'Déjeuner', emoji: '🥗' },
+  dinner: { label: 'Dîner', long: 'Dîner', emoji: '🌙' },
+  snack: { label: 'Collation', long: 'Collation', emoji: '🍌' },
+};
+
+export const BALANCE = {
+  proteines: { label: 'Protéines', color: 'coral' },
+  legumes: { label: 'Légumes', color: 'sage' },
+  feculents: { label: 'Féculents', color: 'sun' },
+  fruits: { label: 'Fruit', color: 'plum' },
+};
+
+export const RECIPES = [
+  // ===================== PETITS-DÉJEUNERS =====================
+  {
+    id: 'bol-fb-banane', name: 'Bol fromage blanc, banane & avoine', emoji: '🥣', color: 'sun',
+    kind: ['breakfast', 'snack'], time: 5, level: 'rapide', servings: 1, tags: ['sans cuisson'],
+    balance: ['proteines', 'feculents', 'fruits'],
+    ingredients: [[150, 'g', 'fromage blanc', 'frais'], [1, '', 'banane', 'legumes'], [30, 'g', 'flocons d’avoine', 'epicerie'], [1, 'c. à café', 'miel', 'placard']],
+    steps: ['Verse le fromage blanc dans un bol.', 'Ajoute la banane en rondelles et les flocons d’avoine.', 'Un filet de miel, et c’est prêt.'],
+    swaps: ['Pas de fromage blanc → yaourt nature ou skyr', 'Pas de banane → pomme râpée ou fruits rouges surgelés', 'Pas d’avoine → muesli ou granola'],
+  },
+  {
+    id: 'overnight-oats', name: 'Overnight oats banane-cacao', emoji: '🫙', color: 'plum',
+    kind: ['breakfast'], time: 5, level: 'rapide', servings: 2, batch: true, tags: ['sans cuisson', 'à préparer la veille'],
+    balance: ['proteines', 'feculents', 'fruits'],
+    ingredients: [[80, 'g', 'flocons d’avoine', 'epicerie'], [250, 'ml', 'lait', 'frais'], [150, 'g', 'fromage blanc', 'frais'], [1, '', 'banane', 'legumes'], [2, 'c. à café', 'cacao en poudre', 'placard']],
+    steps: ['Dans deux bocaux, répartis avoine, lait, fromage blanc et cacao.', 'Mélange bien, ferme et laisse au frigo toute la nuit.', 'Le matin, ajoute la banane en rondelles.'],
+    swaps: ['Lait végétal possible', 'Cacao → cannelle'],
+    tip: 'Se garde 2 jours au frigo : un petit-déj déjà prêt pour demain aussi.',
+  },
+  {
+    id: 'pancakes-banane', name: 'Pancakes banane (3 ingrédients)', emoji: '🥞', color: 'sun',
+    kind: ['breakfast', 'dessert'], time: 12, level: 'facile', servings: 1, tags: ['plaisir'],
+    balance: ['proteines', 'feculents', 'fruits'],
+    ingredients: [[1, '', 'banane (bien mûre)', 'legumes'], [2, '', 'œufs', 'proteines'], [30, 'g', 'flocons d’avoine', 'epicerie'], [1, 'filet', 'huile', 'placard']],
+    steps: ['Écrase la banane à la fourchette.', 'Ajoute les œufs et l’avoine, mélange.', 'Dans une poêle huilée à feu moyen, verse de petites louches.', 'Retourne quand des bulles apparaissent (1-2 min par face).'],
+    swaps: ['Ajoute quelques pépites de chocolat si tu veux', 'Avoine → farine'],
+  },
+  {
+    id: 'tartines-oeufs', name: 'Tartines œufs brouillés & tomate', emoji: '🍳', color: 'coral',
+    kind: ['breakfast', 'dinner'], time: 8, level: 'rapide', servings: 1, tags: ['plan B'],
+    balance: ['proteines', 'feculents', 'legumes'],
+    ingredients: [[2, '', 'œufs', 'proteines'], [2, 'tranches', 'pain complet', 'pain'], [1, '', 'tomate', 'legumes'], [1, 'noisette', 'beurre', 'frais']],
+    steps: ['Fais griller le pain.', 'Bats les œufs, cuis-les doucement dans une poêle beurrée en remuant.', 'Dépose sur les tartines avec la tomate en tranches, sel, poivre.'],
+    swaps: ['Tomate → avocat ou épinards', 'Pain → wrap'],
+  },
+
+  // ===================== REPAS — RAPIDES =====================
+  {
+    id: 'pates-dinde-courgette', name: 'Pâtes dinde, courgette & tomate', emoji: '🍝', color: 'coral',
+    kind: ['meal'], time: 20, level: 'rapide', servings: 1, tags: [],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[80, 'g', 'pâtes complètes', 'epicerie'], [120, 'g', 'escalope de dinde', 'proteines'], [1, '', 'courgette', 'legumes'], [150, 'g', 'coulis de tomate', 'epicerie'], [1, 'c. à soupe', 'parmesan râpé', 'frais'], [1, 'filet', 'huile d’olive', 'placard']],
+    steps: ['Fais cuire les pâtes selon le paquet.', 'Pendant ce temps, coupe la dinde en dés et la courgette en demi-rondelles.', 'Fais dorer la dinde dans l’huile 5 min, ajoute la courgette 5 min.', 'Verse le coulis, laisse mijoter 3 min, mélange aux pâtes et parsème de parmesan.'],
+    swaps: ['Dinde → poulet, thon ou pois chiches', 'Courgette → poivron, champignons ou épinards surgelés'],
+  },
+  {
+    id: 'gnocchis-poeles', name: 'Gnocchis poêlés, épinards & mozzarella', emoji: '🥟', color: 'sage',
+    kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['plaisir'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[200, 'g', 'gnocchis', 'frais'], [100, 'g', 'épinards (frais ou surgelés)', 'surgeles'], [8, '', 'tomates cerises', 'legumes'], [60, 'g', 'mozzarella', 'frais'], [1, 'filet', 'huile d’olive', 'placard']],
+    steps: ['Fais dorer les gnocchis dans l’huile, sans les cuire à l’eau, 6-7 min.', 'Ajoute les épinards et les tomates coupées en deux, 3 min.', 'Hors du feu, ajoute la mozzarella en morceaux qui va fondre doucement.'],
+    swaps: ['Mozzarella → feta ou parmesan', 'Ajoute un œuf au plat pour plus de protéines'],
+  },
+  {
+    id: 'riz-saute-oeufs', name: 'Riz sauté aux œufs & légumes', emoji: '🍚', color: 'sun',
+    kind: ['meal'], time: 12, level: 'rapide', servings: 1, tags: ['anti-gaspi', 'plan B'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[150, 'g', 'riz cuit (ou sachet micro-ondes)', 'epicerie'], [2, '', 'œufs', 'proteines'], [150, 'g', 'mélange de légumes surgelés', 'surgeles'], [1, 'c. à soupe', 'sauce soja', 'placard'], [1, 'filet', 'huile', 'placard']],
+    steps: ['Fais revenir les légumes surgelés dans l’huile 5 min.', 'Pousse-les sur le côté, casse les œufs et brouille-les.', 'Ajoute le riz, la sauce soja, et fais sauter 3 min à feu vif.'],
+    swaps: ['Ajoute des restes de dinde ou de poulet', 'Riz de la veille = encore meilleur'],
+  },
+  {
+    id: 'pizza-tortilla', name: 'Pizza tortilla express', emoji: '🍕', color: 'coral',
+    kind: ['meal'], time: 12, level: 'rapide', servings: 1, tags: ['plaisir'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[1, '', 'grande tortilla (wrap)', 'pain'], [3, 'c. à soupe', 'coulis de tomate', 'epicerie'], [2, 'tranches', 'jambon ou blanc de dinde', 'proteines'], [4, '', 'champignons', 'legumes'], [60, 'g', 'mozzarella', 'frais'], [1, 'pincée', 'origan', 'placard']],
+    steps: ['Étale le coulis sur la tortilla.', 'Ajoute jambon, champignons émincés et mozzarella.', 'Cuis à la poêle couverte 6-8 min à feu moyen (ou 8 min au mini-four).', 'Origan, et à déguster.'],
+    swaps: ['Ajoute ce qui reste dans le frigo : poivron, olives, œuf, maïs…', 'Une salade verte à côté si tu en as'],
+  },
+  {
+    id: 'wrap-dinde', name: 'Wrap dinde, crudités & sauce fromage blanc', emoji: '🌯', color: 'sage',
+    kind: ['meal'], time: 8, level: 'rapide', servings: 1, tags: ['sans cuisson', 'plan B', 'à emporter'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[1, '', 'grande tortilla (wrap)', 'pain'], [3, 'tranches', 'blanc de dinde', 'proteines'], [2, 'c. à soupe', 'fromage blanc', 'frais'], [1, 'poignée', 'salade', 'legumes'], [0.5, '', 'carotte râpée', 'legumes'], [0.25, '', 'concombre', 'legumes']],
+    steps: ['Mélange le fromage blanc avec sel, poivre et herbes.', 'Tartine le wrap, ajoute dinde, salade, carotte et concombre.', 'Roule bien serré, coupe en deux.'],
+    swaps: ['Dinde → thon, œuf dur ou houmous', 'Fromage blanc → houmous'],
+  },
+  {
+    id: 'pates-thon-tomate', name: 'One-pot pâtes tomate, thon & olives', emoji: '🥘', color: 'coral',
+    kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['une casserole'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[80, 'g', 'pâtes', 'epicerie'], [1, 'petite boîte', 'thon au naturel', 'epicerie'], [200, 'g', 'tomates concassées', 'epicerie'], [6, '', 'olives', 'epicerie'], [1, 'poignée', 'épinards ou petits pois surgelés', 'surgeles']],
+    steps: ['Dans une casserole, mets pâtes, tomates concassées et 250 ml d’eau.', 'Porte à ébullition et cuis 10-12 min en remuant, jusqu’à absorption.', 'Ajoute les légumes surgelés les 4 dernières minutes, puis le thon et les olives.'],
+    swaps: ['Thon → dinde, poulet ou haricots blancs', 'Ajoute du parmesan'],
+  },
+  {
+    id: 'shakshuka', name: 'Œufs pochés à la tomate (shakshuka)', emoji: '🍅', color: 'coral',
+    kind: ['meal'], time: 18, level: 'facile', servings: 1, tags: ['une poêle'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[2, '', 'œufs', 'proteines'], [200, 'g', 'tomates concassées', 'epicerie'], [0.5, '', 'poivron', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1, 'c. à café', 'paprika', 'placard'], [2, 'tranches', 'pain', 'pain']],
+    steps: ['Fais revenir oignon et poivron émincés 5 min.', 'Ajoute tomates et paprika, laisse mijoter 5 min.', 'Creuse deux puits, casse les œufs, couvre et cuis 5-6 min.', 'Sers avec le pain pour saucer.'],
+    swaps: ['Pain → riz ou semoule', 'Ajoute de la feta à la fin'],
+  },
+  {
+    id: 'tortilla-espagnole', name: 'Omelette pommes de terre & poivrons', emoji: '🥔', color: 'sun',
+    kind: ['meal'], time: 25, level: 'facile', servings: 2, tags: ['se mange froid'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[4, '', 'œufs', 'proteines'], [300, 'g', 'pommes de terre', 'legumes'], [1, '', 'poivron', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1, 'c. à soupe', 'huile d’olive', 'placard']],
+    steps: ['Coupe les pommes de terre en fines rondelles, cuis-les 5 min au micro-ondes (couvertes, avec un fond d’eau).', 'Fais-les dorer à la poêle avec oignon et poivron 8 min.', 'Verse les œufs battus salés, couvre et cuis 8 min à feu doux.', 'Retourne avec une assiette et cuis 2 min de l’autre côté.'],
+    swaps: ['Ajoute des dés de dinde ou de jambon', 'Une salade verte à côté'],
+    tip: 'La 2e part se mange froide le lendemain midi.',
+  },
+
+  // ===================== REPAS — BATCH COOKING =====================
+  {
+    id: 'curry-pois-chiches', name: 'Curry doux pois chiches & riz', emoji: '🍛', color: 'sun',
+    kind: ['meal'], time: 30, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [1, 'brique (20 cl)', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry en poudre', 'placard'], [210, 'g', 'riz', 'epicerie']],
+    steps: ['Lance la cuisson du riz.', 'Fais revenir l’oignon émincé avec le curry 3 min.', 'Ajoute tomates, lait de coco, pois chiches égouttés et épinards.', 'Laisse mijoter 15 min à couvert. Répartis en 3 boîtes.'],
+    swaps: ['Ajoute de la dinde en dés pour plus de protéines', 'Riz → pain naan ou semoule'],
+    tip: '3 portions : se garde 3 jours au frigo, ou se congèle.',
+  },
+  {
+    id: 'chili-dinde', name: 'Chili de dinde & haricots rouges', emoji: '🌶️', color: 'coral',
+    kind: ['meal'], time: 35, level: 'facile', servings: 3, batch: true, tags: ['batch'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[350, 'g', 'dinde hachée (ou bœuf 5 %)', 'proteines'], [1, 'boîte (400 g)', 'haricots rouges', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'poivron', 'legumes'], [1, '', 'oignon', 'legumes'], [150, 'g', 'maïs', 'epicerie'], [2, 'c. à café', 'cumin & paprika', 'placard'], [210, 'g', 'riz', 'epicerie']],
+    steps: ['Fais revenir oignon et poivron 5 min, ajoute la viande et les épices.', 'Quand la viande est dorée, ajoute tomates, haricots égouttés et maïs.', 'Laisse mijoter 20 min. Sers avec le riz.', 'Répartis en boîtes pour les jours suivants.'],
+    swaps: ['Version végé : double haricots + lentilles', 'Riz → tortillas ou pommes de terre'],
+    tip: 'Encore meilleur le lendemain. Se congèle très bien.',
+  },
+  {
+    id: 'minestrone', name: 'Minestrone gourmand aux petites pâtes', emoji: '🥣', color: 'sage',
+    kind: ['meal'], time: 30, level: 'facile', servings: 3, batch: true, tags: ['batch', 'réconfort'],
+    balance: ['legumes', 'feculents', 'proteines'],
+    ingredients: [[1, '', 'courgette', 'legumes'], [2, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [400, 'g', 'tomates concassées', 'epicerie'], [1, 'boîte (400 g)', 'haricots blancs', 'epicerie'], [90, 'g', 'petites pâtes', 'epicerie'], [1, '', 'cube de bouillon', 'placard'], [3, 'c. à soupe', 'parmesan râpé', 'frais']],
+    steps: ['Coupe tous les légumes en petits dés et fais-les revenir 5 min.', 'Ajoute tomates, 800 ml d’eau et le bouillon. Laisse cuire 15 min.', 'Ajoute pâtes et haricots, 8 min de plus.', 'Sers avec du parmesan.'],
+    swaps: ['Tous les légumes du frigo fonctionnent', 'Ajoute un œuf poché dans le bol'],
+  },
+  {
+    id: 'bowl-dinde-paprika', name: 'Bowl dinde paprika, riz & haricots verts', emoji: '🥙', color: 'coral',
+    kind: ['meal'], time: 25, level: 'facile', servings: 2, batch: true, tags: ['batch', 'à emporter'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[250, 'g', 'escalopes de dinde', 'proteines'], [140, 'g', 'riz', 'epicerie'], [300, 'g', 'haricots verts surgelés', 'surgeles'], [2, 'c. à café', 'paprika', 'placard'], [4, 'c. à soupe', 'fromage blanc', 'frais'], [1, '', 'citron', 'legumes']],
+    steps: ['Cuis le riz et les haricots verts (à la vapeur ou au micro-ondes).', 'Coupe la dinde en lanières, roule-la dans paprika, sel, poivre.', 'Saisis-la 6-7 min à la poêle.', 'Sauce : fromage blanc + citron + herbes. Monte 2 bowls.'],
+    swaps: ['Dinde → poulet ou tofu', 'Haricots verts → brocoli'],
+  },
+  {
+    id: 'salade-pates', name: 'Salade de pâtes poulet, tomates & maïs', emoji: '🥗', color: 'sage',
+    kind: ['meal'], time: 20, level: 'facile', servings: 2, batch: true, tags: ['batch', 'à emporter', 'se mange froid'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [200, 'g', 'blanc de poulet cuit', 'proteines'], [10, '', 'tomates cerises', 'legumes'], [100, 'g', 'maïs', 'epicerie'], [0.5, '', 'concombre', 'legumes'], [2, 'c. à soupe', 'vinaigrette', 'placard']],
+    steps: ['Cuis les pâtes, rince-les à l’eau froide.', 'Coupe poulet, tomates et concombre.', 'Mélange tout avec le maïs et la vinaigrette.', 'Répartis en deux boîtes.'],
+    swaps: ['Poulet → thon, œufs durs ou dinde', 'Ajoute de la mozzarella'],
+  },
+  {
+    id: 'dhal-lentilles', name: 'Dhal de lentilles corail', emoji: '🧡', color: 'sun',
+    kind: ['meal'], time: 25, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[200, 'g', 'lentilles corail', 'epicerie'], [1, 'brique (20 cl)', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry ou garam masala', 'placard'], [150, 'g', 'riz', 'epicerie']],
+    steps: ['Fais revenir l’oignon avec les épices 3 min.', 'Ajoute lentilles rincées, tomates, lait de coco et 400 ml d’eau.', 'Cuis 15-18 min en remuant, jusqu’à texture fondante.', 'Sers avec le riz.'],
+    swaps: ['Ajoute des épinards à la fin', 'Riz → pain'],
+  },
+
+  // ===================== REPAS — PLUS ÉLABORÉS =====================
+  {
+    id: 'pizza-maison', name: 'Pizza maison, pâte au fromage blanc', emoji: '🍕', color: 'coral',
+    kind: ['meal'], time: 35, level: 'élaboré', servings: 2, tags: ['plaisir', 'week-end', 'four'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[200, 'g', 'farine', 'epicerie'], [150, 'g', 'fromage blanc', 'frais'], [1, 'sachet', 'levure chimique', 'placard'], [150, 'g', 'coulis de tomate', 'epicerie'], [125, 'g', 'mozzarella', 'frais'], [3, 'tranches', 'jambon', 'proteines'], [1, '', 'poivron', 'legumes']],
+    steps: ['Mélange farine, fromage blanc, levure et une pincée de sel jusqu’à obtenir une boule.', 'Étale finement sur papier cuisson.', 'Garnis : coulis, jambon, poivron en lamelles, mozzarella.', 'Four (ou mini-four) 15-18 min à 220 °C.'],
+    swaps: ['Sans four : 2 petites pizzas à la poêle couverte, 10 min', 'Toutes les garnitures sont permises'],
+  },
+  {
+    id: 'gratin-pates', name: 'Gratin de pâtes dinde & brocoli', emoji: '🧀', color: 'sun',
+    kind: ['meal'], time: 35, level: 'élaboré', servings: 3, batch: true, tags: ['réconfort', 'four', 'batch'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[220, 'g', 'pâtes', 'epicerie'], [300, 'g', 'dinde en dés', 'proteines'], [300, 'g', 'brocoli surgelé', 'surgeles'], [20, 'cl', 'crème légère', 'frais'], [60, 'g', 'emmental râpé', 'frais']],
+    steps: ['Cuis les pâtes 2 min de moins que le paquet, ajoute le brocoli les 4 dernières minutes.', 'Fais dorer la dinde.', 'Mélange tout avec la crème, sel, poivre, muscade.', 'Parsème d’emmental et passe 15 min au four à 200 °C.'],
+    swaps: ['Sans four : mélange tout à la poêle et couvre pour faire fondre le fromage'],
+  },
+  {
+    id: 'risotto-champignons', name: 'Risotto crémeux champignons & poulet', emoji: '🍄', color: 'plum',
+    kind: ['meal'], time: 35, level: 'élaboré', servings: 2, tags: ['week-end'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[150, 'g', 'riz arborio (ou riz rond)', 'epicerie'], [250, 'g', 'champignons', 'legumes'], [200, 'g', 'blanc de poulet', 'proteines'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [3, 'c. à soupe', 'parmesan râpé', 'frais']],
+    steps: ['Prépare 700 ml de bouillon chaud.', 'Fais revenir oignon et poulet en dés, puis les champignons.', 'Ajoute le riz, nacre-le 1 min, puis verse le bouillon louche par louche en remuant (18 min).', 'Hors du feu, ajoute le parmesan.'],
+    swaps: ['Poulet → dinde ou sans viande', 'Champignons → courgette ou petits pois'],
+  },
+
+  // ===================== COLLATIONS & DESSERTS =====================
+  {
+    id: 'fb-fruits-rouges', name: 'Fromage blanc & fruits rouges', emoji: '🍓', color: 'plum',
+    kind: ['snack', 'dessert'], time: 2, level: 'rapide', servings: 1, tags: ['sans cuisson'],
+    balance: ['proteines', 'fruits'],
+    ingredients: [[150, 'g', 'fromage blanc', 'frais'], [80, 'g', 'fruits rouges surgelés', 'surgeles'], [1, 'c. à café', 'miel', 'placard']],
+    steps: ['Décongèle les fruits 1 min au micro-ondes (ou la veille au frigo).', 'Verse-les sur le fromage blanc avec le miel.'],
+    swaps: ['Fruits rouges → banane, compote, pomme'],
+  },
+  {
+    id: 'banane-choco', name: 'Banane, carré de chocolat & amandes', emoji: '🍫', color: 'sun',
+    kind: ['snack'], time: 1, level: 'rapide', servings: 1, tags: ['à emporter'],
+    balance: ['fruits'],
+    ingredients: [[1, '', 'banane', 'legumes'], [2, 'carrés', 'chocolat noir', 'epicerie'], [10, '', 'amandes', 'epicerie']],
+    steps: ['Rien à préparer : un en-cas simple qui tient bien.'],
+    swaps: ['Amandes → noisettes ou noix de cajou'],
+  },
+  {
+    id: 'energy-balls', name: 'Energy balls avoine-cacao', emoji: '🟤', color: 'plum',
+    kind: ['snack'], time: 15, level: 'facile', servings: 6, batch: true, tags: ['batch', 'à emporter'],
+    balance: ['feculents'],
+    ingredients: [[100, 'g', 'flocons d’avoine', 'epicerie'], [3, 'c. à soupe', 'beurre de cacahuète', 'epicerie'], [2, 'c. à soupe', 'miel', 'placard'], [1, 'c. à soupe', 'cacao en poudre', 'placard'], [1, '', 'banane (bien mûre)', 'legumes']],
+    steps: ['Écrase la banane, ajoute tous les ingrédients.', 'Forme une douzaine de boules avec les mains humides.', 'Frigo 30 min. Se gardent 4 jours dans une boîte.'],
+    swaps: ['Beurre de cacahuète → purée d’amande'],
+  },
+  {
+    id: 'mug-cake', name: 'Mug cake banane-chocolat', emoji: '☕', color: 'coral',
+    kind: ['dessert', 'snack'], time: 4, level: 'rapide', servings: 1, tags: ['plaisir', 'micro-ondes'],
+    balance: ['proteines', 'feculents', 'fruits'],
+    ingredients: [[0.5, '', 'banane', 'legumes'], [1, '', 'œuf', 'proteines'], [2, 'c. à soupe', 'farine', 'epicerie'], [1, 'c. à soupe', 'cacao en poudre', 'placard'], [2, 'carrés', 'chocolat', 'epicerie']],
+    steps: ['Écrase la banane dans un grand mug.', 'Ajoute l’œuf, la farine et le cacao, mélange.', 'Enfonce les carrés de chocolat au centre.', 'Micro-ondes 1 min 15 à 1 min 30.'],
+    swaps: ['Farine → flocons d’avoine mixés'],
+  },
+  {
+    id: 'crumble-poele', name: 'Crumble pomme-cannelle à la poêle', emoji: '🍎', color: 'sun',
+    kind: ['dessert'], time: 12, level: 'facile', servings: 2, tags: ['plaisir', 'réconfort'],
+    balance: ['fruits', 'feculents'],
+    ingredients: [[2, '', 'pommes', 'legumes'], [40, 'g', 'flocons d’avoine', 'epicerie'], [15, 'g', 'beurre', 'frais'], [1, 'c. à soupe', 'sucre roux', 'placard'], [1, 'c. à café', 'cannelle', 'placard']],
+    steps: ['Coupe les pommes en dés, fais-les compoter 6 min avec la cannelle.', 'Dans une autre poêle, fais dorer avoine + beurre + sucre 3 min.', 'Verse le croustillant sur les pommes. Avec une cuillère de fromage blanc, c’est parfait.'],
+    swaps: ['Pommes → poires ou fruits rouges'],
+  },
+  {
+    id: 'mousse-cacao', name: 'Mousse express fromage blanc-cacao', emoji: '🍮', color: 'plum',
+    kind: ['dessert', 'snack'], time: 3, level: 'rapide', servings: 1, tags: ['sans cuisson'],
+    balance: ['proteines'],
+    ingredients: [[150, 'g', 'fromage blanc', 'frais'], [1, 'c. à soupe', 'cacao en poudre', 'placard'], [1, 'c. à café', 'miel', 'placard']],
+    steps: ['Fouette tout ensemble 1 minute.', 'Ajoute quelques copeaux de chocolat si tu veux.'],
+    swaps: ['Cacao → vanille + fruits'],
+  },
+];
+
+export const R = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
+
+// Exclut les recettes contenant un aliment non apprécié
+export function isAllowed(recipe, dislikes = []) {
+  const words = dislikes.map((d) => d.toLowerCase().trim()).filter(Boolean);
+  if (!words.length) return true;
+  const text = (recipe.name + ' ' + recipe.ingredients.map((i) => i[2]).join(' ')).toLowerCase();
+  return !words.some((w) => text.includes(w));
+}
+
+export function fmtQty(q, unit) {
+  if (!q) return unit || '';
+  const n = q === 0.5 ? '½' : q === 0.25 ? '¼' : q === 0.75 ? '¾' : Number.isInteger(q) ? String(q) : q.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  return unit ? `${n} ${unit}` : n;
+}

@@ -1,0 +1,52 @@
+// Valeurs neutres (aucune donnée personnelle). Le profil personnel vient de
+// profil.local.js (non publié) au premier lancement, puis des Réglages.
+
+export const DEFAULT_PROFILE = {
+  firstName: '',
+  sex: '',
+  age: null,
+  heightCm: null,
+  weightKg: null,          // poids de départ
+  weightStartDate: '',
+  weightGoalKg: null,
+  goals: '',
+  priorities: [],
+  milestone: { label: '', date: '' },
+  sportsLiked: [],
+  equipment: ['tapis'],
+  dumbbellKg: '',
+  trainingDays: [1, 3, 6],
+  sessionsPerWeek: 2,
+  injuries: [],            // { id, zone, side, level: menager|eviter, note, active }
+  kneeNote: '',            // ancienne note libre, reprise à l'ajout d'un genou
+  dislikes: [],
+  likes: [],
+  breakfast: true,
+  snacks: true,
+  waterGoalGlasses: 6,
+  sleepGoalHours: 7.5,
+  cycleApp: '',
+  healthApp: '',
+};
+
+export const DEFAULT_SETTINGS = {
+  theme: 'auto',          // auto | clair | sombre
+  trackWeight: true,      // onglet Poids dans Progrès (désactivable)
+  avatar: null,           // apparence choisie dans « Mon avatar » (null : celle de départ, voir js/art/avatar.js)
+  glassMl: 250,
+  menuBatchDays: [1, 4],  // lundi soir et jeudi soir : batch cooking
+};
+
+export const DEFAULT_HABITS = [
+  { id: 'move10', label: '10 min de mouvement', emoji: '🚶‍♀️', active: true },
+  { id: 'dinner21', label: 'Dîner avant 21 h', emoji: '🍽️', active: true },
+  { id: 'outside', label: 'Prendre l’air', emoji: '🌿', active: true },
+  { id: 'bed', label: 'Me coucher avant minuit', emoji: '🌙', active: true },
+  { id: 'stretch', label: '5 min d’étirements', emoji: '🧘‍♀️', active: false },
+];
+
+export const DEFAULT_WEEKLY_GOALS = {
+  sessions: 2,     // séances ou activités
+  checkins: 4,     // check-ins bien-être
+  waterDays: 4,    // jours où l'objectif d'eau est atteint
+};

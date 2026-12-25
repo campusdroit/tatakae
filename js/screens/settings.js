@@ -1,0 +1,242 @@
+// Réglages : profil, sport, nutrition, objectifs, apparence, données, intégrations.
+import { JA } from '../core/motivation.js';
+import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, regenerateWeekPlan } from '../core/state.js';
+import { exportAll, importAll, wipeAll } from '../core/db.js';
+import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
+import { icon } from '../core/icons.js';
+import { esc, toast, confirmSheet, switchInput, openSheet } from '../core/ui.js';
+import { DAY_LABELS, today } from '../core/dates.js';
+import { banner, page } from '../core/layout.js';
+import { figure } from '../art/figure.js';
+import { avatarView, avatarActions } from './avatar.js';
+import { activeInjuries, injuryName } from '../data/injuries.js';
+import { app, applyTheme } from '../app.js';
+import { HEALTH_INTEGRATION_NOTES } from '../integrations/health.js';
+import { providerStatus } from '../coach/providers.js';
+
+const EQUIPMENT = [
+  { v: 'tapis', l: 'Tapis' }, { v: 'élastiques', l: 'Élastiques' }, { v: 'haltères', l: 'Haltères' },
+  { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
+];
+
+const field = (label, k, value, { type = 'text', hint = '', ph = '', kind = 'p', step } = {}) => `
+  <div class="field"><label for="f-${k}">${label}</label>
+    <input id="f-${k}" class="input" type="${type === 'number' ? 'text' : type}" inputmode="${type === 'number' ? 'decimal' : 'text'}"
+      data-c="${kind}" data-k="${k}" data-type="${type}" value="${esc(value ?? '')}" placeholder="${esc(ph)}">
+    ${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
+
+const rowSwitch = (label, sub, name, checked) => `
+  <div class="row between" style="padding:8px 0">
+    <div class="grow"><div style="font-weight:600">${label}</div>${sub ? `<div class="subtle">${sub}</div>` : ''}</div>
+    ${switchInput(name, checked, label)}
+  </div>`;
+
+const stepperRow = (label, k, value, suffix = '') => `
+  <div class="row between" style="padding:8px 0">
+    <div style="font-weight:600">${label}</div>
+    <div class="stepper">
+      <button data-a="goal" data-k="${k}" data-d="-1" aria-label="Moins">${icon('minus')}</button>
+      <span class="val">${value}${suffix}</span>
+      <button data-a="goal" data-k="${k}" data-d="1" aria-label="Plus">${icon('plus')}</button>
+    </div>
+  </div>`;
+
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+export default {
+  title: 'Réglages',
+  async render([sub] = []) {
+    if (sub === 'avatar') return avatarView();
+    const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
+    let usage = '';
+    try {
+      const est = await navigator.storage?.estimate?.();
+      if (est) usage = `${(est.usage / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo utilisés sur cet appareil`;
+    } catch (_) { /* */ }
+    const coach = providerStatus();
+
+    return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
+        <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
+        <section class="sec"><h2 style="margin-bottom:16px">Profil</h2>
+          ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
+          <div class="input-row">
+            ${field('Âge', 'age', p.age, { type: 'number' })}
+            ${field('Taille (cm)', 'heightCm', p.heightCm, { type: 'number' })}
+          </div>
+          ${rowSwitch('Suivre mon poids', 'Départ, objectif et courbe dans Progrès.', 'trackWeight', s.trackWeight)}
+          <div class="field"><label for="f-goals">Mes objectifs</label>
+            <textarea id="f-goals" class="input" data-c="p" data-k="goals">${esc(p.goals)}</textarea></div>
+          ${field('Mes priorités', 'priorities', (p.priorities || []).join(', '), { kind: 'plist', hint: 'Séparées par des virgules.' })}
+          <div class="input-row">
+            ${field('Échéance', 'milestoneLabel', p.milestone?.label, { kind: 'milestone', ph: 'Ex. remise de diplôme' })}
+            ${field('Date', 'milestoneDate', p.milestone?.date, { kind: 'milestone', type: 'date' })}
+          </div>
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Sport</h2>
+          <div class="label" style="margin-bottom:8px">Jours de séance prévus</div>
+          <div class="chips wrap" style="margin-bottom:14px">${DAY_LABELS.map((d) =>
+            `<button class="chip" data-a="day" data-v="${d.js}" aria-pressed="${(p.trainingDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
+          <div class="label" style="margin-bottom:8px">Mon matériel</div>
+          <div class="chips wrap" style="margin-bottom:14px">${EQUIPMENT.map((e) =>
+            `<button class="chip" data-a="equip" data-v="${e.v}" aria-pressed="${(p.equipment || []).includes(e.v)}">${e.l}</button>`).join('')}</div>
+          ${field('Poids des haltères', 'dumbbellKg', p.dumbbellKg, { ph: 'Ex. 2,5 à 3 kg' })}
+          <a class="list-item" href="#/sport/blessures"><span class="thumb coral">${icon('bandage')}</span><span class="grow"><span class="nm">Blessures</span><br><span class="subtle">${activeInjuries(p.injuries).map(injuryName).map(esc).join(', ') || 'Aucune notée'}</span></span>${icon('right', 'chev')}</a>
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Nutrition</h2>
+          ${rowSwitch('Petit-déjeuner dans les menus', 'Facultatif : si tu n’as pas faim le matin, c’est ok.', 'breakfast', p.breakfast)}
+          ${rowSwitch('Collations et desserts', 'Ajoutés aux menus de la semaine.', 'snacks', p.snacks)}
+          ${field('Je n’aime pas', 'dislikes', (p.dislikes || []).join(', '), { kind: 'plist', hint: 'Les recettes qui en contiennent sont écartées. Séparés par des virgules.' })}
+          ${field('J’adore', 'likes', (p.likes || []).join(', '), { kind: 'plist' })}
+          <div class="label" style="margin-bottom:8px">Soirs de batch cooking</div>
+          <div class="chips wrap" style="margin-bottom:10px">${DAY_LABELS.map((d) =>
+            `<button class="chip" data-a="batch" data-v="${d.js}" aria-pressed="${(s.menuBatchDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
+          <button class="btn secondary small" data-a="regen">${icon('refresh')} Régénérer les menus de la semaine</button>
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Objectifs</h2>
+          <p class="subtle" style="margin-bottom:6px">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
+          ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
+          ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
+          ${stepperRow('Jours hydratée / semaine', 'waterDays', g.waterDays)}
+          ${stepperRow('Verres d’eau / jour', 'water', p.waterGoalGlasses)}
+          ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Apparence</h2>
+          <div class="segmented">${['auto', 'clair', 'sombre'].map((t) =>
+            `<button data-a="theme" data-v="${t}" aria-pressed="${s.theme === t}">${t === 'auto' ? 'Automatique' : t === 'clair' ? 'Clair' : 'Sombre'}</button>`).join('')}</div>
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Mes données</h2>
+          <p class="subtle">${icon('lock', '')} Tout est stocké <b>uniquement sur cet appareil</b>, dans le navigateur. ${usage ? esc(usage) + '.' : ''}</p>
+          <div class="note" style="margin:16px 0 20px">Pas encore de synchronisation entre iPhone, iPad et Mac : fais une sauvegarde régulière, et utilise-la pour transférer tes données d’un appareil à l’autre.</div>
+          <div class="stack-sm">
+            <button class="btn secondary block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button>
+            <button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
+            <label class="btn secondary block" style="cursor:pointer">${icon('upload')} Restaurer une sauvegarde
+              <input type="file" accept="application/json,.json" data-c="import" class="sr-only"></label>
+            <button class="btn danger block" data-a="wipe">${icon('trash')} Effacer toutes mes données</button>
+          </div>
+        </section>
+
+        <section class="sec"><h2 style="margin-bottom:16px">Intégrations</h2>
+          <div class="list">
+            <button class="list-item" data-a="info" data-k="health">
+              <div class="thumb coral">${icon('love')}</div>
+              <div class="grow"><div style="font-weight:600">Apple Santé</div><div class="subtle">Pas encore connecté, voir pourquoi</div></div>${icon('right', 'chev')}
+            </button>
+            <button class="list-item" data-a="info" data-k="clue">
+              <div class="thumb plum">${icon('cycle')}</div>
+              <div class="grow"><div style="font-weight:600">Cycle (${esc(p.cycleApp || 'Clue')})</div><div class="subtle">Saisie manuelle et facultative dans Bien-être</div></div>${icon('right', 'chev')}
+            </button>
+            <button class="list-item" data-a="info" data-k="coach">
+              <div class="thumb sun">${icon('chat')}</div>
+              <div class="grow"><div style="font-weight:600">Coach</div><div class="subtle">${esc(coach.label)}</div></div>${icon('right', 'chev')}
+            </button>
+          </div>
+        </section>
+
+        <section class="sec about"><div class="about-h">${mark()}<div>${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div></div>
+          <p>« Bats-toi ! », « Continue de te battre ! ». Contre ce qui te freine : la flemme, le doute, l’envie d’arrêter. Jamais contre ton corps. Une journée ratée ou un nouveau départ ne sont pas des échecs.</p>
+          <div class="lex">${Object.values(JA).map((p) => `<div><p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p></div>`).join('')}</div></section>
+
+        <p class="hint" style="padding:34px 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé.</p>
+      </div>`);
+  },
+
+  changes: {
+    async p(el) {
+      const k = el.dataset.k; let v = el.value;
+      if (el.dataset.type === 'number') {
+        v = v.trim() === '' ? null : Number(String(v).trim().replace(',', '.'));
+        if (v != null && !Number.isFinite(v)) { toast('Nombre non reconnu', 'alert'); return; }
+      }
+      await saveProfile({ [k]: v });
+      toast('Enregistré');
+    },
+    async plist(el) {
+      const list = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+      await saveProfile({ [el.dataset.k]: list });
+      toast(el.dataset.k === 'dislikes' ? 'Enregistré. Régénère les menus pour en tenir compte.' : 'Enregistré');
+    },
+    async milestone(el) {
+      const m = { ...(state.profile.milestone || {}) };
+      if (el.dataset.k === 'milestoneLabel') m.label = el.value; else m.date = el.value;
+      await saveProfile({ milestone: m });
+      toast('Enregistré');
+    },
+    async trackWeight(el) { await saveSettings({ trackWeight: el.checked }); toast('Enregistré'); },
+    async breakfast(el) { await saveProfile({ breakfast: el.checked }); toast('Pris en compte dans les prochains menus'); },
+    async snacks(el) { await saveProfile({ snacks: el.checked }); toast('Pris en compte dans les prochains menus'); },
+    async import(el) {
+      const file = el.files?.[0]; if (!file) return;
+      const ok = await confirmSheet({ title: 'Restaurer cette sauvegarde ?', message: 'Les données de la sauvegarde seront ajoutées à celles de cet appareil (les éléments identiques seront remplacés).', confirm: 'Restaurer' });
+      if (!ok) { el.value = ''; return; }
+      const json = JSON.parse(await file.text());
+      await importAll(json);
+      await loadState(); applyTheme();
+      toast('Sauvegarde restaurée');
+      app.refresh();
+    },
+  },
+
+  actions: {
+    ...avatarActions,
+    async day(el) {
+      const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
+      cur.has(v) ? cur.delete(v) : cur.add(v);
+      await saveProfile({ trainingDays: [...cur] }); app.refresh();
+    },
+    async equip(el) {
+      const v = el.dataset.v; const cur = new Set(state.profile.equipment || []);
+      cur.has(v) ? cur.delete(v) : cur.add(v);
+      await saveProfile({ equipment: [...cur] }); app.refresh();
+    },
+    async batch(el) {
+      const v = Number(el.dataset.v); const cur = new Set(state.settings.menuBatchDays || []);
+      cur.has(v) ? cur.delete(v) : cur.add(v);
+      await saveSettings({ menuBatchDays: [...cur] }); app.refresh();
+    },
+    async regen() { await regenerateWeekPlan(today()); toast('Nouveaux menus prêts'); },
+    async goal(el) {
+      const k = el.dataset.k; const d = Number(el.dataset.d);
+      if (k === 'water') await saveProfile({ waterGoalGlasses: Math.max(2, Math.min(14, state.profile.waterGoalGlasses + d)) });
+      else if (k === 'sleep') await saveProfile({ sleepGoalHours: Math.max(5, Math.min(10, state.profile.sleepGoalHours + d * 0.5)) });
+      else await saveWeeklyGoals({ [k]: Math.max(1, Math.min(7, state.weeklyGoals[k] + d)) });
+      app.refresh();
+    },
+    async theme(el) { await saveSettings({ theme: el.dataset.v }); applyTheme(); app.refresh(); },
+    async export(el) {
+      const withPhotos = el.dataset.photos === '1';
+      const data = await exportAll({ withPhotos });
+      download(`tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, JSON.stringify(data));
+      toast('Sauvegarde créée');
+    },
+    async wipe() {
+      const ok = await confirmSheet({
+        title: 'Effacer toutes les données ?',
+        message: 'Séances, repas, check-ins, mesures et photos seront supprimés <b>définitivement</b> de cet appareil. Cette action est irréversible. Fais une sauvegarde avant si tu as un doute.',
+        confirm: 'Oui, tout effacer', danger: true,
+      });
+      if (!ok) return;
+      await wipeAll(); location.reload();
+    },
+    info(el) {
+      const k = el.dataset.k;
+      const content = {
+        health: { title: 'Apple Santé', body: HEALTH_INTEGRATION_NOTES },
+        clue: { title: 'Cycle menstruel', body: `<p>${APP_NAME} ne lit pas les données de Clue (Clue ne propose pas d’accès pour une app web).</p><p>Dans <b>Bien-être</b>, tu peux simplement noter tes jours de règles et ta phase si tu le souhaites, pour que l’app t’aide à repérer des tendances (énergie, humeur). C’est entièrement facultatif.</p>` },
+        coach: { title: 'Coach', body: providerStatus().details },
+      }[k];
+      openSheet({ title: content.title, body: `<div class="muted">${content.body}</div>` });
+    },
+  },
+};
