@@ -1,10 +1,11 @@
 // Accueil : le paysage du moment, une phrase qui résume la journée, puis de quoi commencer.
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
-import { today, longDate, greeting, diffDays, weekDays, dayShort } from '../core/dates.js';
+import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, parse, weekday, monthKey, monthName } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
-import { esc, bar, MOODS, scale, toast, plural } from '../core/ui.js';
+import { esc, bar, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
 import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway } from '../core/stats.js';
+import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
 import { buildSession, estimateMinutes, levelFor as wLevel, FORMATS, WK } from '../data/workouts.js';
@@ -21,6 +22,7 @@ import { app } from '../app.js';
 
 let ctx = {};
 let format = null; // durée choisie (null = suggestion)
+let span = 'semaine'; // période affichée dans « Ta progression »
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -110,28 +112,40 @@ export function weekStrip(workouts) {
   }).join('')}</div>`;
 }
 
-function week(sum, level) {
-  const g = sum.goals;
-  return sec('Cette semaine', `${weekStrip(ctx.workouts)}
-    <div class="facts">
-      <div><b>${sum.sessions}<small>/${g.sessions}</small></b><span>séances</span></div>
-      <div><b>${sum.checkins}<small>/${g.checkins}</small></b><span>check-ins</span></div>
-      <div><b>${sum.waterDays}<small>/${g.waterDays}</small></b><span>jours bien hydratés</span></div></div>
-    <a class="row" href="#/progres" style="text-decoration:none;margin-top:24px"><span style="width:52px">${rise(level.index)}</span>
-      <span class="grow"><span class="row between small" style="margin-bottom:7px"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>`,
-  { link: '<a class="link" href="#/progres">Tout voir</a>' });
+// Mois en cours : un rond par jour où quelque chose a bougé
+function monthGrid(workouts) {
+  const t = today(); const mk = monthKey(t); const first = `${mk}-01`; const n = new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 0).getDate();
+  const did = new Set(workouts.filter((w) => monthKey(w.date) === mk).map((w) => w.date));
+  return `<div class="month" role="img" aria-label="${esc(monthName(mk))} : ${plural(did.size, 'jour', 'jours')} avec une séance ou une activité">${'<span></span>'.repeat(weekday(first))}${Array.from({ length: n }, (_, i) => { const d = addDays(first, i); return `<i class="${did.has(d) ? 'on' : ''} ${d === t ? 'today' : ''} ${d > t ? 'next' : ''}">${i + 1}</i>`; }).join('')}</div>`;
 }
 
-const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une copie de tes données', `<p class="muted">Elles ne sont que sur cet appareil. Une sauvegarde prend quelques secondes.</p>
-  <div class="row wrap" style="margin-top:14px"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
+const fact = (v, goal, label) => `<div><b>${v}${goal == null ? '' : v >= goal ? `<small class="ok" title="Objectif atteint">${icon('check')}</small>` : `<small>/${goal}</small>`}</b><span>${label}${goal != null && v >= goal ? '<span class="sr-only">, objectif atteint</span>' : ''}</span></div>`;
+export const winList = (l) => `<div class="wins">${l.map((w) => `<div class="win"><span class="thumb ${{ record: 'coral', back: 'coral', count: 'sun', week: 'sun' }[w.kind] || 'sage'}">${icon(w.icon)}</span><p><b>${esc(w.text)}</b><br><span class="subtle">${esc(w.sub)}</span></p></div>`).join('')}</div>`;
+
+function progress(sum, level, days, workouts) {
+  const g = sum.goals; const mk = monthKey(today()); const inMonth = workouts.filter((w) => monthKey(w.date) === mk);
+  const min = inMonth.reduce((s, w) => s + (w.minutes || 0), 0); const ticks = days.filter((d) => monthKey(d.id) === mk).reduce((s, d) => s + Object.values(d.habits || {}).filter(Boolean).length, 0);
+  const wins = smallWins({ days, workouts, profile: state.profile, goals: g, habits: state.habits });
+  return sec('Ta progression', `${span === 'mois' ? monthGrid(workouts) : weekStrip(workouts)}
+    <div class="facts">${span === 'mois'
+    ? `${fact(inMonth.length, null, inMonth.length > 1 ? 'séances et activités' : 'séance ou activité')}<div><b>${min >= 120 ? fmtNum(min / 60, 1) : min}<small> ${min >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div>${fact(ticks, null, ticks > 1 ? 'habitudes cochées' : 'habitude cochée')}`
+    : `${fact(sum.sessions, g.sessions, sum.sessions > 1 ? 'séances' : 'séance')}${fact(sum.checkins, g.checkins, 'check-ins')}${fact(sum.waterDays, g.waterDays, 'jours bien hydratés')}`}</div>
+    ${wins.length ? `<h3 class="mini-h">Petites victoires</h3>${winList(wins)}` : ''}
+    <a class="row stagebar" href="#/progres"><span style="width:52px">${rise(level.index)}</span>
+      <span class="grow"><span class="row between small" style="margin-bottom:7px"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}`,
+  { link: `<div class="segmented" role="group" aria-label="Période">${[['semaine', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button data-a="span" data-v="${k}" aria-pressed="${span === k}">${l}</button>`).join('')}</div>`, cls: 'prog-sec' });
+}
 
 function milestone() {
   const m = state.profile.milestone;
   if (!m || !m.date) return '';
   const n = diffDays(today(), m.date);
   if (n < 0) return '';
-  return `<section class="sec"><div class="mile"><b class="num">${n}</b><p style="margin:0">${n > 1 ? 'jours' : 'jour'} avant<br><strong>${esc(m.label || 'mon objectif')}</strong></p></div></section>`;
+  return `<p class="mile"><b class="num">${n}</b><span>${n > 1 ? 'jours' : 'jour'} avant <strong>${esc(m.label || 'mon objectif')}</strong></span></p>`;
 }
+
+const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une copie de tes données', `<p class="muted">Elles ne sont que sur cet appareil. Une sauvegarde prend quelques secondes.</p>
+  <div class="row wrap" style="margin-top:14px"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
 
 export default {
   title: 'Accueil',
@@ -160,17 +174,18 @@ export default {
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
       <div class="cols home-cols">
-        <div><div class="wrap">${session(planned, done, away)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin })), { cls: 'say' })}${meals(dp, day, slot)}</div></div>
+        <div><div class="wrap">${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin })), { cls: 'say' })}</div></div>
         <div>
           <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
             ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>
-          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${week(sum, level)}${milestone()}${saveNote(days, workouts)}</div>
+          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${saveNote(days, workouts)}</div>
         </div>
       </div>`;
   },
 
   actions: {
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
+    span(el) { span = el.dataset.v; app.refresh(); },
     format(el) { format = el.dataset.v; app.refresh(); },
     start: (el) => { format = null; app.go(`seance/${el.dataset.w}/${el.dataset.f}`); },
     async water(el) {

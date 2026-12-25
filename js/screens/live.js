@@ -15,6 +15,7 @@ import { uid } from '../core/db.js';
 import { muscles, paramText, isLoaded, isCardio, exHistory, setsText, topKg, kgText, volume, suggest, step, lastKg, carryOver } from '../core/training.js';
 import { openReplace, peek } from './replace.js';
 import { paramSheet, convertSheet } from './sessions.js';
+import { endWins } from './player.js';
 import { app } from '../app.js';
 
 let past = []; let tick = null; let lastBeep = null;
@@ -186,7 +187,7 @@ const changed = () => { const t = template(); return !!t && newItems().some((n, 
 
 function doneView() {
   const w = asWorkout(); const l = L(); const none = !w.ex.some((i) => i.sets.length);
-  return `<div class="player plain"><div>${top(1, '')}</div><div class="player-main left"><h1>${none ? 'Rien d’enregistré' : 'Ton bilan'}</h1><p class="muted">${esc(l.name)}</p>${none ? '<p>Aucune série notée pour l’instant.</p>' : `${phrase(...afterEffort({ minutes: w.minutes || 1, pain: l.pain.length > 0, feeling: l.feeling, gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 }), { who: true })}<div style="height:18px"></div>${recap(w, past)}
+  return `<div class="player plain"><div>${top(1, '')}</div><div class="player-main left"><h1>${none ? 'Rien d’enregistré' : 'Ton bilan'}</h1><p class="muted">${esc(l.name)}</p>${none ? '<p>Aucune série notée pour l’instant.</p>' : `${phrase(...afterEffort({ minutes: w.minutes || 1, pain: l.pain.length > 0, feeling: l.feeling, gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 }), { who: true })}${endWins(w, past)}<div style="height:18px"></div>${recap(w, past)}
       <h3 class="mini-h">Ressenti global</h3><div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, t]) => `<button data-a="lvFeel" data-v="${v}" aria-pressed="${l.feeling === v}">${t}</button>`).join('')}</div>
       ${l.pain.length ? `<p class="note coral" style="margin-top:18px"><span>Tu as signalé une douleur. Note-la dans <a class="link" href="#/sport/blessures">Blessures</a> pour que les prochaines séances en tiennent compte.</span></p>` : ''}
       <div class="field" style="margin-top:20px"><label for="lv-gnote">Note (facultatif)</label><input id="lv-gnote" class="input" data-c="lvGNote" value="${esc(l.note || '')}"></div>

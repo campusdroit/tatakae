@@ -16,6 +16,8 @@ import { isAvoided } from '../core/training.js';
 import { beep, keepAwake, releaseAwake } from '../core/device.js';
 import { openReplace } from './replace.js';
 import { uid } from '../core/db.js';
+import { sessionWins } from '../core/wins.js';
+import { winList } from './home.js';
 import { app } from '../app.js';
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
@@ -23,6 +25,7 @@ const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
 let S = null;          // état de la séance en cours
 let tick = null;       // intervalle du minuteur
 let lastBeep = null;
+let past = [];         // séances déjà enregistrées, pour le bilan de fin
 let away = false;      // l'écran a été quitté depuis le dernier geste
 const GAP = 5 * 60000; // au-delà, une absence ne compte pas comme du temps d'effort
 const OLD = 30 * 60000; // au-delà, on demande avant de reprendre
@@ -187,6 +190,12 @@ function restView() {
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="moreRest">+15 s</button><button class="btn" data-a="skipRest">C’est reparti</button></div></div></div>`;
 }
 
+// Ce que la séance a fait progresser ; rien si rien n'a changé, ou si une gêne a été signalée
+export function endWins(w, before) {
+  const l = sessionWins(w, before, { profile: state.profile, goals: state.weeklyGoals });
+  return l.length ? `<div style="text-align:left"><h3 class="mini-h">Ce qui a progressé</h3>${winList(l)}</div>` : '';
+}
+
 function doneView() {
   const { minutes } = S;
   const doneCount = S.results.filter((r) => !r.skipped).length;
@@ -194,6 +203,7 @@ function doneView() {
     <div class="player-main"><h1>Séance terminée</h1>
       <p class="muted num">${minutes} min, ${plural(doneCount, 'série réalisée', 'séries réalisées')}${S.pain.length ? `, ${plural(S.pain.length, 'inconfort noté', 'inconforts notés')}` : ''}</p>
       ${phrase(...afterEffort({ minutes, pain: S.pain.length > 0, feeling: S.feeling, ...S.before }))}
+      ${endWins({ id: S.id, date: S.date, kind: 'workout', results: S.results, pain: S.pain }, past)}
       <div style="text-align:left;margin-top:22px"><h3 style="margin-bottom:10px">Comment c’était ?</h3>
         <div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="feeling" data-v="${v}" aria-pressed="${S.feeling === v}">${l}</button>`).join('')}</div>
         <div class="field" style="margin:20px 0 0"><label for="pl-note">Une note (facultatif)</label><input id="pl-note" class="input" data-c="note" value="${esc(S.note)}" placeholder="Ex. haltères plus lourds la prochaine fois"></div>
@@ -255,7 +265,7 @@ const screen = {
     if (!S.steps.length) return `<div class="wrap empty" style="padding-top:80px">Aucun exercice possible avec ton matériel et tes blessures notées.<br><a href="#/sport/blessures">Voir mes blessures</a></div>`;
     if (S.phase === 'ready') return readyView();
     if (S.phase === 'rest') return restView();
-    if (S.phase === 'done') return doneView();
+    if (S.phase === 'done') { past = await allWorkouts(); return doneView(); }
     return workView();
   },
   mount() {
