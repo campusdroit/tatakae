@@ -1,7 +1,7 @@
 // Service worker TATAKAE : « réseau d'abord, cache en secours ».
 // En ligne → toujours la dernière version. Hors ligne → la version en cache.
 // Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-v9';
+const CACHE = 'elan-v10';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -34,7 +34,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
+    // no-cache : GitHub Pages autorise 10 min de copie, ce qui mélangerait deux versions après une mise à jour
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
