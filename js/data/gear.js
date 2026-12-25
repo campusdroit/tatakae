@@ -1,0 +1,153 @@
+// Matériel de cuisine : ce que chaque recette demande, et ses variantes.
+//
+// Règle : une recette n'est proposée que si au moins une variante est faisable avec le matériel
+// de la personne. Chaque variante est écrite à la main, avec sa température et sa durée :
+// jamais de conversion automatique d'un four vers un air fryer ou une poêle.
+//
+// Inventaire (profile.kitchen) : { own: { four: true | false }, custom: [{ id, name, as: [] }] }
+// Rien d'indiqué : rien n'est écarté. Dès qu'un appareil est déclaré, ceux qui ne le sont pas
+// sont considérés comme absents, sauf les plaques : il faut dire non pour les retirer.
+
+export const GEAR = {
+  plaques: { n: 'Plaques de cuisson', short: 'plaques', hint: 'Avec une poêle et une casserole' },
+  four: { n: 'Four', short: 'four', hint: 'Mini-four compris' },
+  airfryer: { n: 'Air fryer', short: 'air fryer' },
+  microondes: { n: 'Micro-ondes', short: 'micro-ondes' },
+  cuiseur: { n: 'Cuiseur de riz', short: 'cuiseur de riz' },
+  mixeur: { n: 'Mixeur plongeant', short: 'mixeur' },
+  blender: { n: 'Blender', short: 'blender' },
+  robot: { n: 'Robot multifonction', short: 'robot' },
+  thermomix: { n: 'Thermomix', short: 'Thermomix', hint: 'Pour mixer et cuire, sans programme officiel' },
+  grillepain: { n: 'Grille-pain', short: 'grille-pain' },
+};
+// Ce qui peut rendre le même service, sans changer la recette
+const SAME = { mixeur: ['blender', 'robot', 'thermomix'] };
+
+const v = (need, label, o = {}) => ({ need, label, ...o }); // set : { numéro d'étape : nouveau texte }
+const NONE = v([], 'Sans cuisson');
+const PAN = v(['plaques'], 'Aux plaques');
+const RICE = { cuiseur: 'Le riz peut cuire dans ton cuiseur : même quantité, eau selon les repères de la cuve.' };
+
+// id de recette : { v: [variantes, la première suit les étapes de la recette], aid: { appareil : astuce } }
+export const NEEDS = {
+  'bol-fb-banane': { v: [NONE] }, 'overnight-oats': { v: [NONE] }, 'wrap-dinde': { v: [NONE] }, 'banane-choco': { v: [NONE] },
+  'energy-balls': { v: [NONE] }, 'mousse-cacao': { v: [NONE] },
+  'fb-fruits-rouges': { v: [v(['microondes'], 'Au micro-ondes'), v([], 'Sans cuisson', { set: { 0: 'Laisse décongeler les fruits au frigo la veille, ou 1 h à température ambiante.' } })] },
+  'pancakes-banane': { v: [PAN] }, 'pates-dinde-courgette': { v: [PAN] }, 'gnocchis-poeles': { v: [PAN] }, 'pates-thon-tomate': { v: [PAN] },
+  shakshuka: { v: [PAN] }, minestrone: { v: [PAN] }, 'salade-pates': { v: [PAN] }, 'risotto-champignons': { v: [PAN] }, 'lentilles-carottes': { v: [PAN] },
+  'pates-pois-chiches': { v: [PAN] }, 'crumble-poele': { v: [PAN] },
+  'tartines-oeufs': { v: [v(['plaques', 'grillepain'], 'Avec un grille-pain'), v(['plaques'], 'Tout à la poêle', { set: { 0: 'Fais griller le pain à la poêle, à sec, 1 à 2 min par face.' } })] },
+  'riz-saute-oeufs': { v: [PAN], aid: RICE }, 'curry-pois-chiches': { v: [PAN], aid: RICE }, 'chili-dinde': { v: [PAN], aid: RICE },
+  'dhal-lentilles': { v: [PAN], aid: RICE }, 'riz-haricots-rouges': { v: [PAN], aid: RICE }, 'bowl-dinde-paprika': { v: [PAN], aid: RICE },
+  'tortilla-espagnole': { v: [
+    v(['plaques', 'microondes'], 'Micro-ondes et poêle'),
+    v(['plaques'], 'Tout aux plaques', { time: 30, set: { 0: 'Coupe les pommes de terre en fines rondelles, cuis-les 6 à 8 min dans l’eau bouillante salée, puis égoutte-les bien.' } })] },
+  'pizza-tortilla': { v: [
+    v(['plaques'], 'À la poêle', { set: { 2: 'Cuis à la poêle couverte 6 à 8 min à feu moyen, jusqu’à ce que le fromage fonde.' } }),
+    v(['four'], 'Au four', { time: 15, set: { 2: 'Cuis environ 8 min au four préchauffé à 200 °C.' } }),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis 5 à 7 min à 180 °C. Bloque les bords de la tortilla avec la garniture pour qu’elle ne se soulève pas.' } })] },
+  'pizza-maison': { v: [
+    v(['four'], 'Au four', { set: { 3: 'Cuis 15 à 18 min au four préchauffé à 220 °C.' } }),
+    v(['plaques'], 'À la poêle', { set: { 1: 'Divise la pâte en deux et étale deux petites pizzas de la taille de ta poêle.', 2: 'Cuis une pâte 3 min à feu moyen dans une poêle huilée, retourne-la, puis garnis le côté doré.', 3: 'Couvre et poursuis à feu doux 7 à 8 min, jusqu’à ce que le fromage fonde et que la pâte soit cuite. Recommence avec la deuxième.' } }),
+    v(['airfryer'], 'À l’air fryer', { time: 40, set: { 1: 'Divise la pâte en deux et étale deux petites pizzas de la taille du panier, sur papier cuisson.', 3: 'Cuis chaque pizza 9 à 12 min à 180 °C, jusqu’à ce que le dessous soit doré.' } })] },
+  'gratin-pates': { v: [
+    v(['plaques', 'four'], 'Au four'),
+    v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Verse dans un petit plat qui tient dans le panier, parsème d’emmental et cuis 8 à 10 min à 180 °C. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 30, set: { 3: 'Remets tout dans la poêle, parsème d’emmental, couvre et laisse fondre 5 min à feu doux. Pas de croûte dorée, mais bien coulant.' } })] },
+  'patates-fromage-blanc': { v: [
+    v(['microondes', 'plaques'], 'Au micro-ondes', { set: { 1: 'Cuis l’œuf dur 9 min dans l’eau bouillante.' } }),
+    v(['plaques'], 'Aux plaques', { time: 30, set: { 0: 'Coupe les pommes de terre en gros morceaux et cuis-les 15 à 20 min dans l’eau bouillante salée.', 1: 'Cuis l’œuf 9 min dans la même casserole.' } }),
+    v(['airfryer'], 'À l’air fryer', { time: 40, set: { 0: 'Pique les pommes de terre et cuis-les 30 à 35 min à 200 °C, jusqu’à ce qu’un couteau s’y enfonce sans résister.', 1: 'Pose l’œuf dans le panier et cuis-le 11 à 13 min à 150 °C, puis passe-le sous l’eau froide.' } })] },
+  'mug-cake': { v: [v(['microondes'], 'Au micro-ondes')] },
+
+  // Recettes plaisir (js/data/treats.js)
+  'cookies-chocolat': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 30, set: { 3: 'Pose 3 ou 4 boules bien espacées sur papier cuisson. Cuis 7 à 9 min à 160 °C, puis recommence avec le reste.' } }),
+    v(['plaques'], 'À la poêle', { time: 35, set: { 3: 'Aplatis 4 boules dans une poêle antiadhésive, sur papier cuisson. Couvre et cuis 8 à 10 min à feu très doux, retourne délicatement, puis 2 à 3 min de plus. Recommence avec le reste.' } })] },
+  'cookie-mug': { v: [
+    v(['microondes'], 'Au micro-ondes'),
+    v(['airfryer'], 'À l’air fryer', { time: 15, set: { 0: 'Mélange le beurre très mou et le sucre dans un petit ramequin qui supporte la chaleur.', 3: 'Cuis 8 à 10 min à 160 °C : le dessus est doré, le centre encore moelleux.' } }),
+    v(['four'], 'Au four', { time: 20, set: { 0: 'Mélange le beurre très mou et le sucre dans un petit ramequin qui va au four.', 3: 'Cuis 11 à 13 min au four préchauffé à 180 °C.' } })] },
+  'gateau-chocolat': { v: [
+    v(['four', 'microondes'], 'Au four'),
+    v(['four', 'plaques'], 'Au four, fonte au bain-marie', { set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux. Laisse tiédir.' } }),
+    v(['airfryer', 'microondes'], 'À l’air fryer', { time: 50, set: { 3: 'Verse dans un moule beurré qui tient dans le panier (environ 18 cm). Cuis 28 à 35 min à 160 °C ; couvre de papier aluminium bien fixé si le dessus fonce trop vite.' } }),
+    v(['airfryer', 'plaques'], 'À l’air fryer, fonte au bain-marie', { time: 50, set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux. Laisse tiédir.', 3: 'Verse dans un moule beurré qui tient dans le panier (environ 18 cm). Cuis 28 à 35 min à 160 °C ; couvre de papier aluminium bien fixé si le dessus fonce trop vite.' } }),
+    v(['microondes'], 'Au micro-ondes', { time: 20, set: { 3: 'Verse dans un moule en verre ou en silicone, jamais en métal. Cuis 5 min à 750 W, puis par tranches de 30 s : le bord est pris, le centre encore souple.', 4: 'Laisse reposer 5 min avant de démouler : la cuisson se termine. Il est plus moelleux que doré, et meilleur le jour même.' } })] },
+  brownie: { v: [
+    v(['four', 'microondes'], 'Au four'),
+    v(['four', 'plaques'], 'Au four, fonte au bain-marie', { set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux.' } }),
+    v(['airfryer', 'microondes'], 'À l’air fryer', { set: { 3: 'Verse dans un petit moule qui tient dans le panier. Cuis 18 à 22 min à 160 °C : le centre doit rester fondant.' } }),
+    v(['airfryer', 'plaques'], 'À l’air fryer, fonte au bain-marie', { set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux.', 3: 'Verse dans un petit moule qui tient dans le panier. Cuis 18 à 22 min à 160 °C : le centre doit rester fondant.' } })] },
+  'fondants-coulants': { v: [
+    v(['four', 'microondes'], 'Au four'),
+    v(['four', 'plaques'], 'Au four, fonte au bain-marie', { set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux.' } }),
+    v(['airfryer', 'microondes'], 'À l’air fryer', { set: { 3: 'Cuis 7 à 9 min à 180 °C : le bord est pris, le centre tremble encore.' } }),
+    v(['airfryer', 'plaques'], 'À l’air fryer, fonte au bain-marie', { set: { 0: 'Fais fondre le chocolat et le beurre au bain-marie, à feu doux.', 3: 'Cuis 7 à 9 min à 180 °C : le bord est pris, le centre tremble encore.' } })] },
+  'banana-bread': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { set: { 3: 'Verse dans un petit moule beurré qui tient dans le panier. Cuis 35 à 45 min à 150 °C ; couvre de papier aluminium bien fixé si le dessus fonce trop vite.' } })] },
+  crepes: { v: [PAN] },
+  'pain-perdu': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Beurre légèrement les tranches et cuis-les 7 à 9 min à 180 °C, en les retournant à mi-cuisson.' } })] },
+  'riz-au-lait': { v: [PAN] },
+  'pommes-four': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 30, set: { 2: 'Pose-les dans un petit plat avec un fond d’eau. Cuis 18 à 22 min à 170 °C.' } }),
+    v(['microondes'], 'Au micro-ondes', { time: 12, set: { 2: 'Pose-les dans un plat avec un fond d’eau, couvre sans fermer et cuis 5 à 6 min à 750 W. Laisse reposer 2 min.' } })] },
+  'chocolat-chaud': { v: [
+    v(['plaques'], 'À la casserole'),
+    v(['microondes'], 'Au micro-ondes', { set: { 0: 'Chauffe le lait 1 min 30 au micro-ondes dans un grand mug, sans le faire bouillir.', 1: 'Ajoute le chocolat en morceaux, le cacao et le sucre. Attends 1 min, puis fouette.', 2: 'Remets 30 s, fouette encore pour le rendre bien lisse et sers aussitôt.' } })] },
+  'burger-maison': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer'], 'À l’air fryer', { set: { 1: 'Cuis les steaks 9 à 12 min à 190 °C, en les retournant à mi-cuisson : ils doivent être cuits à cœur, plus roses au centre.', 2: 'Pose le cheddar sur les steaks et laisse fondre 1 min dans l’appareil éteint.', 3: 'Fais dorer les pains 1 à 2 min à 180 °C.' } })],
+  aid: { grillepain: 'Les pains peuvent dorer au grille-pain s’ils y passent.' } },
+  'croque-monsieur': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['four'], 'Au four', { time: 20, set: { 2: 'Pose-les sur une plaque et cuis 10 à 12 min au four préchauffé à 200 °C, jusqu’à ce qu’ils soient dorés.' } }),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis 6 à 8 min à 180 °C, en les retournant à mi-cuisson. Fixe le pain du dessus avec un pic en bois.' } })] },
+  'mac-cheese': { v: [PAN] }, 'pates-carbonara': { v: [PAN] }, 'pates-bolognaise': { v: [PAN] },
+  'poulet-croustillant': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 30, set: { 3: 'Pose les morceaux sans les superposer, avec un filet d’huile. Cuis 10 à 12 min à 190 °C, en les retournant à mi-cuisson : le centre doit être bien blanc.' } }),
+    v(['plaques'], 'À la poêle', { time: 30, set: { 3: 'Fais-les dorer dans l’huile à feu moyen, 4 à 5 min par face : le centre doit être bien blanc.' } })] },
+  'potatoes-lardons': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 35, set: { 1: 'Cuis-les 18 à 22 min à 200 °C, en secouant le panier deux fois.', 2: 'Ajoute les lardons dans le panier les 8 dernières minutes : ils doivent être bien cuits.', 3: 'Verse dans un petit plat, parsème de cheddar et remets 2 min à 180 °C.' } }),
+    v(['plaques'], 'À la poêle', { time: 35, set: { 1: 'Cuis-les 5 min dans l’eau bouillante, égoutte bien, puis fais-les dorer 12 à 15 min dans l’huile à feu moyen.', 3: 'Remets les lardons avec les pommes de terre, parsème de cheddar, couvre et laisse fondre 2 min.' } })] },
+  quesadillas: { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis 5 à 7 min à 180 °C, en les retournant à mi-cuisson. Ferme-les avec un pic en bois.' } })] },
+  'veloute-carotte': { v: [
+    v(['plaques', 'mixeur'], 'À la casserole'),
+    v(['plaques'], 'Sans mixeur, à l’ancienne', { set: { 3: 'Hors du feu, écrase les légumes à la fourchette ou au presse-purée, puis ajoute la crème. C’est une soupe épaisse et rustique plutôt qu’un velouté lisse.' } }),
+    v(['thermomix'], 'Au Thermomix', { set: { 1: 'Mets l’oignon, les carottes, les pommes de terre, 700 ml d’eau et le bouillon dans le bol, sans dépasser le repère maximum.', 2: 'Cuis 25 min à 100 °C, vitesse 1 : les légumes doivent s’écraser sans effort.', 3: 'Ajoute la crème, puis mixe 1 min en montant doucement jusqu’à la vitesse 8, couvercle et gobelet en place.' } })] },
+};
+
+const kit = (k) => ({ own: k?.own || {}, custom: k?.custom || [] });
+export const hasInventory = (k) => { const { own, custom } = kit(k); return Object.values(own).some((x) => x != null) || custom.length > 0; };
+const declared = (k) => { const { own, custom } = kit(k); return Object.values(own).includes(true) || custom.some((c) => c.as?.length); };
+
+// La personne peut-elle compter sur cet appareil ?
+export function has(k, id) {
+  const { own, custom } = kit(k);
+  if (custom.some((c) => c.as?.includes(id)) || own[id] === true) return true;
+  if (own[id] !== false && (id === 'plaques' || !declared(k))) return true;
+  return (SAME[id] || []).some((x) => own[x] === true || custom.some((c) => c.as?.includes(x)));
+}
+
+// Variantes faisables, dans l'ordre d'écriture ; celle à montrer d'abord est la première.
+export function fit(recipe, k) {
+  const all = NEEDS[recipe.id]?.v || [NONE]; const title = (x) => x.label.split(',')[0];
+  const can = all.filter((x) => x.need.every((n) => has(k, n))).filter((x, i, a) => a.findIndex((y) => title(y) === title(x)) === i); // une seule version par mode de cuisson
+  return { ok: can.length > 0, v: can[0] || null, can, all };
+}
+export const canCook = (recipe, k) => fit(recipe, k).ok;
+export const stepsOf = (recipe, variant) => recipe.steps.map((s, i) => variant?.set?.[i] || s);
+export const timeOf = (recipe, k) => fit(recipe, k).v?.time || recipe.time;
+// Ce qui manque pour la version la plus accessible, quand rien n'est faisable
+export const lacking = (recipe, k) => fit(recipe, k).all.map((x) => x.need.filter((n) => !has(k, n))).sort((a, b) => a.length - b.length)[0].map((n) => GEAR[n].short).join(', ');
+export const aidsOf = (recipe, k) => Object.entries(NEEDS[recipe.id]?.aid || {}).filter(([id]) => kit(k).own[id] === true).map(([, t]) => t);
+export const needText = (variant) => (variant.need.length ? variant.need.map((n) => GEAR[n].short).join(', ') : 'aucun appareil');

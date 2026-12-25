@@ -2,7 +2,7 @@
 // Principes : variété, rapidité en semaine, batch cooking qui crée des restes
 // pour les midis suivants, un repas plaisir le week-end. Avec un repère énergétique, on choisit
 // parmi plusieurs semaines complètes celle qui s'en approche le plus : jamais de portion réduite.
-import { RECIPES, R, isAllowed } from './recipes.js';
+import { RECIPES, R, isFor } from './recipes.js';
 import { weekDays, jsDay, seeded } from '../core/dates.js';
 import { planGap } from '../core/intake.js';
 import { sourceOf } from '../core/shopping.js';
@@ -34,10 +34,10 @@ export function keptMeals(old, today, logged = () => false) {
 // `old` : menus remplacés ; les repas au CROUS ou à l'extérieur y sont gardés, comme ceux de `keep`
 export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old = null, keep = null) {
   const rng = seeded('elan-' + weekStartKey + '-' + (profile.dislikes || []).join(',') + salt);
-  const ok = (r) => isAllowed(r, profile.dislikes);
+  const ok = (r) => r.solo !== false && isFor(r, profile); // un gros gâteau ne se place pas tout seul
   const meals = RECIPES.filter((r) => r.kind.includes('meal') && ok(r));
   const batch = meals.filter((r) => r.servings > 1 && r.batch);
-  const quick = meals.filter((r) => r.servings === 1);
+  const solo = meals.filter((r) => r.servings === 1); const quick = solo.length ? solo : meals;
   const pleasure = meals.filter((r) => r.tags.includes('plaisir'));
   const breakfasts = RECIPES.filter((r) => r.kind.includes('breakfast') && ok(r));
   const snacks = RECIPES.filter((r) => (r.kind.includes('snack') || r.kind.includes('dessert')) && ok(r));
@@ -81,7 +81,8 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
 
     // Déjeuner (si pas déjà des restes)
     if (!slot.lunch) {
-      const pool = weekend ? meals : meals.filter((r) => r.time <= 25);
+      const fast = meals.filter((r) => r.time <= 25); const pool = weekend || !fast.length ? meals : fast;
+      if (!pool.length) return; // aucune recette faisable avec ce matériel : rien n'est inventé
       const lunch = pick(rng, pool, used, new Set(dinner ? [dinner.id] : []));
       used.add(lunch.id);
       slot.lunch = { r: lunch.id };
@@ -114,7 +115,7 @@ export function adaptedWeekPlan(ws, profile, settings, salt = '', old = null, ta
 }
 
 export function suggestionsFor(slot, profile, currentId) {
-  const ok = (r) => isAllowed(r, profile.dislikes) && r.id !== currentId;
+  const ok = (r) => isFor(r, profile) && r.id !== currentId;
   if (slot === 'breakfast') return RECIPES.filter((r) => r.kind.includes('breakfast') && ok(r));
   if (slot === 'snack') return RECIPES.filter((r) => (r.kind.includes('snack') || r.kind.includes('dessert')) && ok(r));
   return RECIPES.filter((r) => r.kind.includes('meal') && ok(r));

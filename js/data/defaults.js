@@ -30,6 +30,8 @@ export const DEFAULT_PROFILE = {
   stores: [],              // enseignes préférées, dans l'ordre
   customStores: [],        // { id, name }
   favRecipes: [],
+  kitchen: { own: {}, custom: [] }, // matériel : own { four: true | false }, custom [{ id, name, as }] (js/data/gear.js)
+  cravings: [],            // envies notées : { id, text }
   eatOut: { lunch: [], dinner: [] }, // jours (numéro JS) des repas au CROUS chaque semaine
   crousPrice: null,        // prix habituel d'un repas au CROUS
   foodBudget: null,        // budget alimentaire global du mois, facultatif

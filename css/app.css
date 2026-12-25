@@ -374,3 +374,6 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .facts .ok .ic { width: 18px; height: 18px; color: var(--ok); vertical-align: 1px; margin-left: 5px; }
 .wins { display: grid; gap: 12px; } .win { display: flex; align-items: center; gap: 14px; } .win p { margin: 0; line-height: 1.35; } .win .thumb { width: 44px; height: 44px; }
 .stagebar { text-decoration: none; margin-top: 26px; }
+/* Cuisine : envies et matériel */
+.here { color: var(--ok); font-weight: 600; } .gear .segmented { width: 150px; flex: none; }
+.more { border-top: 1px solid var(--line); margin-top: 22px; } .more summary { min-height: 48px; padding: 13px 0; font-weight: 600; cursor: pointer; } .more p { margin: 0 0 14px; }

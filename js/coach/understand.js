@@ -58,9 +58,9 @@ export function exercisesIn(q) {
 }
 
 // Ingrédients : le nom le plus long d'abord (« pommes de terre » avant « pomme »)
-const FAMILY = { poisson: ['thon'], viande: ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'blanc-dinde', 'jambon'], volaille: ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'blanc-dinde'], fromage: ['parmesan', 'mozzarella', 'emmental'], porc: ['jambon'], dinde: ['dinde', 'dinde-hachee', 'blanc-dinde'], poulet: ['poulet', 'poulet-cuit'], pate: ['pates', 'pates-completes', 'petites-pates'], riz: ['riz', 'riz-arborio'], lentille: ['lentilles', 'lentilles-corail'], tomate: ['tomate', 'tomates-cerises', 'tomates-concassees', 'coulis'] };
+const FAMILY = { poisson: ['thon'], viande: ['steak-hache', 'lardons', 'dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'blanc-dinde', 'jambon'], volaille: ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'blanc-dinde'], fromage: ['parmesan', 'mozzarella', 'emmental', 'cheddar'], porc: ['lardons', 'jambon'], dinde: ['dinde', 'dinde-hachee', 'blanc-dinde'], poulet: ['poulet', 'poulet-cuit'], pate: ['pates', 'pates-completes', 'petites-pates'], riz: ['riz', 'riz-arborio'], lentille: ['lentilles', 'lentilles-corail'], tomate: ['tomate', 'tomates-cerises', 'tomates-concassees', 'coulis'] };
 // Ce qu'on écarte se lit plus largement que ce qu'on cherche
-const WIDE = { fromage: ['parmesan', 'mozzarella', 'emmental', 'fromage-blanc'], lait: ['lait', 'fromage-blanc', 'beurre', 'parmesan', 'mozzarella', 'creme', 'emmental', 'chocolat'] };
+const WIDE = { fromage: ['parmesan', 'mozzarella', 'emmental', 'cheddar', 'fromage-blanc'], lait: ['lait', 'fromage-blanc', 'beurre', 'parmesan', 'mozzarella', 'creme', 'emmental', 'cheddar', 'chocolat'] };
 WIDE.lactose = WIDE.laitage = WIDE.laitier = WIDE.lait;
 const VAGUE = new Set(['petit', 'grand', 'plat', 'frai', 'vert', 'blanc', 'noir', 'boite', 'rapide', 'complet', 'nature', 'rouge', 'poudre', 'tranche', 'legere', 'leger', 'legume', 'fruit', 'surgele', 'maison', 'cuit', 'coeur', 'cube', 'melange']);
 export function ingredientsIn(text, wide = false) {

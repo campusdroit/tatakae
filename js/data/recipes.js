@@ -1,8 +1,11 @@
 // Recettes TATAKAE : abordables, faisables dans un studio (1-2 feux, micro-ondes,
 // mini-four facultatif), variées et gourmandes. Aucune n'interdit le plaisir.
 // Ingrédient : [quantité, unité, nom, rayon]. Quantités pour `servings` portions.
+// Matériel et variantes de cuisson : js/data/gear.js (obligatoire pour toute nouvelle recette).
 // Un nom nouveau doit exister dans js/data/ingredients.js, sinon il n'a ni regroupement ni prix.
 import { norm } from './ingredients.js';
+import { TREATS } from './treats.js';
+import { canCook } from './gear.js';
 
 export const AISLES = {
   legumes: 'Fruits & légumes',
@@ -28,7 +31,7 @@ export const BALANCE = {
   fruits: { label: 'Fruit', color: 'plum' },
 };
 
-export const RECIPES = [
+const BASE = [
   // ===================== PETITS-DÉJEUNERS =====================
   {
     id: 'bol-fb-banane', name: 'Bol fromage blanc, banane & avoine', emoji: '🥣', color: 'sun',
@@ -295,6 +298,7 @@ export const RECIPES = [
   },
 ];
 
+export const RECIPES = [...BASE, ...TREATS];
 export const R = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
 // Exclut les recettes contenant un aliment non apprécié
@@ -305,6 +309,9 @@ export function isAllowed(recipe, dislikes = []) {
   const plain = ` ${norm(recipe.name)} ${recipe.ingredients.map((i) => norm(i[2])).join(' ')} `; // « courgettes » écarte aussi « courgette »
   return !words.some((w) => text.includes(w) || (norm(w) && plain.includes(` ${norm(w)} `)));
 }
+
+// Proposable à cette personne : ni aliment écarté, ni appareil qu'elle n'a pas
+export const isFor = (recipe, profile) => isAllowed(recipe, profile.dislikes) && canCook(recipe, profile.kitchen);
 
 export function fmtQty(q, unit) {
   if (!q) return unit || '';

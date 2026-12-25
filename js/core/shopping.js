@@ -1,7 +1,7 @@
 // Moteur des courses : regroupement, placards, prix, enseignes et menus selon le budget.
 // Fonctions pures (aucun affichage, aucun réseau) : la liste est recalculée à partir des
 // menus à chaque affichage, donc recettes, liste et budget restent toujours d'accord.
-import { RECIPES, R, isAllowed, AISLES } from '../data/recipes.js';
+import { RECIPES, R, isFor, AISLES } from '../data/recipes.js';
 import { ING, norm, resolve, idsFor, parts, toBase, gramsOf, parseEntry } from '../data/ingredients.js';
 import { PRICES, PRICE_META } from '../data/prices.js';
 import { addDays, diffDays, jsDay } from './dates.js';
@@ -224,7 +224,7 @@ export function setMeal(plan, date, slot, meal, { filler, spread = false, free =
 
 export function candidates(slot, profile) {
   const kind = slot === 'breakfast' ? ['breakfast'] : slot === 'snack' ? ['snack', 'dessert'] : ['meal'];
-  return RECIPES.filter((r) => kind.some((k) => r.kind.includes(k)) && isAllowed(r, profile.dislikes));
+  return RECIPES.filter((r) => kind.some((k) => r.kind.includes(k)) && r.solo !== false && isFor(r, profile));
 }
 
 // Coût des courses d'un menu, compte tenu des placards et de ce qui est déjà acheté

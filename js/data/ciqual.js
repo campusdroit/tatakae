@@ -9,6 +9,8 @@ export const CIQUAL = {
   'poulet': [110, 23.4, 0, 1.5, 0], // Poulet, filet sans peau cru
   'blanc-dinde': [99.3, 20.9, 0, 1.7, 0.4], // Jambon de dinde ou blanc de dinde en tranche
   'jambon': [113, 21, 0.8, 2.8, 0], // Jambon cuit, supérieur
+  'steak-hache': [215, 20.2, 0.5, 14.8, 0], // Boeuf, steak haché 15% MG cru
+  'lardons': [277, 14.7, 4.8, 22.1, 0], // Lardon fumé, cuit
   'banane': [87.6, 1.1, 19.7, 0, 2.7], // Banane, chair sans peau, crue
   'pomme': [54, 0.2, 11.6, 0.2, 1.4], // Pomme, chair et peau, crue
   'citron': [24.3, 0.2, 1.6, 0, 0], // Citron, chair sans peau, sans pépins, cru
@@ -30,6 +32,10 @@ export const CIQUAL = {
   'gnocchis': [176, 4.7, 35, 1.4, 2.2], // Gnocchi à la pomme de terre, à cuire
   'creme': [173, 3, 4.3, 16, 0], // Crème 12 à 20% MG, légère, fluide, rayon frais
   'emmental': [368, 27.6, 0.6, 28.2, 0], // Emmental ou emmenthal, râpé
+  'cheddar': [399, 24.7, 1.2, 32.6, 0], // Cheddar
+  'chapelure': [365, 9.4, 74.3, 1.6, 5.4], // Chapelure
+  'pain-burger': [283, 8.2, 47.2, 4.9, 3.5], // Pain pour burger ou hot dog (bun), préemballé
+  'ketchup': [108, 1.2, 23.7, 0.2, 1.8], // Ketchup, préemballé
   'pates': [364, 12, 72.7, 1.6, 2.9], // Pâtes sèches, standard, crues
   'pates-completes': [353, 11.8, 67.6, 2.2, 6.1], // Pâtes sèches, au blé complet, crues
   'petites-pates': [364, 12, 72.7, 1.6, 2.9], // Pâtes sèches, standard, crues
@@ -116,7 +122,6 @@ export const CIQUAL = {
   'saucisse': [286, 17.4, 1.2, 23.4, 0.2], // Saucisse (aliment moyen)
   'merguez': [283, 19.8, 1.8, 21.8, 0], // Merguez, boeuf et mouton, cuite
   'saucisson': [418, 24.2, 5.5, 33.1, 0.7], // Saucisson sec
-  'lardons': [277, 14.7, 4.8, 22.1, 0], // Lardon fumé, cuit
   'saumon': [205, 23.2, 0.6, 12.2, 0], // Saumon, cuit, sans précision (aliment moyen)
   'cabillaud': [100, 23.3, 0, 0.8, 0], // Cabillaud, cuit, sans précision (aliment moyen)
   'crevettes': [91.3, 20.5, 0.2, 0.8, 0], // Crevette, cuite
@@ -183,7 +188,6 @@ export const CIQUAL = {
   'creme-dessert': [118, 2.9, 17.3, 4.1, 0.1], // Crème dessert au café, rayon frais
   'creme-fraiche': [285, 2.3, 1.4, 29.9, 0], // Crème 30% MG, épaisse, rayon frais
   'mayonnaise': [692, 1.3, 3.4, 74.5, 0.3], // Mayonnaise (70% MG min.), préemballée
-  'ketchup': [108, 1.2, 23.7, 0.2, 1.8], // Ketchup, préemballé
   'sucre': [399, 0, 99.7, 0, 0], // Sucre blanc
   'cafe': [5.8, 0.2, 1.4, 0, 0], // Café, non instantané, sans sucres ajoutés, prêt à boire
   'cafe-lait': [21.5, 1.4, 2.3, 0.8, 0], // Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire
