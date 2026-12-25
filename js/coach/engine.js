@@ -16,7 +16,7 @@ export const QUICK_QUESTIONS = [
   'Faire mes courses avec 20 €',
   'J’ai seulement 10 minutes',
   'J’ai mal quelque part',
-  'Je suis fatiguée',
+  'Je manque d’énergie',
   'Comment avoir un ventre plus tonique ?',
 ];
 
@@ -26,7 +26,7 @@ function weekly(c) {
   parts.push(`<p>Voici ta semaine jusqu’ici :</p><ul>
     <li><b>${w.sessions}</b> séance(s) ou activité(s) sur ${w.goals.sessions} visée(s)</li>
     <li><b>${w.checkins}</b> check-in(s) sur ${w.goals.checkins}</li>
-    <li><b>${w.waterDays}</b> jour(s) hydratée sur ${w.goals.waterDays}</li></ul>`);
+    <li><b>${w.waterDays}</b> jour(s) avec l’objectif d’eau atteint, sur ${w.goals.waterDays}</li></ul>`);
   if (c.avg14.energy != null) parts.push(`<p>Sur 14 jours, ton énergie moyenne est de <b>${fmt1(c.avg14.energy)}/5</b>${c.avg14.sleep != null ? ` et tu dors en moyenne <b>${fmt1(c.avg14.sleep)} h</b>` : ''}.</p>`);
   const done = Object.values(w.done).filter(Boolean).length;
   parts.push(`<p>${done === 3 ? 'Tes trois objectifs de la semaine sont atteints.' : done ? 'Tu as déjà coché une partie de tes objectifs. Le reste n’est pas une obligation, c’est une possibilité.' : 'La semaine n’est pas finie, et une seule séance courte suffit à la rendre positive.'}</p>`);

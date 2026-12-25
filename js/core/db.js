@@ -103,6 +103,7 @@ export async function exportAll({ withPhotos = false } = {}) {
   for (const name of Object.values(STORES)) {
     if (name === 'photos' && !withPhotos) continue;
     let rows = await db.all(name);
+    if (name === 'kv') rows = rows.filter((r) => r.key !== 'backup');
     if (name === 'photos') {
       rows = await Promise.all(rows.map(async (p) => ({ ...p, blob: await blobToDataURL(p.blob) })));
     }
@@ -111,16 +112,39 @@ export async function exportAll({ withPhotos = false } = {}) {
   return out;
 }
 
+// Tout est vérifié avant la première écriture, puis enregistré d'un seul bloc :
+// un fichier abîmé ne peut pas laisser une restauration à moitié faite.
+const DATE = /^\d{4}-\d\d-\d\d$/;
+const LISTS = ['habits', 'sessions', 'programs', 'customEx', 'prices', 'foods'];
+const OBJECTS = ['profile', 'settings', 'weeklyGoals', 'exPrefs', 'walkPrefs', 'pantry', 'nutri'];
+const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function validRow(name, r) {
+  if (!plain(r)) return false;
+  if (name === 'kv') return typeof r.key === 'string' && !!r.key && 'value' in r && (!LISTS.includes(r.key) || Array.isArray(r.value)) && (!OBJECTS.includes(r.key) || plain(r.value));
+  if (typeof r.id !== 'string' || !r.id) return false;
+  if (name === 'days') return DATE.test(r.id);
+  if (name === 'plans') return DATE.test(r.id) && plain(r.days) && Object.values(r.days).every(plain);
+  return DATE.test(r.date) && (name !== 'photos' || (typeof r.blob === 'string' && r.blob.startsWith('data:image/')));
+}
 export async function importAll(payload) {
-  if (!payload || payload.app !== 'elan' || !payload.data) throw new Error('Fichier non reconnu');
+  if (!payload || payload.app !== 'elan' || !plain(payload.data)) throw new Error('Ce fichier n’est pas une sauvegarde TATAKAE.');
+  const todo = [];
   for (const [name, rows] of Object.entries(payload.data)) {
-    if (!Object.values(STORES).includes(name) || !Array.isArray(rows)) continue;
+    if (!Object.values(STORES).includes(name)) continue;
+    if (!Array.isArray(rows) || !rows.every((r) => validRow(name, r))) throw new Error('Une partie de cette sauvegarde est illisible.');
     for (const row of rows) {
-      const r = { ...row };
-      if (name === 'photos' && typeof r.blob === 'string') r.blob = await dataURLToBlob(r.blob);
-      await tx(name, 'readwrite', (s) => wrap(s.put(r)));
+      if (name === 'kv' && row.key === 'backup') continue;
+      try { todo.push([name, name === 'photos' ? { ...row, blob: await dataURLToBlob(row.blob) } : row]); } catch { throw new Error('Une photo de cette sauvegarde est illisible.'); }
     }
   }
+  if (!todo.length) throw new Error('Cette sauvegarde est vide.');
+  const base = await open();
+  await new Promise((resolve, reject) => {
+    const t = base.transaction(Object.values(STORES), 'readwrite');
+    const fail = () => reject(new Error('L’enregistrement a échoué, peut-être par manque d’espace.'));
+    t.oncomplete = resolve; t.onerror = fail; t.onabort = fail;
+    try { for (const [name, row] of todo) t.objectStore(name).put(row); } catch { t.abort(); }
+  });
 }
 
 export async function wipeAll() {

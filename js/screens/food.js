@@ -15,7 +15,7 @@ import * as I from '../core/intake.js';
 import { uid } from '../core/db.js';
 import { app } from '../app.js';
 
-let date = null; let shown = {};
+let date = null; let shown = {}; let seen = null;
 const LONG = { ...Object.fromEntries(Object.entries(SLOTS).map(([k, v]) => [k, v.long])), snack: 'Collations', drink: 'Boissons' };
 const kc = (n) => `${(n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10).toLocaleString('fr-FR')} kcal`;
 const g0 = (n) => `${Math.round(n)} g`;
@@ -46,7 +46,7 @@ function slotBlock(slot, day, dp) {
 const sizeChips = (slot) => Object.entries(I.SIZES).map(([k, v]) => `<button class="chip" data-a="fdSize" data-s="${slot}" data-v="${k}">${v.label}</button>`).join('');
 
 export async function journalView(id) {
-  const t = today(); if (/^\d{4}-\d\d-\d\d$/.test(id || '') && id <= t && shown.asked !== id) { date = id; } shown.asked = id; if (!date || date > t) date = t;
+  const t = today(); if (seen !== t) { date = t; seen = t; } if (/^\d{4}-\d\d-\d\d$/.test(id || '') && id <= t && shown.asked !== id) { date = id; } shown.asked = id; if (!date || date > t) date = t;
   const [day, days, plan, need] = await Promise.all([getDay(date), allDays(), getWeekPlan(date), needsNow()]);
   const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day }; const target = on ? need.target : null; const tot = I.dayIntake(day);
   const msg = on ? message(tot, target, date === t, need.e?.bmr) : ''; const water = day.water || 0; const goal = state.profile.waterGoalGlasses || 6;

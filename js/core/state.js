@@ -4,7 +4,7 @@
 import { setAvatar } from '../art/avatar.js';
 import { db, kvGet, kvSet, uid } from './db.js';
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS, DEFAULT_HABITS, DEFAULT_WEEKLY_GOALS } from '../data/defaults.js';
-import { adaptedWeekPlan } from '../data/planner.js';
+import { adaptedWeekPlan, keptMeals } from '../data/planner.js';
 import { registerCustom } from '../data/exercises.js';
 import { weekStart, today } from './dates.js';
 import { assess } from './energy.js';
@@ -21,6 +21,8 @@ export const state = {
   customEx: [],     // exercices ajoutés à la main
   live: null,       // séance en cours, enregistrée à chaque geste
   walk: null,       // marche en cours
+  guided: null,     // séance guidée A, B ou C en cours, enregistrée à chaque geste
+  backup: {},       // rappel de sauvegarde { at, later } ; propre à l'appareil, jamais exporté
   pantry: {},       // « Mes placards » : { produit: { name, qty (unité de base, null = assez), at } }
   prices: [],       // prix notés en magasin { key, name, store, price, qty, date, promo, at }
   nutri: {},        // besoins : { goal, pace, activity, sport, flags, paused, show, setAt, phaseAt, reviewAt, feel: [] }
@@ -45,7 +47,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['walkPrefs', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -62,6 +64,8 @@ export const saveSessions = (v) => saveKey('sessions', v);
 export const savePrograms = (v) => saveKey('programs', v);
 export const saveExPrefs = (v) => saveKey('exPrefs', v);
 export const saveLive = (v) => saveKey('live', v);
+export const saveGuided = (v) => saveKey('guided', v);
+export const saveBackup = (patch) => saveKey('backup', { ...state.backup, ...patch });
 export const savePantry = (v) => saveKey('pantry', v);
 export const savePrices = (v) => saveKey('prices', v);
 export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch });
@@ -106,6 +110,13 @@ export function updateDay(k, fn) {
   return run;
 }
 export const allDays = () => db.all('days');
+
+// Avant de changer l'objectif d'eau : les jours passés (et aujourd'hui, si c'est déjà atteint) gardent le leur,
+// pour qu'un objectif déjà atteint (et ses points) le reste.
+export async function keepWaterGoals() {
+  const t = today(); const goal = state.profile.waterGoalGlasses || 6;
+  for (const d of await allDays()) if (d.water && d.waterGoal == null && (d.id < t || (d.id === t && d.water >= goal))) await updateDay(d.id, (x) => { x.waterGoal = goal; });
+}
 
 // ---------- Séances ----------
 export async function addWorkout(log) {
@@ -156,11 +167,13 @@ export async function getWeekPlan(k) {
 export async function regenerateWeekPlan(k) {
   const ws = weekStart(k);
   const old = await db.get('plans', ws);
-  const plan = adaptedWeekPlan(ws, state.profile, state.settings, String(Date.now()), old, await targetNow());
+  const t = today(); const logs = Object.fromEntries((await allDays()).map((d) => [d.id, d]));
+  const keep = old ? keptMeals(old, t, (d, s) => logs[d]?.meals?.[s]?.status) : null;
+  const plan = adaptedWeekPlan(ws, state.profile, state.settings, String(Date.now()), old, await targetNow(), keep);
   // conserve la liste de courses cochée
   if (old && old.shopping) plan.shopping = old.shopping;
   await db.put('plans', plan);
-  return plan;
+  return { plan, old };
 }
 export const allPlans = () => db.all('plans');
 export const savePlan = (plan) => db.put('plans', plan);

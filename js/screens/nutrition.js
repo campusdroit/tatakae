@@ -1,7 +1,7 @@
 // Espace Nutrition : menus de la semaine, recettes, remplacement, liste de courses,
 // plan B des soirs sans motivation, journal et besoins énergétiques (facultatifs).
 import { phrase } from '../core/motivation.js';
-import { state, getWeekPlan, savePlan, regenerateWeekPlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
+import { state, getWeekPlan, savePlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
 import { today, addDays, weekDays, dayShort, longDate, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec, topbar, edge } from '../core/layout.js';
@@ -12,7 +12,7 @@ import { RECIPES, R, SLOTS, BALANCE, fmtQty, isAllowed } from '../data/recipes.j
 import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { shoppingView, composeView, pantryView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
-import { planningView, spendingView, planningActions, planningChanges, outsideSheet, mealName, tag } from './planning.js';
+import { planningView, spendingView, planningActions, planningChanges, outsideSheet, askRegen, mealName, tag } from './planning.js';
 import { recipeNut, planNut, topUps, r50 } from '../core/intake.js';
 import { needsView, energyActions, energyChanges } from './energy.js';
 import { journalView, portionsView, foodActions, foodChanges, sourceHint, kc } from './food.js';
@@ -166,7 +166,7 @@ async function swapSheet(date, slot) {
     actions: {
       f: (el) => { f = el.dataset.v; sheet.update(body); },
       pick: async (el) => {
-        const n = put({ r: el.dataset.id });
+        const n = put({ r: el.dataset.id, pin: true });
         await savePlan(ctx.plan); sheet.close(); toast(n ? 'Repas remplacé, restes ajustés' : 'Repas remplacé'); app.refresh();
       },
       away: () => { sheet.close(); outsideSheet(date, slot); },
@@ -192,7 +192,7 @@ function planThisSheet(recipeId) {
       s: (el) => { pickSlot = el.dataset.v; sheet.update(body); },
       ok: async () => {
         const plan = await getWeekPlan(pickDay);
-        setMeal(plan, pickDay, pickSlot, { r: r.id, ...(portionsOf === r.id && portions !== r.servings ? { p: portions } : {}) }, { filler: fillerFor(plan) });
+        setMeal(plan, pickDay, pickSlot, { r: r.id, pin: true, ...(portionsOf === r.id && portions !== r.servings ? { p: portions } : {}) }, { filler: fillerFor(plan) });
         await savePlan(plan); sheet.close(); toast('Ajouté au menu');
       },
     },
@@ -231,7 +231,7 @@ export default {
     async undoOther(el) { const { d, s } = el.dataset; await updateDay(d, (x) => { delete x.meals[s]; }); app.refresh(); },
     outside: (el) => outsideSheet(el.dataset.d, el.dataset.s, { swap: swapSheet }),
     swap(el) { swapSheet(el.dataset.d, el.dataset.s); },
-    async regen() { ctx.plan = await regenerateWeekPlan(ahead ? addDays(today(), 7) : today()); toast('Nouveaux menus prêts'); app.refresh(); },
+    regen: () => askRegen(ahead ? addDays(today(), 7) : today()),
     filter(el) { filter = el.dataset.v; app.refresh(); },
     planThis(el) { planThisSheet(el.dataset.id); },
     week() { ahead = !ahead; sel = null; app.refresh(); },

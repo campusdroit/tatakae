@@ -1,7 +1,7 @@
 // Tendances : 4 semaines comparées aux 4 précédentes. Le poids n'est qu'une ligne parmi
 // d'autres, et seulement s'il est suivi. Peu de données : on le dit, on ne conclut pas.
 import { state } from '../core/state.js';
-import { today, addDays } from '../core/dates.js';
+import { today, addDays, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { sec } from '../core/layout.js';
 import { fmtNum } from '../core/ui.js';
@@ -18,24 +18,30 @@ export function trendsView({ days, workouts, measurements }) {
   const daysAvg = (k, min = 4) => split(series(days, k, from)).map((l) => (l.length >= min ? avg(l.map((x) => x.y)) : null));
   const en = daysAvg('energy'); put('bolt', 'Énergie', en[0], en[1], { unit: ' sur 5', eps: 0.2 });
   const sl = daysAvg('sleepHours'); put('moon', 'Sommeil', sl[0], sl[1], { unit: ' h', eps: 0.2 });
-  const hasOld = workouts.some((x) => x.date < mid);
-  put('dumbbell', 'Séances et activités par semaine', hasOld ? w[0].length / 4 : null, w[1].length ? w[1].length / 4 : null, { eps: 0.2 });
-  const end = w.map((l) => l.filter((x) => x.kind === 'activity').reduce((s, x) => s + (x.minutes || 0), 0) / 4);
+  // Moyennes sur les jours réellement suivis : quelqu'un qui commence n'est pas divisé par 28
+  const seen = (d) => d.checkin || d.water || d.food?.length || Object.values(d.habits || {}).some(Boolean) || Object.keys(d.meals || {}).length;
+  const first = [...days.filter(seen).map((d) => d.id), ...workouts.map((x) => x.date)].filter((d) => d <= t).sort()[0] || t;
+  const span = [first > from ? diffDays(first, mid) : 28, first > mid ? diffDays(first, t) + 1 : 28]; // jours suivis dans chaque période
+  const hasOld = span[0] >= 14; const weeks = span.map((n) => Math.max(7, n) / 7);
+  put('dumbbell', 'Séances et activités par semaine', hasOld ? w[0].length / weeks[0] : null, w[1].length ? w[1].length / weeks[1] : null, { eps: 0.2 });
+  const end = w.map((l, i) => l.filter((x) => x.kind === 'activity').reduce((s, x) => s + (x.minutes || 0), 0) / weeks[i]);
   put('walk', 'Endurance, par semaine', hasOld ? end[0] : null, end[1] || null, { unit: ' min', eps: 5, d: 0 });
   const act = state.habits.filter((h) => h.active).map((h) => h.id);
-  const hab = split(days, (x) => x.id).map((l) => { const n = l.filter((d) => d.habits && Object.values(d.habits).some(Boolean)); return n.length >= 4 && act.length ? (n.reduce((s, d) => s + act.filter((h) => d.habits[h]).length, 0) / (28 * act.length)) * 100 : null; });
+  const hab = split(days, (x) => x.id).map((l, i) => { const n = l.filter((d) => d.habits && Object.values(d.habits).some(Boolean)); const late = i && !n.some((d) => d.id === t) ? 1 : 0; return n.length >= 4 && act.length && (i || hasOld) ? // aujourd'hui ne compte que s'il est commencé
+    (n.reduce((s, d) => s + act.filter((h) => d.habits[h]).length, 0) / ((span[i] - late) * act.length)) * 100 : null; });
   put('check', 'Habitudes cochées', hab[0], hab[1], { unit: ' %', eps: 3, d: 0 });
   const waist = split(measurements.filter((m) => m.waist != null && m.waist !== ''), (x) => x.date).map((l) => (l.length ? Number(l.at(-1).waist) : null));
   put('scale', 'Tour de taille', waist[0], waist[1], { unit: ' cm', eps: 0.5 });
 
+  const aid = (k) => (k === 'assisted-pullup' ? -1 : 1); // aux tractions assistées, moins d'aide est un progrès
   // Force : meilleure charge (ou répétitions) des exercices présents dans les deux périodes
-  const best = (l) => { const m = {}; for (const x of l) for (const e of x.ex || []) for (const s of e.sets || []) { if (s.skipped) continue; const v = [s.kg || 0, (e.mode === 'reps' ? s.reps : s.sec) || 0]; const c = m[e.ex]; if (!c || v[0] > c[0] || (v[0] === c[0] && v[1] > c[1])) m[e.ex] = v; } return m; };
-  const [a, b] = w.map(best); const both = Object.keys(b).filter((k) => a[k] && EX[k]); const up = both.filter((k) => b[k][0] > a[k][0] || (b[k][0] === a[k][0] && b[k][1] > a[k][1]));
+  const best = (l) => { const m = {}; for (const x of l) for (const e of x.ex || []) for (const s of e.sets || []) { if (s.skipped) continue; const v = [s.kg || 0, (e.mode === 'reps' ? s.reps : s.sec) || 0]; const c = m[e.ex]; const z = aid(e.ex); if (!c || v[0] * z > c[0] * z || (v[0] === c[0] && v[1] > c[1])) m[e.ex] = v; } return m; };
+  const [a, b] = w.map(best); const both = Object.keys(b).filter((k) => a[k] && EX[k]); const up = both.filter((k) => b[k][0] * aid(k) > a[k][0] * aid(k) || (b[k][0] === a[k][0] && b[k][1] > a[k][1]));
   const feel = (state.nutri.feel || []).filter((x) => x.clothes); const CL = { up: 'plus à l’aise', same: 'pareil', down: 'moins à l’aise' };
   const wt = state.settings.trackWeight ? weightTrend(measurements, t) : null;
   const text = (ic, l, v, s) => `<div class="list-item"><span class="thumb fg-ic">${icon(ic)}</span><span class="grow"><span class="nm">${l}</span><br><span class="subtle">${s}</span></span><b class="num">${v}</b></div>`;
   const known = rows.filter((r) => r.now != null); const none = rows.filter((r) => r.now == null);
-  return `<div class="split">${sec('Ces 4 dernières semaines', `<p class="muted">Comparées aux 4 précédentes. Regarde l’ensemble : aucun de ces repères ne suffit seul.</p><div class="list">
+  return `<div class="split">${sec(span[1] < 28 ? 'Tes débuts' : 'Ces 4 dernières semaines', `<p class="muted">${span[1] < 28 ? `D’après ${span[1] > 1 ? `tes ${span[1]} premiers jours` : 'ton premier jour'} de suivi.` : hasOld ? 'Comparées aux 4 précédentes.' : 'La comparaison viendra avec quelques semaines de plus.'} Regarde l’ensemble : aucun de ces repères ne suffit seul.</p><div class="list">
       ${both.length ? text('dumbbell', 'Force', `${up.length} sur ${both.length}`, `exercice${both.length > 1 ? 's' : ''} en progrès : charge ou répétitions${up.length ? ` (${up.slice(0, 2).map((k) => EX[k].name).join(', ')})` : ''}`) : ''}
       ${known.map((r) => text(r.ic, r.l, r.now, r.diff ? (r.diff === 'stable' ? 'Stable' : `${r.diff} par rapport au mois d’avant`) : 'Pas encore de comparaison')).join('')}
       ${feel.length ? text('user', 'Dans tes vêtements', CL[feel.at(-1).clothes], 'À ton dernier point d’étape') : ''}

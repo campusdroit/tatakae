@@ -2,9 +2,10 @@
 // Principes : variété, rapidité en semaine, batch cooking qui crée des restes
 // pour les midis suivants, un repas plaisir le week-end. Avec un repère énergétique, on choisit
 // parmi plusieurs semaines complètes celle qui s'en approche le plus : jamais de portion réduite.
-import { RECIPES, isAllowed } from './recipes.js';
+import { RECIPES, R, isAllowed } from './recipes.js';
 import { weekDays, jsDay, seeded } from '../core/dates.js';
 import { planGap } from '../core/intake.js';
+import { sourceOf } from '../core/shopping.js';
 
 const SLOT_ORDER = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -15,8 +16,23 @@ function pick(rng, list, used, avoid = new Set()) {
   return final[Math.floor(rng() * final.length)];
 }
 
-// `old` : menus remplacés ; les repas au CROUS ou à l'extérieur y sont gardés
-export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old = null) {
+// Ce qu'un nouveau tirage ne touche jamais : les jours passés, les repas déjà notés, ceux
+// choisis à la main (`pin`), et les restes des plats gardés (ils seront vraiment cuisinés).
+export function keptMeals(old, today, logged = () => false) {
+  const keep = { before: today, has: new Set() };
+  const each = (fn) => Object.keys(old.days).sort().forEach((d) => SLOT_ORDER.forEach((s) => old.days[d][s] && fn(d, s, old.days[d][s])));
+  each((d, s, m) => {
+    if (d >= today && !m.pin && !logged(d, s)) return;
+    keep.has.add(`${d}|${s}`);
+    // Un reste gardé a besoin de son plat, et un plat gardé de ses restes
+    const src = m.leftover ? sourceOf(old, d, s) : null; if (src) keep.has.add(`${src.date}|${src.slot}`);
+  });
+  each((d, s, m) => { const src = m.leftover && sourceOf(old, d, s); if (src && keep.has.has(`${src.date}|${src.slot}`)) keep.has.add(`${d}|${s}`); });
+  return keep;
+}
+
+// `old` : menus remplacés ; les repas au CROUS ou à l'extérieur y sont gardés, comme ceux de `keep`
+export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old = null, keep = null) {
   const rng = seeded('elan-' + weekStartKey + '-' + (profile.dislikes || []).join(',') + salt);
   const ok = (r) => isAllowed(r, profile.dislikes);
   const meals = RECIPES.filter((r) => r.kind.includes('meal') && ok(r));
@@ -34,7 +50,7 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
   // Repas pris ailleurs (restaurant universitaire…) : rien à cuisiner ni à acheter
   days.forEach((d) => { for (const s of SLOT_ORDER) {
     const m = old?.days?.[d]?.[s];
-    if (m?.custom) { plan.days[d][s] = { ...m }; delete plan.days[d][s].prev; } else if (!old && profile.eatOut?.[s]?.includes(jsDay(d))) plan.days[d][s] = { custom: true, place: 'crous', text: 'Au CROUS' };
+    if (m && keep?.has.has(`${d}|${s}`)) { plan.days[d][s] = { ...m }; if (R[m.r]) used.add(m.r); } else if (m?.custom) { plan.days[d][s] = { ...m }; delete plan.days[d][s].prev; } else if (!old && profile.eatOut?.[s]?.includes(jsDay(d))) plan.days[d][s] = { custom: true, place: 'crous', text: 'Au CROUS' };
   } });
 
   const addLeftovers = (fromIdx, recipe, count) => {
@@ -46,6 +62,7 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
   };
 
   days.forEach((d, i) => {
+    if (keep && d < keep.before) return; // un jour passé ne se réécrit pas
     const slot = plan.days[d];
     const wd = jsDay(d);
     const weekend = wd === 6 || wd === 0;
@@ -75,6 +92,7 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
   // Petits-déjeuners et collations (facultatifs)
   let prevB = null; let prevS = null;
   days.forEach((d) => {
+    if (keep && d < keep.before) return;
     const slot = plan.days[d];
     if (profile.breakfast && breakfasts.length) {
       const b = pick(rng, breakfasts, new Set(), new Set(prevB ? [prevB] : []));
@@ -88,10 +106,10 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
   return plan;
 }
 
-export function adaptedWeekPlan(ws, profile, settings, salt = '', old = null, target = null) {
-  let best = generateWeekPlan(ws, profile, settings, salt, old); if (!target) return best;
+export function adaptedWeekPlan(ws, profile, settings, salt = '', old = null, target = null, keep = null) {
+  let best = generateWeekPlan(ws, profile, settings, salt, old, keep); if (!target) return best;
   const gap = (p) => Object.values(p.days).reduce((s, d) => s + planGap(d, target), 0); let g = gap(best);
-  for (let i = 1; i < 30; i++) { const p = generateWeekPlan(ws, profile, settings, `${salt}#${i}`, old); const x = gap(p); if (x < g) { best = p; g = x; } }
+  for (let i = 1; i < 30; i++) { const p = generateWeekPlan(ws, profile, settings, `${salt}#${i}`, old, keep); const x = gap(p); if (x < g) { best = p; g = x; } }
   return best;
 }
 

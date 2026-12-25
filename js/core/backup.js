@@ -1,0 +1,48 @@
+// Sauvegarde : partage vers Fichiers ou iCloud Drive, sinon téléchargement, et rappel discret.
+// Le fichier ne part que là où la personne l'envoie elle-même.
+import { state, saveBackup } from './state.js';
+import { exportAll } from './db.js';
+import { today, diffDays, longDate } from './dates.js';
+import { icon } from './icons.js';
+import { openSheet, toast } from './ui.js';
+
+const EVERY = 30; const SNOOZE = 14; // jours
+
+export const lastBackup = () => (state.backup.at ? `Dernière sauvegarde : ${longDate(state.backup.at).toLowerCase()}.` : 'Aucune sauvegarde faite depuis cet appareil pour l’instant.');
+
+// Rappel : après deux semaines d'usage, puis un mois après la dernière sauvegarde
+export function backupDue(days, workouts) {
+  const t = today(); const { at, later } = state.backup;
+  if (later && diffDays(later, t) < SNOOZE) return false;
+  if (at) return diffDays(at, t) >= EVERY;
+  const first = [...days.map((d) => d.id), ...workouts.map((w) => w.date)].sort()[0];
+  return !!first && diffDays(first, t) >= SNOOZE;
+}
+export const snoozeBackup = () => saveBackup({ later: today() });
+const done = async () => { await saveBackup({ at: today(), later: null }); };
+
+function download(file) {
+  const url = URL.createObjectURL(file); const a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+export async function backup({ withPhotos = false, after = () => {} } = {}) {
+  const json = JSON.stringify(await exportAll({ withPhotos }));
+  const file = new File([json], `tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, { type: 'application/json' });
+  const save = async () => { download(file); await done(); toast('Sauvegarde créée'); after(); };
+  if (!navigator.canShare?.({ files: [file] })) return save();
+  // Le partage exige un geste juste avant : d'où ce second bouton, une fois le fichier prêt
+  const sheet = openSheet({
+    title: 'Ta sauvegarde est prête',
+    body: `<p class="muted">Choisis « Enregistrer dans Fichiers », puis iCloud Drive : tu la retrouveras même si tu changes d’appareil. Ce fichier contient tes données personnelles, garde-le pour toi.</p>
+      <div class="stack-sm" style="margin-top:18px"><button class="btn block" data-a="share">${icon('upload')} Enregistrer ou partager</button><button class="btn secondary block" data-a="dl">${icon('download')} Télécharger le fichier</button></div>`,
+    actions: {
+      async share() {
+        try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('Partage impossible ici : utilise Télécharger', 'alert'); return; }
+        await done(); sheet.close(); toast('Sauvegarde créée'); after();
+      },
+      async dl() { sheet.close(); await save(); },
+    },
+  });
+}

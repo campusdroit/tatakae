@@ -14,6 +14,7 @@ import { esc, toast, openSheet, confirmSheet, bar, plural, fmtNum, confetti } fr
 import { lineChart } from '../core/charts.js';
 import { weekSummary, computePoints, levelFor, badges, activeWeeks, series } from '../core/stats.js';
 import { EX } from '../data/exercises.js';
+import { isCardio } from '../core/training.js';
 import { uid } from '../core/db.js';
 import { weightView, weightActions, hasTape } from './weight.js';
 import { trendsView } from './trends.js';
@@ -59,6 +60,7 @@ function heatmap(days, workouts) {
     <div class="reg-key"><span style="--k:var(--butter)">Suivi rempli</span><span style="--k:var(--apricot)">Activité ou séance minimale</span><span style="--k:var(--coral)">Séance</span></div>`;
 }
 
+const ASSISTED = 'assisted-pullup'; // ici la charge est une aide : le record est la plus petite
 function performances(workouts) {
   const map = {};
   for (const w of workouts) {
@@ -66,7 +68,7 @@ function performances(workouts) {
     for (const r of rows) {
       if (r.skipped || !EX[r.exId]) continue;
       const m = (map[r.exId] ||= { best: 0, kg: 0, count: 0, first: null, last: null });
-      m.best = Math.max(m.best, r.done); m.count++; m.kg = Math.max(m.kg, r.kg || 0);
+      m.best = Math.max(m.best, r.done); m.count++; if (r.kg) m.kg = r.exId === ASSISTED ? Math.min(m.kg || Infinity, r.kg) : Math.max(m.kg, r.kg);
       if (!m.first || w.date < m.first.date) m.first = { date: w.date, v: r.done };
       if (!m.last || w.date >= m.last.date) m.last = { date: w.date, v: r.done };
     }
@@ -74,10 +76,10 @@ function performances(workouts) {
   const top = Object.entries(map).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
   if (!top.length) return `<p class="empty">Tes records s’afficheront ici après tes premières séances.</p>`;
   return `<div class="list">${top.map(([id, m]) => {
-    const ex = EX[id]; const u = ex.type === 'time' ? ' s' : '';
+    const ex = EX[id]; const cardio = isCardio(ex); const val = (v) => (cardio ? `${fmtNum(v / 60, 1)} min` : `${v}${ex.type === 'time' ? ' s' : ''}`);
     return `<a class="list-item" href="#/sport/exercice/${id}"><span class="thumb fg">${figure(id)}</span>
-      <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle num">${plural(m.count, 'série', 'séries')}, première à ${m.first.v}${u}</span></span>
-      <span style="text-align:right"><span class="h2 num">${m.kg ? `${String(m.kg).replace('.', ',')} kg` : `${m.best}${u}`}</span><br><span class="hint">record</span></span></a>`;
+      <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle num">${plural(m.count, 'série', 'séries')}, première à ${val(m.first.v)}</span></span>
+      <span style="text-align:right"><span class="h2 num">${m.kg ? `${String(m.kg).replace('.', ',')} kg` : val(m.best)}</span><br><span class="hint">${id === ASSISTED && m.kg ? 'aide la plus légère' : 'record'}</span></span></a>`;
   }).join('')}</div>`;
 }
 
@@ -225,7 +227,7 @@ export default {
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
     return page(banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
-      extra: `<div style="max-width:240px;margin-top:16px;--c:var(--ink)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils ne redescendent jamais.` : 'La dernière étape est atteinte.'}</p></div>` }), `
+      extra: `<div style="max-width:240px;margin-top:16px;--c:var(--ink)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
       <div class="tabs" role="tablist" style="margin-top:6px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`);
   },

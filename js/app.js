@@ -4,6 +4,7 @@ import { kvSet, requestPersistence } from './core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from './core/brand.js';
 import { icon } from './core/icons.js';
 import { topSheet, openSheet, esc, toast, closeAllSheets } from './core/ui.js';
+import { today } from './core/dates.js';
 import { bindCharts } from './core/charts.js';
 import { animateFigures } from './art/figure.js';
 
@@ -179,19 +180,35 @@ function welcome() {
   });
 }
 
+// ---------- Changement de jour ----------
+// L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
+const BUSY = ['seance', 'live', 'marche'];
+let shownDay = today();
+function watchDay() {
+  const check = () => {
+    if (document.visibilityState !== 'visible' || today() === shownDay || topSheet() || BUSY.includes(current.name)) return;
+    if (document.activeElement?.matches?.('input, textarea, select')) return; // jamais pendant une saisie
+    shownDay = today(); render();
+  };
+  document.addEventListener('visibilitychange', check); window.addEventListener('focus', check);
+  setInterval(check, 20000);
+}
+
 // ---------- Démarrage ----------
 async function boot() {
-  await loadState();
+  try { await loadState(); } catch (err) { // base locale illisible : on l'explique au lieu de rester sur l'écran de lancement
+    console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return;
+  }
   applyTheme();
   await render();
   const splash = document.getElementById('splash');
   if (splash) { splash.classList.add('off'); setTimeout(() => splash.remove(), 800); }
   if (!state.onboarded) welcome();
   requestPersistence();
-  watchUpdates();
+  watchDay();
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
-    navigator.serviceWorker.register('./sw.js').catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(watchUpdates).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
   }
 }
 boot();

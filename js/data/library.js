@@ -41,7 +41,7 @@ export const PATTERNS = {
   calf: ['Extension de cheville', 'Expire en montant, inspire en descendant.', []],
   plank: ['Gainage de face', 'Respire calmement, sans bloquer l’air.', ['deadbug']],
   'side-plank': ['Gainage de côté', 'Respire calmement, sans bloquer l’air.', ['twist']],
-  deadbug: ['Contrôle du tronc allongée', 'Expire en allongeant, inspire en revenant.', ['plank']],
+  deadbug: ['Contrôle du tronc au sol', 'Expire en allongeant, inspire en revenant.', ['plank']],
   crunch: ['Enroulement du buste', 'Expire en enroulant, inspire en revenant.', ['deadbug']],
   twist: ['Rotation du buste', 'Expire à chaque rotation.', ['side-plank']],
   walk: ['Marche et endurance', 'Respiration libre : tu dois pouvoir parler.', ['cardio']],
@@ -100,16 +100,16 @@ const x = (id, name, group, pat, prim, sec, gear, kind, lvl, int, target, load, 
 
 // ---------- Pectoraux ----------
 x('db-bench', 'Développé couché haltères', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides'], ['haltères', 'banc'], 'poly', 2, 2, 10, { epaule: 2, coude: 1, poignet: 1 },
-  ['Allongée sur le banc, pieds au sol, haltères au-dessus de la poitrine.', 'Descends les haltères sur les côtés de la poitrine, coudes à 45° du buste.', 'Pousse vers le plafond sans cogner les haltères.'],
+  ['Sur le banc, pieds au sol, haltères au-dessus de la poitrine.', 'Descends les haltères sur les côtés de la poitrine, coudes à 45° du buste.', 'Pousse vers le plafond sans cogner les haltères.'],
   ['Omoplates serrées contre le banc'], ['Coudes ouverts à 90°', 'Décoller les fesses du banc'], 'Haltères plus légers, amplitude réduite.', 'Descente en 3 secondes.', 'Pose les haltères sur tes cuisses avant de te relever.');
 x('bar-bench', 'Développé couché à la barre', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides'], ['barre', 'banc'], 'poly', 3, 3, 8, { epaule: 2, coude: 1, poignet: 2 },
-  ['Allongée, yeux sous la barre, mains un peu plus larges que les épaules.', 'Sors la barre et descends-la au milieu de la poitrine.', 'Pousse jusqu’à tendre les bras, sans verrouiller.'],
+  ['En position allongée, yeux sous la barre, mains un peu plus larges que les épaules.', 'Sors la barre et descends-la au milieu de la poitrine.', 'Pousse jusqu’à tendre les bras, sans verrouiller.'],
   ['Pieds ancrés, omoplates serrées'], ['Faire rebondir la barre sur la poitrine', 'Poignets cassés vers l’arrière'], 'Barre à vide, ou machine guidée.', 'Une pause d’une seconde en bas.', 'Demande une assistance ou règle les sécurités avant de charger.');
 x('chest-press', 'Presse à pectoraux', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides'], ['machine'], 'poly', 1, 2, 12, { epaule: 1, coude: 1, poignet: 1 },
   ['Règle le siège : poignées à hauteur du milieu de la poitrine.', 'Dos plaqué, pousse les poignées devant toi.', 'Reviens lentement sans laisser les poids se toucher.'],
   ['Épaules basses, contre le dossier'], ['Siège trop bas', 'Avancer les épaules en fin de poussée'], 'Charge plus légère, amplitude confortable.', 'Retour en 3 secondes.');
 x('db-floor-press', 'Développé au sol haltères', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides'], ['haltères', 'tapis'], 'poly', 1, 2, 12, { epaule: 1, coude: 1, poignet: 1 },
-  ['Allongée sur le tapis, genoux pliés, haltères au-dessus de la poitrine.', 'Descends jusqu’à poser doucement les coudes au sol.', 'Pousse vers le plafond.'],
+  ['Sur le tapis, genoux pliés, haltères au-dessus de la poitrine.', 'Descends jusqu’à poser doucement les coudes au sol.', 'Pousse vers le plafond.'],
   ['Le sol limite l’amplitude et protège l’épaule'], ['Laisser tomber les coudes', 'Écarter les coudes à 90°'], 'Un bras après l’autre.', 'Pause d’une seconde coudes au sol.');
 x('band-press', 'Développé debout à l’élastique', 'pecs', 'push-h', ['pecs'], ['triceps', 'deltoides', 'abdos'], ['élastiques'], 'poly', 1, 1, 15, { epaule: 1, coude: 1, poignet: 1 },
   ['Élastique dans le dos (ou fixé derrière toi), extrémités en mains.', 'Un pied devant, pousse les mains droit devant la poitrine.', 'Reviens lentement en contrôlant la tension.'],
@@ -122,22 +122,22 @@ x('cable-fly', 'Écartés à la poulie', 'pecs', 'fly', ['pecs'], ['deltoides'],
   ['Coudes légèrement pliés, angle fixe'], ['Plier et tendre les coudes comme une poussée', 'Ouvrir trop loin derrière'], 'Charge légère, amplitude réduite.', 'Tiens une seconde mains jointes.');
 // ---------- Dos ----------
 x('lat-pulldown', 'Tirage vertical', 'dos', 'pull-v', ['dorsaux'], ['biceps', 'trapezes'], ['poulie'], 'poly', 1, 2, 12, { epaule: 1, coude: 1 },
-  ['Assise, cuisses calées, mains un peu plus larges que les épaules.', 'Tire la barre vers le haut de la poitrine en descendant les coudes.', 'Laisse remonter lentement, bras presque tendus.'],
+  ['En position assise, cuisses calées, mains un peu plus larges que les épaules.', 'Tire la barre vers le haut de la poitrine en descendant les coudes.', 'Laisse remonter lentement, bras presque tendus.'],
   ['Pense « coudes dans les poches »'], ['Tirer derrière la nuque', 'Se balancer en arrière'], 'Charge plus légère, prise serrée.', 'Retour en 3 secondes.');
 x('band-pulldown', 'Tirage vertical à l’élastique', 'dos', 'pull-v', ['dorsaux'], ['biceps', 'trapezes'], ['élastiques'], 'poly', 1, 1, 15, { epaule: 1, coude: 1 },
-  ['Fixe l’élastique en hauteur (attache de porte), assise en dessous.', 'Tire les mains vers les épaules en descendant les coudes.', 'Laisse remonter sans relâcher la tension.'],
+  ['Fixe l’élastique en hauteur (attache de porte) et installe-toi au sol, juste en dessous.', 'Tire les mains vers les épaules en descendant les coudes.', 'Laisse remonter sans relâcher la tension.'],
   ['Épaules loin des oreilles'], ['Tirer seulement avec les bras', 'Cambrer'], 'Élastique plus souple.', 'Tiens 2 secondes en bas.', 'Teste la fixation de l’élastique avant de tirer fort.');
 x('assisted-pullup', 'Tractions assistées', 'dos', 'pull-v', ['dorsaux'], ['biceps', 'trapezes', 'abdos'], ['machine'], 'poly', 2, 3, 8, { epaule: 2, coude: 2 },
   ['Règle l’assistance : plus elle est élevée, plus c’est facile.', 'Pieds sur le support, tire la poitrine vers la barre.', 'Redescends lentement, bras presque tendus.'],
-  ['Omoplates basses avant de tirer'], ['Lancer le corps', 'Rester suspendue épaules relâchées'], 'Plus d’assistance.', 'Moins d’assistance.', 'Ici, la charge indiquée est une aide : la progression consiste à la diminuer.');
+  ['Omoplates basses avant de tirer'], ['Lancer le corps', 'Rester en suspension, épaules relâchées'], 'Plus d’assistance.', 'Moins d’assistance.', 'Ici, la charge indiquée est une aide : la progression consiste à la diminuer.');
 x('cable-row', 'Tirage horizontal à la poulie', 'dos', 'pull-h', ['trapezes', 'dorsaux'], ['biceps', 'deltArr'], ['poulie'], 'poly', 1, 2, 12, { dos: 1, epaule: 1, coude: 1 },
-  ['Assise, pieds calés, genoux souples, dos droit.', 'Tire la poignée vers le nombril en serrant les omoplates.', 'Reviens lentement sans arrondir le dos.'],
+  ['En position assise, pieds calés, genoux souples, dos droit.', 'Tire la poignée vers le nombril en serrant les omoplates.', 'Reviens lentement sans arrondir le dos.'],
   ['Buste immobile'], ['Se balancer d’avant en arrière', 'Hausser les épaules'], 'Charge plus légère.', 'Tiens 2 secondes omoplates serrées.');
 x('bar-row', 'Rowing à la barre', 'dos', 'pull-h', ['trapezes', 'dorsaux'], ['biceps', 'deltArr', 'lombaires'], ['barre'], 'poly', 3, 3, 8, { dos: 2, epaule: 1, coude: 1, genou: 1 },
   ['Barre en mains, genoux souples, buste incliné, dos plat.', 'Tire la barre vers le bas du ventre.', 'Redescends en contrôlant.'],
   ['Dos plat du début à la fin'], ['Arrondir le dos', 'Se redresser à chaque répétition'], 'Rowing haltère avec appui sur un banc.', 'Pause d’une seconde en haut.', 'Évite-le en cas de douleur au bas du dos.');
 x('db-pullover', 'Pull-over au sol', 'dos', 'pull-v', ['dorsaux'], ['pecs', 'triceps'], ['haltères', 'tapis'], 'iso', 2, 2, 12, { epaule: 2 },
-  ['Allongée, genoux pliés, un haltère tenu à deux mains au-dessus de la poitrine.', 'Descends-le derrière la tête, coudes légèrement pliés.', 'Ramène-le au-dessus de la poitrine.'],
+  ['En position allongée, genoux pliés, un haltère tenu à deux mains au-dessus de la poitrine.', 'Descends-le derrière la tête, coudes légèrement pliés.', 'Ramène-le au-dessus de la poitrine.'],
   ['Bas du dos plaqué'], ['Cambrer quand les bras reculent', 'Plier de plus en plus les coudes'], 'Amplitude réduite.', 'Descente en 4 secondes.');
 // ---------- Épaules ----------
 x('machine-shoulder', 'Développé épaules à la machine', 'epaules', 'push-v', ['deltoides'], ['triceps'], ['machine'], 'poly', 1, 2, 12, { epaule: 2, coude: 1, nuque: 1 },
@@ -210,7 +210,7 @@ x('hip-thrust-machine', 'Hip thrust à la machine', 'fessiers', 'hip-ext', ['fes
   ['Dos contre le coussin, ceinture ou coussin sur les hanches.', 'Pousse dans les talons pour monter le bassin.', 'Redescends en contrôlant.'],
   ['Serre les fessiers en haut'], ['Cambrer', 'Amplitude trop courte'], 'Charge minimale.', 'Tiens 2 secondes en haut.');
 x('abductor-machine', 'Machine abducteurs', 'fessiers', 'hip-abd', ['moyen'], ['fessiers'], ['machine'], 'iso', 1, 2, 15, { hanche: 2 },
-  ['Assise, dos calé, coussins à l’extérieur des genoux.', 'Écarte les jambes sans à-coup.', 'Reviens lentement, sans laisser claquer les poids.'],
+  ['En position assise, dos calé, coussins à l’extérieur des genoux.', 'Écarte les jambes sans à-coup.', 'Reviens lentement, sans laisser claquer les poids.'],
   ['Bassin immobile'], ['Se balancer', 'Refermer trop vite'], 'Charge minimale.', 'Tiens 2 secondes jambes ouvertes.');
 x('band-abduction', 'Abduction debout à l’élastique', 'fessiers', 'hip-abd', ['moyen'], ['fessiers'], ['élastiques'], 'iso', 1, 1, 12, { hanche: 2, genou: 1, cheville: 1 },
   ['Élastique autour des chevilles, une main en appui.', 'Écarte une jambe sur le côté, buste droit.', 'Reviens en freinant. Change de jambe.'],
@@ -240,8 +240,8 @@ x('brisk-walk', 'Marche rapide', 'cardio', 'walk', ['coeur'], ['mollets', 'fessi
   ['Tu dois pouvoir parler'], ['Faire de trop grands pas'], '10 minutes suffisent.', 'Ajoute quelques montées.');
 // ---------- Mobilité ----------
 x('ham-stretch', 'Étirement arrière des cuisses', 'mobilite', 'mob-bas', ['ischios'], ['lombaires'], ['tapis'], 'mob', 1, 1, '40', { dos: 1 },
-  ['Assise, jambes devant toi, genoux légèrement pliés.', 'Incline le buste depuis les hanches.', 'Relâche en expirant.'],
+  ['En position assise, jambes devant toi, genoux légèrement pliés.', 'Incline le buste depuis les hanches.', 'Relâche en expirant.'],
   ['Étirement doux, jamais douloureux'], ['Arrondir le dos pour aller plus loin', 'Donner des à-coups'], 'Plie davantage les genoux.', 'Tiens 60 secondes.');
-x('glute-stretch', 'Étirement des fessiers allongée', 'mobilite', 'mob-bas', ['fessiers'], ['moyen'], ['tapis'], 'mob', 1, 1, '40', { hanche: 1, genou: 1 },
-  ['Allongée, cheville posée sur la cuisse opposée.', 'Attrape l’arrière de la cuisse et ramène-la vers toi.', 'Respire, puis change de côté.'],
+x('glute-stretch', 'Étirement des fessiers au sol', 'mobilite', 'mob-bas', ['fessiers'], ['moyen'], ['tapis'], 'mob', 1, 1, '40', { hanche: 1, genou: 1 },
+  ['En position allongée, cheville posée sur la cuisse opposée.', 'Attrape l’arrière de la cuisse et ramène-la vers toi.', 'Respire, puis change de côté.'],
   ['Épaules relâchées au sol'], ['Appuyer sur le genou', 'Décoller la tête'], 'Garde le pied au sol.', 'Tiens 60 secondes.');

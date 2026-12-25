@@ -71,15 +71,16 @@ export function confirmSheet({ title, message, confirm = 'Confirmer', cancel = '
 
 // ---------- Toast ----------
 let toastTimer;
-export function toast(message, ico = 'check') {
+export function toast(message, ico = 'check', action = null) { // action : { label, run }, par exemple « Annuler »
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = document.createElement('div');
   t.className = 'toast';
   t.setAttribute('role', 'status');
-  t.innerHTML = `${ico ? icon(ico) : ''}<span>${esc(message)}</span>`;
+  t.innerHTML = `${ico ? icon(ico) : ''}<span>${esc(message)}</span>${action ? `<button type="button" class="toast-act">${esc(action.label)}</button>` : ''}`;
+  if (action) t.querySelector('button').onclick = () => { t.remove(); action.run(); };
   document.body.appendChild(t);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 2600);
+  toastTimer = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, action ? 9000 : 2600);
 }
 
 // ---------- Visuels ----------

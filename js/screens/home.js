@@ -14,6 +14,8 @@ import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { isAvoided, minutesOf } from '../core/training.js';
 import { startLive } from './live.js';
+import { guidedPath, guidedName } from './player.js';
+import { backup, backupDue, snoozeBackup } from '../core/backup.js';
 import { outsideSheet } from './planning.js';
 import { app } from '../app.js';
 
@@ -41,6 +43,7 @@ function summary(planned, done, dayPlan, slot) {
 function session(planned, done, away) {
   if (state.live) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(state.live.name)}</p><a class="btn block" href="#/live">${icon('play')} Reprendre</a></section>`;
   if (state.walk?.startedAt) return `<section class="sec act"><h2>Marche en cours</h2><a class="btn block" href="#/marche" style="margin-top:16px">${icon('play')} Reprendre</a></section>`;
+  if (state.guided) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(guidedName())}</p><a class="btn block" href="#/${guidedPath()}">${icon('play')} Reprendre</a></section>`;
   if (done.length) {
     const w = done[0];
     return `<section class="sec act"><h2>C’est fait pour aujourd’hui</h2>
@@ -119,6 +122,9 @@ function week(sum, level) {
   { link: '<a class="link" href="#/progres">Tout voir</a>' });
 }
 
+const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une copie de tes données', `<p class="muted">Elles ne sont que sur cet appareil. Une sauvegarde prend quelques secondes.</p>
+  <div class="row wrap" style="margin-top:14px"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
+
 function milestone() {
   const m = state.profile.milestone;
   if (!m || !m.date) return '';
@@ -158,7 +164,7 @@ export default {
         <div>
           <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
             ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>
-          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${week(sum, level)}${milestone()}</div>
+          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${week(sum, level)}${milestone()}${saveNote(days, workouts)}</div>
         </div>
       </div>`;
   },
@@ -184,6 +190,8 @@ export default {
       await updateDay(today(), (x) => { x.habits = { ...(x.habits || {}), [id]: !x.habits?.[id] }; });
       app.refresh();
     },
+    backup: () => backup({ after: () => app.refresh() }),
+    async later() { await snoozeBackup(); app.refresh(); },
     outside: (el) => outsideSheet(today(), el.dataset.s),
     async meal(el) {
       const slot = el.dataset.slot;

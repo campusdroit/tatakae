@@ -1,10 +1,10 @@
 // Planning de la semaine, repas à l'extérieur et dépenses alimentaires.
-import { state, getWeekPlan, savePlan, saveProfile, getDay, updateDay, allPlans } from '../core/state.js';
+import { state, getWeekPlan, savePlan, saveProfile, getDay, updateDay, allPlans, regenerateWeekPlan } from '../core/state.js';
 import { today, addDays, weekDays, weekStart, dayName, dayShort, parse, jsDay, monthName } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { plate, emptyPlate } from '../art/plates.js';
-import { esc, toast, openSheet, bar } from '../core/ui.js';
+import { esc, toast, openSheet, confirmSheet, bar } from '../core/ui.js';
 import { R, SLOTS } from '../data/recipes.js';
 import { purchases, candidates } from '../core/shopping.js';
 import { PLACES, COSTS, placeOf, statusOf, goOut, comeHome, mealSpending } from '../core/meals.js';
@@ -16,6 +16,13 @@ let month = null;    // mois affiché dans les dépenses
 const ORDER = ['breakfast', 'lunch', 'snack', 'dinner'];
 const many = (n, one, plur = `${one}s`) => `${n} ${n > 1 ? plur : one}`;
 const simple = (plan, slot) => (slot === 'lunch' || slot === 'dinner' ? fillerFor(plan) : () => candidates(slot, state.profile)[0]);
+// « Proposer d'autres menus » : on prévient avant, et on peut revenir en arrière
+export async function askRegen(k) {
+  const ok = await confirmSheet({ title: 'Proposer d’autres menus ?', message: 'Seuls les repas à venir changent. Les jours passés, les repas déjà notés, ceux que tu as choisis et tes repas dehors restent en place.', confirm: 'Proposer d’autres menus' });
+  if (!ok) return;
+  const { old } = await regenerateWeekPlan(k); app.refresh();
+  toast('Nouveaux menus prêts', 'check', old && { label: 'Annuler', run: async () => { await savePlan(old); toast('Anciens menus remis'); app.refresh(); } });
+}
 export const tag = (m, log) => { const s = statusOf(m, log); return `<span class="tag ${s.tone}">${s.label}</span>`; };
 export const mealName = (m) => (R[m?.r] ? R[m.r].name : m?.note || m?.text || 'Libre');
 

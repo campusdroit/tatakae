@@ -295,7 +295,7 @@ export function fillerFor(plan) {
 function cheaperSheet() {
   const { plan, dates, weekDates, cx } = cur; const ideas = S.cheaper(plan, dates.filter((d) => d >= today()), weekDates, cx, state.profile).filter((x, i, a) => a.findIndex((y) => y.r === x.r) === i).slice(0, 6); // une idée par recette
   const sheet = openSheet({ title: 'Idées moins chères', body: ideas.length ? `<p class="muted">Le gain porte sur toute la liste, ingrédients partagés compris.</p>${ideas.map((x) => `<div style="margin-top:18px"><b>${dayName(x.date)}, ${SLOTS[x.slot].label.toLowerCase()}</b><div class="subtle">Au lieu de : ${esc(R[x.r].name)}</div><div class="list">${x.alts.map((a) => `<button class="list-item" data-a="pick" data-d="${x.date}" data-s="${x.slot}" data-id="${a.r}">${plate(a.r)}<span class="grow nm">${esc(R[a.r].name)}</span><span class="num">−${money(a.save)}</span></button>`).join('')}</div></div>`).join('')}` : '<p class="muted">Tes menus sont déjà économiques : je n’ai pas trouvé de remplacement qui change vraiment le total.</p>', actions: {
-    pick: async (el) => { const { d, s, id } = el.dataset; S.setMeal(plan, d, s, { r: id }, { filler: fillerFor(plan) }); await savePlan(plan); sheet.close(); toast('Repas remplacé, liste mise à jour'); app.refresh(); },
+    pick: async (el) => { const { d, s, id } = el.dataset; S.setMeal(plan, d, s, { r: id, pin: true }, { filler: fillerFor(plan) }); await savePlan(plan); sheet.close(); toast('Repas remplacé, liste mise à jour'); app.refresh(); },
   } });
 }
 

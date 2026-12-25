@@ -11,7 +11,7 @@ import { wellbeingInsights, series } from '../core/stats.js';
 import { banner, page, sec } from '../core/layout.js';
 import { app } from '../app.js';
 
-let date = null;
+let date = null; let seen = null; // seen : jour réel du dernier affichage
 let range = 14;
 
 const LEVEL5 = [1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }));
@@ -26,11 +26,11 @@ export default {
   title: 'Bien-être',
   async render() {
     const t = today();
-    if (!date || date > t) date = t;
+    if (!date || date > t || seen !== t) date = t; seen = t; // un nouveau jour ramène à aujourd'hui
     const [day, days, workouts] = await Promise.all([getDay(date), allDays(), allWorkouts()]);
     const c = day.checkin || {};
     const from = addDays(t, -range);
-    const insights = wellbeingInsights(days, workouts);
+    const insights = wellbeingInsights(days, workouts, state.profile);
     const h = (n) => `${String(n).replace('.', ',')} h`;
     const sleep = sleepOf(day) ?? state.profile.sleepGoalHours ?? 7;
     const chart = (title, k, color) => sec(title, lineChart(series(days, k, from), { color, unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: title }));

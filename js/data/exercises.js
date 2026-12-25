@@ -51,14 +51,14 @@ export const EXERCISES = [
   },
   {
     id: 'breathing', name: 'Respiration ventrale', zone: 'mobilite', type: 'time', target: 60, equipment: ['tapis'], emoji: '🌬️',
-    steps: ['Allongée sur le dos, genoux pliés, pieds au sol.', 'Une main sur le ventre : inspire par le nez en gonflant le ventre.', 'Expire longuement par la bouche en rentrant doucement le nombril.'],
-    cues: ['Expiration plus longue que l’inspiration'], easier: 'Assise sur une chaise.', harder: 'Ajoute 3 s de pause poumons vides.',
+    steps: ['Sur le dos, genoux pliés, pieds au sol.', 'Une main sur le ventre : inspire par le nez en gonflant le ventre.', 'Expire longuement par la bouche en rentrant doucement le nombril.'],
+    cues: ['Expiration plus longue que l’inspiration'], easier: 'En position assise sur une chaise.', harder: 'Ajoute 3 s de pause poumons vides.',
   },
 
   // ---------- Bras ----------
   {
     id: 'biceps-curl', name: 'Curl biceps haltères', zone: 'bras', type: 'reps', target: 12, equipment: ['haltères'], emoji: '💪',
-    steps: ['Debout ou assise, un haltère dans chaque main, paumes vers l’avant.', 'Coudes collés au corps, monte les haltères vers les épaules.', 'Redescends lentement en 3 secondes.'],
+    steps: ['Debout ou en position assise, un haltère dans chaque main, paumes vers l’avant.', 'Coudes collés au corps, monte les haltères vers les épaules.', 'Redescends lentement en 3 secondes.'],
     cues: ['Coudes immobiles', 'La descente lente fait tout le travail', 'Pas d’élan avec le dos'],
     easier: 'Un bras après l’autre, ou sans poids.', harder: 'Descente en 4 s + 2 s de pause en haut.',
     alt: 'band-curl',
@@ -70,7 +70,7 @@ export const EXERCISES = [
   },
   {
     id: 'triceps-overhead', name: 'Extension triceps au-dessus de la tête', zone: 'bras', type: 'reps', target: 12, equipment: ['haltères'], emoji: '🙆‍♀️',
-    steps: ['Assise ou debout, un haltère tenu à deux mains au-dessus de la tête.', 'Plie les coudes pour descendre l’haltère derrière la nuque.', 'Tends les bras sans verrouiller les coudes.'],
+    steps: ['En position assise ou debout, un haltère tenu à deux mains au-dessus de la tête.', 'Plie les coudes pour descendre l’haltère derrière la nuque.', 'Tends les bras sans verrouiller les coudes.'],
     cues: ['Coudes pointés vers le plafond', 'Ventre gainé, pas de cambrure'],
     easier: 'Un bras à la fois, ou une bouteille d’eau.', harder: 'Descente en 3 s.',
     alt: 'triceps-kickback',
@@ -96,8 +96,8 @@ export const EXERCISES = [
 
   // ---------- Épaules & dos ----------
   {
-    id: 'shoulder-press', name: 'Développé épaules assise', zone: 'epaules', type: 'reps', target: 12, equipment: ['haltères'], emoji: '🏋️‍♀️',
-    steps: ['Assise sur une chaise, dos droit, haltères à hauteur des épaules.', 'Pousse les haltères vers le plafond.', 'Redescends lentement jusqu’aux épaules.'],
+    id: 'shoulder-press', name: 'Développé épaules, position assise', zone: 'epaules', type: 'reps', target: 12, equipment: ['haltères'], emoji: '🏋️‍♀️',
+    steps: ['En position assise sur une chaise, dos droit, haltères à hauteur des épaules.', 'Pousse les haltères vers le plafond.', 'Redescends lentement jusqu’aux épaules.'],
     cues: ['Ne cambre pas : ventre gainé', 'Expire en poussant'], easier: 'Un bras après l’autre.', harder: 'Descente en 3 s.',
   },
   {
@@ -107,7 +107,7 @@ export const EXERCISES = [
   },
   {
     id: 'band-row', name: 'Rowing à l’élastique', zone: 'dos', type: 'reps', target: 15, equipment: ['élastiques'], emoji: '🚣‍♀️',
-    steps: ['Assise jambes tendues (ou légèrement fléchies), élastique autour des pieds.', 'Tire les mains vers le nombril, coudes près du corps.', 'Serre les omoplates, puis reviens lentement.'],
+    steps: ['En position assise jambes tendues (ou légèrement fléchies), élastique autour des pieds.', 'Tire les mains vers le nombril, coudes près du corps.', 'Serre les omoplates, puis reviens lentement.'],
     cues: ['Dos droit, poitrine ouverte'], easier: 'Élastique plus léger.', harder: 'Tiens 2 s omoplates serrées.',
     alt: 'db-row',
   },
@@ -125,7 +125,7 @@ export const EXERCISES = [
   // ---------- Centre ----------
   {
     id: 'dead-bug', name: 'Dead bug', zone: 'centre', type: 'reps', target: 10, equipment: ['tapis'], emoji: '🪲',
-    steps: ['Allongée sur le dos, bras tendus vers le plafond, genoux pliés à 90° au-dessus des hanches.', 'Bas du dos plaqué au sol, descends un bras et la jambe opposée.', 'Reviens et alterne. 10 = 5 de chaque côté.'],
+    steps: ['Sur le dos, bras tendus vers le plafond, genoux pliés à 90° au-dessus des hanches.', 'Bas du dos plaqué au sol, descends un bras et la jambe opposée.', 'Reviens et alterne. 10 = 5 de chaque côté.'],
     cues: ['Le bas du dos ne décolle pas', 'Expire en allongeant'], easier: 'Bouge seulement les bras, pieds au sol.', harder: 'Mouvement plus lent, jambe plus près du sol.',
     kneeNote: 'Garde le genou fléchi si l’extension gêne.',
   },
@@ -147,7 +147,7 @@ export const EXERCISES = [
     kneeNote: 'Version genoux pliés seulement si l’appui ne gêne pas.',
   },
   {
-    id: 'toe-taps', name: 'Toe taps allongée', zone: 'centre', type: 'reps', target: 12, equipment: ['tapis'], emoji: '👣',
+    id: 'toe-taps', name: 'Toe taps au sol', zone: 'centre', type: 'reps', target: 12, equipment: ['tapis'], emoji: '👣',
     steps: ['Sur le dos, genoux pliés à 90° au-dessus des hanches.', 'Bas du dos plaqué, descends un pied toucher le sol.', 'Remonte et alterne.'],
     cues: ['Ventre rentré tout du long'], easier: 'Moins d’amplitude.', harder: 'Les deux pieds en même temps.',
   },
@@ -158,7 +158,7 @@ export const EXERCISES = [
   },
   {
     id: 'russian-twist', name: 'Rotation du buste assise', zone: 'centre', type: 'reps', target: 16, equipment: ['tapis'], emoji: '🔃',
-    steps: ['Assise, genoux pliés, pieds au sol, buste légèrement incliné en arrière.', 'Mains jointes (ou un haltère), tourne le buste d’un côté puis de l’autre.', '16 = 8 de chaque côté.'],
+    steps: ['En position assise, genoux pliés, pieds au sol, buste légèrement incliné en arrière.', 'Mains jointes (ou un haltère), tourne le buste d’un côté puis de l’autre.', '16 = 8 de chaque côté.'],
     cues: ['Dos long', 'Pieds au sol : pas de bascule'], easier: 'Buste plus droit.', harder: 'Tiens un haltère.',
   },
 
@@ -171,12 +171,12 @@ export const EXERCISES = [
   },
   {
     id: 'clamshell', name: 'Coquillage', zone: 'fessiers', type: 'reps', target: 12, equipment: ['tapis', 'élastiques'], emoji: '🐚',
-    steps: ['Allongée sur le côté, genoux pliés, élastique au-dessus des genoux (facultatif).', 'Pieds collés, ouvre le genou du dessus.', 'Referme lentement. Change de côté à mi-série.'],
+    steps: ['Sur le côté, genoux pliés, élastique au-dessus des genoux (facultatif).', 'Pieds collés, ouvre le genou du dessus.', 'Referme lentement. Change de côté à mi-série.'],
     cues: ['Le bassin ne bascule pas en arrière'], easier: 'Sans élastique.', harder: 'Élastique plus dur, 2 s de pause.',
   },
   {
-    id: 'side-leg-raise', name: 'Abduction allongée', zone: 'fessiers', type: 'reps', target: 12, equipment: ['tapis'], emoji: '🦵',
-    steps: ['Allongée sur le côté, jambe du dessous pliée pour la stabilité.', 'Jambe du dessus tendue, lève-la jusqu’à hauteur de hanche.', 'Redescends lentement. Change de côté à mi-série.'],
+    id: 'side-leg-raise', name: 'Abduction au sol', zone: 'fessiers', type: 'reps', target: 12, equipment: ['tapis'], emoji: '🦵',
+    steps: ['Sur le côté, jambe du dessous pliée pour la stabilité.', 'Jambe du dessus tendue, lève-la jusqu’à hauteur de hanche.', 'Redescends lentement. Change de côté à mi-série.'],
     cues: ['Pointe de pied vers l’avant', 'Mouvement lent'], easier: 'Monte moins haut.', harder: 'Élastique aux chevilles.',
   },
   {
@@ -194,7 +194,7 @@ export const EXERCISES = [
   {
     id: 'calf-raise', name: 'Montées sur pointes', zone: 'fessiers', type: 'reps', target: 15, equipment: [], emoji: '🩰',
     steps: ['Debout, mains en appui sur un mur.', 'Monte sur la pointe des pieds.', 'Redescends lentement.'],
-    cues: ['Genoux tendus mais pas verrouillés'], easier: 'Assise.', harder: 'Sur une seule jambe.',
+    cues: ['Genoux tendus mais pas verrouillés'], easier: 'En position assise.', harder: 'Sur une seule jambe.',
   },
 
   // ---------- Cardio sans impact ----------
@@ -216,8 +216,8 @@ export const EXERCISES = [
   },
   {
     id: 'arm-swings-cardio', name: 'Cardio bras (moulinets rapides)', zone: 'cardio', type: 'time', target: 30, equipment: [], emoji: '🌪️',
-    steps: ['Debout ou assise.', 'Fais des moulinets rapides avec les bras, vers l’avant.', 'Change de sens à mi-temps.'],
-    cues: ['Respire'], easier: 'Assise.', harder: 'Tiens de très petites charges.',
+    steps: ['Debout ou en position assise.', 'Fais des moulinets rapides avec les bras, vers l’avant.', 'Change de sens à mi-temps.'],
+    cues: ['Respire'], easier: 'En position assise.', harder: 'Tiens de très petites charges.',
   },
 ];
 

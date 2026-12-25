@@ -1,7 +1,9 @@
 // Lecteur de séance plein écran : exercice par exercice, minuteur, repos,
 // enregistrement des performances, signalement d'inconfort.
-import { state, allWorkouts, addWorkout } from '../core/state.js';
-import { diffDays, today } from '../core/dates.js';
+// L'état est enregistré à chaque geste (state.guided) : fermer ou recharger l'app ne fait rien perdre.
+// Les minuteurs reposent sur une heure de fin, pas sur un décompte : ils restent justes écran verrouillé.
+import { state, allWorkouts, addWorkout, saveGuided } from '../core/state.js';
+import { diffDays, today, shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, plural, openSheet, confirmSheet, confetti, toast } from '../core/ui.js';
 import { WK, FORMATS, buildSession, levelFor } from '../data/workouts.js';
@@ -13,14 +15,37 @@ import { activeInjuries, verdict, BODY_BY } from '../data/injuries.js';
 import { isAvoided } from '../core/training.js';
 import { beep, keepAwake, releaseAwake } from '../core/device.js';
 import { openReplace } from './replace.js';
+import { uid } from '../core/db.js';
 import { app } from '../app.js';
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
 
 let S = null;          // état de la séance en cours
 let tick = null;       // intervalle du minuteur
+let lastBeep = null;
+let away = false;      // l'écran a été quitté depuis le dernier geste
+const GAP = 5 * 60000; // au-delà, une absence ne compte pas comme du temps d'effort
+const OLD = 30 * 60000; // au-delà, on demande avant de reprendre
 
-function stopTimer() { clearInterval(tick); tick = null; }
+function stopTimer() { clearInterval(tick); tick = null; lastBeep = null; }
+const left = () => (S.endAt ? Math.max(0, Math.ceil((S.endAt - Date.now()) / 1000)) : Math.max(0, S.remaining));
+function pause() { stopTimer(); S.remaining = left(); S.endAt = null; S.running = false; }
+const active = () => S && !S.saved && S.phase !== 'ready';
+// Temps réellement passé : la durée ne gonfle pas si l'app reste fermée ou oubliée
+function touch() { const n = Date.now(); if (S.lastAt && S.phase !== 'done') S.activeMs += Math.min(GAP, Math.max(0, n - S.lastAt)); S.lastAt = n; }
+function keep() { if (!active()) return; touch(); saveGuided(S).catch((e) => { console.error(e); toast('Séance non enregistrée : espace insuffisant ?', 'alert'); }); }
+const minutesNow = () => Math.max(1, Math.round(S.activeMs / 60000));
+export const guidedPath = () => (state.guided ? `seance/${state.guided.key}?reprendre=1` : null);
+export const guidedName = () => WK[state.guided?.wid]?.name || 'Séance';
+
+// Séance retrouvée après fermeture : un effort chronométré reprend en pause, jamais compté tout seul
+function restore() {
+  const g = state.guided;
+  if (!WK[g.wid] || !g.steps?.length || !g.steps.every((x) => EX[x.exId])) { saveGuided(null); return; }
+  S = { ...g, asleep: true };
+  if (S.phase === 'work') { S.endAt = null; S.running = false; }
+  away = true;
+}
 
 async function init(wid, format) {
   const w = WK[wid] || WK.A;
@@ -30,9 +55,9 @@ async function init(wid, format) {
   const steps = buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level });
   S = {
     before: { gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 },
-    key: `${w.id}/${f}`, w, format: f, steps, i: 0, phase: 'ready',
-    reps: steps[0]?.target ?? 0, remaining: 0, running: false,
-    results: [], pain: [], skipEx: new Set(), startedAt: Date.now(), feeling: null, note: '', saved: false,
+    id: uid(), key: `${w.id}/${f}`, wid: w.id, format: f, date: today(), steps, i: 0, phase: 'ready',
+    reps: steps[0]?.target ?? 0, remaining: 0, running: false, endAt: null,
+    results: [], pain: [], skipEx: [], activeMs: 0, lastAt: null, feeling: null, note: '', saved: false,
   };
 }
 
@@ -41,17 +66,19 @@ const curEx = () => EX[cur().exId];
 
 function nextIndex(from) {
   let j = from + 1;
-  while (j < S.steps.length && S.skipEx.has(S.steps[j].exId)) j++;
+  while (j < S.steps.length && S.skipEx.includes(S.steps[j].exId)) j++;
   return j;
 }
+
+function finish() { stopTimer(); touch(); S.endAt = null; S.running = false; S.phase = 'done'; S.minutes = minutesNow(); }
 
 function goNext({ withRest = true } = {}) {
   stopTimer();
   const st = cur();
   const j = nextIndex(S.i);
-  if (j >= S.steps.length) { S.phase = 'done'; S.i = S.steps.length - 1; beep(660, 200); setTimeout(() => beep(990, 260), 220); confetti(); app.refresh(); return; }
+  if (j >= S.steps.length) { finish(); S.i = S.steps.length - 1; keep(); beep(660, 200); setTimeout(() => beep(990, 260), 220); confetti(); app.refresh(); return; }
   if (withRest && st.rest > 0) {
-    S.phase = 'rest'; S.remaining = st.rest; S.nextI = j;
+    S.phase = 'rest'; S.remaining = st.rest; S.endAt = Date.now() + st.rest * 1000; S.nextI = j; keep();
     app.refresh();
     startCountdown(() => { beep(); enterStep(S.nextI); });
   } else enterStep(j);
@@ -59,28 +86,28 @@ function goNext({ withRest = true } = {}) {
 
 function enterStep(j) {
   stopTimer();
-  S.i = j; S.phase = 'work';
+  S.i = j; S.phase = 'work'; S.endAt = null; S.running = false;
   const ex = curEx();
   S.reps = cur().target;
-  if (ex.type === 'time') { S.remaining = cur().target; S.running = false; }
+  if (ex.type === 'time') S.remaining = cur().target;
+  keep();
   app.refresh();
 }
 
 function startCountdown(onEnd) {
   stopTimer();
-  S.running = true;
+  S.running = true; S.endAt ||= Date.now() + S.remaining * 1000;
   tick = setInterval(() => {
-    S.remaining -= 1;
-    updateTimerDom();
-    if (S.remaining > 0 && S.remaining <= 3) beep(660, 90);
-    if (S.remaining <= 0) { stopTimer(); S.running = false; onEnd(); }
-  }, 1000);
+    const n = left(); updateTimerDom();
+    if (n > 0 && n <= 3 && lastBeep !== n) { lastBeep = n; beep(660, 90); }
+    if (n <= 0) { stopTimer(); S.endAt = null; S.remaining = 0; S.running = false; onEnd(); }
+  }, 250);
 }
 
 // Relance un décompte interrompu (retour sur l'écran, annulation de « quitter »…)
 function resume() {
-  if (!S || tick) return;
-  if (S.phase === 'rest' && S.remaining > 0) startCountdown(() => { beep(); enterStep(S.nextI); });
+  if (!S || tick || S.asleep) return;
+  if (S.phase === 'rest') startCountdown(() => { beep(); enterStep(S.nextI); });
   else if (S.phase === 'work' && S.running && curEx()?.type === 'time' && S.remaining > 0) {
     startCountdown(() => { beep(990, 220); record(cur().target); goNext(); });
   }
@@ -89,9 +116,9 @@ function resume() {
 function updateTimerDom() {
   const el = document.querySelector('[data-timer]');
   if (!el) return;
-  const left = Math.max(0, S.remaining);
-  el.querySelector('.big').firstChild.nodeValue = left;
-  el.querySelector('.bar i').style.width = `${Math.min(100, (left / Number(el.dataset.total)) * 100)}%`;
+  const n = left();
+  el.querySelector('.big').firstChild.nodeValue = n;
+  el.querySelector('.bar i').style.width = `${Math.min(100, (n / Number(el.dataset.total)) * 100)}%`;
 }
 
 const timer = (remaining, total) => `<div class="timer" data-timer data-total="${total}" role="timer"><div class="big">${Math.max(0, remaining)}<small>s</small></div>
@@ -113,11 +140,23 @@ function header() {
 }
 const stage = (tone, art) => `<div class="stage ${tone}">${header()}${art}${edge}</div>`;
 
+const current = () => app.current.params.join('/');
+// Séance retrouvée, ou autre séance déjà en cours : la personne choisit
+function resumeView(same) {
+  const w = WK[S.wid]; const done = S.results.filter((r) => !r.skipped).length; const when = S.date === today() ? '' : `, commencée le ${shortDate(S.date)}`;
+  return `<div class="player">${stage(w.color, figure(COVER[w.id], { live: true }))}
+    <div class="player-main"><h1>${same ? 'On reprend ?' : 'Une séance est déjà en cours'}</h1>
+      <p class="muted num">${esc(w.name)}${when}. Étape ${S.i + 1} sur ${S.steps.length}, ${done ? plural(done, 'série faite', 'séries faites') : 'aucune série faite'}.</p></div>
+    <div class="player-actions"><button class="btn block" data-a="wake">${icon('play')} Reprendre</button>
+      ${done ? '<button class="btn secondary block" data-a="saveOld">Enregistrer ce que j’ai fait</button>' : ''}
+      <button class="txt-btn" style="justify-content:center" data-a="restart">${same ? 'Repartir de zéro' : 'L’abandonner et commencer l’autre'}</button></div></div>`;
+}
+
 function readyView() {
   const exCount = new Set(S.steps.map((x) => x.exId)).size;
   const gear = ['ton tapis', state.profile.equipment.includes('haltères') && 'tes haltères', state.profile.equipment.includes('élastiques') && 'ton élastique', 'de l’eau'].filter(Boolean);
-  return `<div class="player">${stage(S.w.color, figure(COVER[S.w.id], { live: true }))}
-    <div class="player-main"><h1>${esc(S.w.name)}</h1>
+  return `<div class="player">${stage(WK[S.wid].color, figure(COVER[WK[S.wid].id], { live: true }))}
+    <div class="player-main"><h1>${esc(WK[S.wid].name)}</h1>
       <p class="muted num">Séance ${FORMATS[S.format].label.toLowerCase()}, ${plural(exCount, 'exercice', 'exercices')} en ${S.steps.length} étapes</p>
       <p class="muted" style="margin-top:20px">Prépare ${gear.slice(0, -1).join(', ')} et ${gear[gear.length - 1]}. En cas de gêne, le bouton <b>Inconfort</b> adapte la séance.</p></div>
     <div class="player-actions"><button class="btn block" data-a="begin">${icon('play')} Commencer</button></div></div>`;
@@ -129,8 +168,8 @@ function workView() {
     <div class="player-main">
       <p class="over" style="margin:0">${esc(st.block)}${st.rounds > 1 ? `, tour ${st.round} sur ${st.rounds}` : ''}</p>
       <h1>${esc(ex.name)}</h1>
-      ${isTime ? `${timer(S.remaining, st.target)}
-        <button class="btn secondary" data-a="toggleTimer">${S.running ? `${icon('pause')} Pause` : `${icon('play')} ${S.remaining < st.target ? 'Reprendre' : 'Démarrer'}`}</button>`
+      ${isTime ? `${timer(left(), st.target)}
+        <button class="btn secondary" data-a="toggleTimer">${S.running ? `${icon('pause')} Pause` : `${icon('play')} ${left() < st.target ? 'Reprendre' : 'Démarrer'}`}</button>`
       : `<div class="rep"><button data-a="reps" data-d="-1" aria-label="Une de moins">${icon('minus')}</button><div class="big">${S.reps}</div><button data-a="reps" data-d="1" aria-label="Une de plus">${icon('plus')}</button></div>
         <p class="subtle">répétitions, objectif ${st.target}</p>`}
       <p class="muted" style="margin:14px 0 0">${st.light ? `<span class="adapt">Version allégée.</span> ${esc(ex.easier)}` : esc(ex.cues[0] || '')}</p></div>
@@ -143,14 +182,13 @@ function workView() {
 function restView() {
   const next = S.steps[S.nextI]; const ex = EX[next.exId];
   return `<div class="player">${stage('sky', figure(ex.id, { live: true }))}
-    <div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(S.remaining, cur().rest)}
+    <div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(left(), cur().rest)}
       <p class="subtle" style="margin:18px 0 2px">À suivre</p><h2>${esc(ex.name)}</h2><p class="muted num">${targetLabel(ex, next.target)}</p></div>
-    <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="moreRest">+15 s</button><button class="btn" data-a="skipRest">Je suis prête</button></div></div></div>`;
+    <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="moreRest">+15 s</button><button class="btn" data-a="skipRest">C’est reparti</button></div></div></div>`;
 }
 
 function doneView() {
-  const minutes = Math.max(1, Math.round((Date.now() - S.startedAt) / 60000));
-  S.minutes = minutes;
+  const { minutes } = S;
   const doneCount = S.results.filter((r) => !r.skipped).length;
   return `<div class="player">${stage('sage', companion(afterEffort({ minutes, pain: S.pain.length > 0, feeling: S.feeling, ...S.before })[0]))}
     <div class="player-main"><h1>Séance terminée</h1>
@@ -194,8 +232,8 @@ function painSheet() {
         S.steps.forEach((s) => { if (s.exId === ex.id) { s.exId = altId; s.target = EX[altId].target; } });
         sheet.close(); enterStep(S.i); toast('Exercice remplacé');
       },
-      skipEx: () => { log(); S.skipEx.add(ex.id); record(0, true); sheet.close(); goNext({ withRest: false }); toast('Exercice retiré pour aujourd’hui'); },
-      stop: () => { log(); record(0, true); sheet.close(); stopTimer(); S.phase = 'done'; app.refresh(); },
+      skipEx: () => { log(); S.skipEx.push(ex.id); record(0, true); sheet.close(); goNext({ withRest: false }); toast('Exercice retiré pour aujourd’hui'); },
+      stop: () => { log(); record(0, true); sheet.close(); finish(); keep(); app.refresh(); },
     },
   });
 }
@@ -204,34 +242,54 @@ function painSheet() {
 const screen = {
   title: 'Séance',
   fullscreen: true,
-  async render(params) {
+  async render(params, query) {
     const [wid, format] = params;
     const key = `${wid}/${format}`;
-    if (!S || S.key !== key || S.saved) await init(wid, format);
+    if (S?.saved) S = null;
+    if ((!S || S.phase === 'ready') && state.guided) restore();
+    if (active() && Date.now() - S.lastAt > OLD) { stopTimer(); if (S.phase === 'work') { S.endAt = null; S.running = false; } S.asleep = true; } // l'effort interrompu repart de son début
+    if (query?.reprendre && active()) S.asleep = false;
+    if (active() && S.key === key && S.phase === 'done') S.asleep = false;
+    if (active() && (S.key !== key || S.asleep)) { S.asleep = true; return resumeView(S.key === key); }
+    if (!S || S.key !== key) await init(wid, format);
     if (!S.steps.length) return `<div class="wrap empty" style="padding-top:80px">Aucun exercice possible avec ton matériel et tes blessures notées.<br><a href="#/sport/blessures">Voir mes blessures</a></div>`;
     if (S.phase === 'ready') return readyView();
     if (S.phase === 'rest') return restView();
     if (S.phase === 'done') return doneView();
     return workView();
   },
-  mount() { keepAwake(); resume(); },
-  unmount() { stopTimer(); releaseAwake(); },
+  mount() {
+    keepAwake();
+    if (away && S && !S.asleep) { away = false; S.lastAt = Date.now(); }
+    resume();
+  },
+  unmount() {
+    // On quitte l'écran : un effort en cours se met en pause et reprendra au retour, un repos continue
+    if (active() && !S.asleep) { const run = S.running; if (S.phase === 'work' && run) { pause(); S.running = true; } else stopTimer(); keep(); }
+    stopTimer(); away = true; releaseAwake();
+  },
   actions: {
-    begin() { S.startedAt = Date.now(); beep(); enterStep(0); },
-    reps(el) { S.reps = Math.max(0, S.reps + Number(el.dataset.d)); app.refresh(); },
+    begin() { S.lastAt = Date.now(); away = false; beep(); enterStep(0); },
+    wake() { S.asleep = false; S.lastAt = Date.now(); const { key } = S; if (current() === key) app.refresh(); else app.go(`seance/${key}`); },
+    async saveOld() { S.asleep = false; if (S.phase !== 'done') { S.lastAt = null; finish(); } keep(); if (current() === S.key) app.refresh(); else app.go(`seance/${S.key}`); },
+    async restart() {
+      if (S.results.some((r) => !r.skipped) && !(await confirmSheet({ title: 'Repartir de zéro ?', message: 'Ce que tu avais fait dans la séance en cours ne sera pas gardé.', confirm: 'Repartir de zéro', cancel: 'Annuler', danger: true }))) return;
+      S = null; await saveGuided(null); app.refresh();
+    },
+    reps(el) { S.reps = Math.max(0, S.reps + Number(el.dataset.d)); keep(); app.refresh(); },
     toggleTimer() {
-      if (S.running) { stopTimer(); S.running = false; app.refresh(); return; }
+      if (S.running) { pause(); keep(); app.refresh(); return; }
       beep(); startCountdown(() => { beep(990, 220); record(cur().target); goNext(); });
-      app.refresh();
+      keep(); app.refresh();
     },
     done() {
       const ex = curEx();
-      record(ex.type === 'time' ? cur().target - Math.max(0, S.remaining) || cur().target : S.reps);
+      record(ex.type === 'time' ? cur().target - left() || cur().target : S.reps);
       goNext();
     },
     skip() { record(0, true); goNext({ withRest: false }); },
     skipRest() { stopTimer(); enterStep(S.nextI); },
-    moreRest() { S.remaining += 15; updateTimerDom(); },
+    moreRest() { S.endAt = (S.endAt || Date.now()) + 15000; keep(); updateTimerDom(); },
     easier() {
       const ex = curEx();
       openSheet({ title: 'Version plus facile', body: `<p>${esc(ex.easier)}</p>${ex.kneeNote && activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou') ? `<div class="note coral">${icon('bandage')}<div>${esc(ex.kneeNote)}</div></div>` : ''}<p class="subtle" style="margin-top:12px">Tu ajusteras le nombre de répétitions à la fin de la série.</p>` });
@@ -243,30 +301,32 @@ const screen = {
       animateFigures();
     },
     swap() {
-      const old = cur().exId; stopTimer(); S.running = false;
+      const old = cur().exId; pause(); app.refresh();
       openReplace({ id: old, place: 'maison', skip: S.steps.map((x) => x.exId), onPick: (id, { reason, zone }) => {
         if (reason === 'douleur' && zone) S.pain.push({ zone: BODY_BY[zone].label, level: 'léger', exId: old, at: Date.now() });
         const e = EX[id]; S.steps.forEach((x, k) => { if (k >= S.i && x.exId === old) Object.assign(x, { exId: id, target: e.target, light: false, instead: old }); });
         toast('Exercice remplacé'); enterStep(S.i);
       } });
     },
-    pain() { painSheet(); },
-    feeling(el) { S.feeling = Number(el.dataset.v); app.refresh(); },
+    pain() { if (S.running) { pause(); app.refresh(); } painSheet(); },
+    feeling(el) { S.feeling = Number(el.dataset.v); keep(); app.refresh(); },
     async save() {
       if (S.saved) return;
       S.saved = true;
-      await addWorkout({
-        kind: 'workout', workoutId: S.w.id, title: S.w.name, format: S.format, date: today(),
-        minutes: S.minutes || Math.max(1, Math.round((Date.now() - S.startedAt) / 60000)),
-        results: S.results, pain: S.pain, feeling: S.feeling, note: S.note,
-      });
+      try {
+        await addWorkout({
+          id: S.id, kind: 'workout', workoutId: S.wid, title: WK[S.wid].name, format: S.format, date: S.date,
+          minutes: S.minutes, results: S.results, pain: S.pain, feeling: S.feeling, note: S.note,
+        });
+        await saveGuided(null);
+      } catch (e) { S.saved = false; throw e; }
       toast('Séance enregistrée');
       app.go('accueil');
     },
     async quit() {
-      if (S.phase === 'ready') { app.go('sport'); return; }
+      if (S.phase === 'ready' || S.asleep) { app.go('sport'); return; }
       if (S.phase === 'done') { app.go('accueil'); return; }
-      const wasRunning = S.running; stopTimer(); S.running = false;
+      const wasRunning = S.running; pause();
       const doneSome = S.results.some((r) => !r.skipped);
       const ok = await confirmSheet({
         title: 'Faire une pause ici ?',
@@ -274,12 +334,12 @@ const screen = {
         confirm: doneSome ? 'Enregistrer ce que j’ai fait' : 'Quitter la séance', cancel: 'Continuer la séance',
       });
       if (ok) {
-        if (doneSome) { S.phase = 'done'; app.refresh(); } else { S = null; app.go('sport'); }
+        if (doneSome) { finish(); keep(); app.refresh(); } else { S = null; await saveGuided(null); app.go('sport'); }
       } else { S.running = wasRunning; app.refresh(); }
     },
   },
   changes: {
-    note(el) { S.note = el.value; },
+    note(el) { S.note = el.value; keep(); },
   },
 };
 

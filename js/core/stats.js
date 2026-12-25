@@ -31,7 +31,7 @@ const CHECK_KEYS = ['mood', 'energy', 'sleepHours', 'sleepQuality', 'motivation'
 export const hasCheckin = (d) => !!d?.checkin && CHECK_KEYS.some((k) => d.checkin[k] != null);
 
 export function waterGoalReached(day, profile) {
-  return (day?.water || 0) >= (profile.waterGoalGlasses || 6);
+  return (day?.water || 0) >= (day?.waterGoal || profile.waterGoalGlasses || 6); // l'objectif du jour concerné, s'il a changé depuis
 }
 
 export function weekSummary(refKey, { days, workouts, profile, goals }) {
@@ -53,7 +53,7 @@ export function weekSummary(refKey, { days, workouts, profile, goals }) {
   };
 }
 
-// ---------- Points & étapes (cumulatifs, ne baissent jamais) ----------
+// ---------- Points & étapes (cumulatifs, acquis même après une pause) ----------
 export const LEVELS = [
   { min: 0, name: 'Première lueur' },
   { min: 60, name: 'Aube' },
@@ -144,7 +144,7 @@ export function badges({ days, workouts, measurements, photos, profile, goals })
     { id: 'weeks4', icon: 'moon', emoji: '🗓️', label: '4 semaines accomplies', won: weeksDone >= 4 },
     { id: 'comeback', icon: 'refresh', emoji: '🌈', label: 'Retour en douceur', won: comeback },
     { id: 'checkin7', icon: 'love', emoji: '💜', label: '7 check-ins', won: checkins >= 7 },
-    { id: 'water10', icon: 'drop', emoji: '💧', label: '10 jours hydratée', won: waterDays >= 10 },
+    { id: 'water10', icon: 'drop', emoji: '💧', label: '10 jours bien hydratés', won: waterDays >= 10 },
     { id: 'measure', icon: 'ruler', emoji: '📏', label: 'Premières mesures', won: measurements.some(isTape) },
     { id: 'photo', icon: 'camera', emoji: '📸', label: 'Première photo', won: photos.length >= 1 },
   ];
@@ -153,7 +153,7 @@ export function badges({ days, workouts, measurements, photos, profile, goals })
 // ---------- Tendances bien-être (observations, jamais de diagnostic) ----------
 const avg = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null);
 
-export function wellbeingInsights(days, workouts) {
+export function wellbeingInsights(days, workouts, profile) {
   const out = [];
   const withC = days.filter((d) => d.checkin);
   const MIN = 4;
@@ -174,11 +174,11 @@ export function wellbeingInsights(days, workouts) {
     if (a - b >= 0.3) out.push({ icon: 'sport', emoji: '✨', color: 'coral', text: `Ton humeur est en moyenne à ${a.toFixed(1)}/5 les jours où tu bouges, contre ${b.toFixed(1)}/5 les autres jours.` });
   }
   // Hydratation → énergie
-  const hyd = withC.filter((d) => (d.water || 0) >= 6 && d.checkin.energy);
-  const lowH = withC.filter((d) => (d.water || 0) < 6 && d.checkin.energy);
+  const hyd = withC.filter((d) => waterGoalReached(d, profile) && d.checkin.energy);
+  const lowH = withC.filter((d) => !waterGoalReached(d, profile) && d.checkin.energy);
   if (hyd.length >= MIN && lowH.length >= MIN) {
     const a = avg(hyd.map((d) => d.checkin.energy)); const b = avg(lowH.map((d) => d.checkin.energy));
-    if (a - b >= 0.4) out.push({ icon: 'drop', emoji: '💧', color: 'sky', text: `Quand tu bois 6 verres ou plus, ton énergie déclarée est un peu plus haute (${a.toFixed(1)} contre ${b.toFixed(1)}).` });
+    if (a - b >= 0.4) out.push({ icon: 'drop', emoji: '💧', color: 'sky', text: `Les jours où tu atteins ton objectif d’eau, ton énergie déclarée est un peu plus haute (${a.toFixed(1)} contre ${b.toFixed(1)}).` });
   }
   // Stress
   const recent = withC.filter((d) => d.id >= addDays(today(), -14) && d.checkin.stress);

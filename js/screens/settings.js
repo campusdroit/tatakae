@@ -1,7 +1,7 @@
 // Réglages : profil, sport, nutrition, objectifs, apparence, données, intégrations.
 import { JA } from '../core/motivation.js';
-import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, regenerateWeekPlan } from '../core/state.js';
-import { exportAll, importAll, wipeAll } from '../core/db.js';
+import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWaterGoals } from '../core/state.js';
+import { importAll, wipeAll } from '../core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
 import { icon } from '../core/icons.js';
 import { esc, toast, confirmSheet, switchInput, openSheet } from '../core/ui.js';
@@ -14,6 +14,8 @@ import { app, applyTheme } from '../app.js';
 import { healthView, healthActions } from './health.js';
 import { storesView, storesActions } from './shopping.js';
 import { storeName } from '../core/shopping.js';
+import { backup, lastBackup } from '../core/backup.js';
+import { askRegen } from './planning.js';
 import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
@@ -42,14 +44,6 @@ const stepperRow = (label, k, value, suffix = '') => `
       <button data-a="goal" data-k="${k}" data-d="1" aria-label="Plus">${icon('plus')}</button>
     </div>
   </div>`;
-
-function download(filename, text) {
-  const blob = new Blob([text], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
-}
 
 export default {
   title: 'Réglages',
@@ -114,7 +108,7 @@ export default {
           <p class="subtle" style="margin-bottom:6px">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
           ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
           ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
-          ${stepperRow('Jours hydratée / semaine', 'waterDays', g.waterDays)}
+          ${stepperRow('Jours bien hydratés / semaine', 'waterDays', g.waterDays)}
           ${stepperRow('Verres d’eau / jour', 'water', p.waterGoalGlasses)}
           ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
         </section>
@@ -126,7 +120,7 @@ export default {
 
         <section class="sec"><h2 style="margin-bottom:16px">Mes données</h2>
           <p class="subtle">${icon('lock', '')} Tout est stocké <b>uniquement sur cet appareil</b>, dans le navigateur. ${usage ? esc(usage) + '.' : ''}</p>
-          <div class="note" style="margin:16px 0 20px">Pas encore de synchronisation entre iPhone, iPad et Mac : fais une sauvegarde régulière, et utilise-la pour transférer tes données d’un appareil à l’autre.</div>
+          <div class="note" style="margin:16px 0 20px">Pas encore de synchronisation entre iPhone, iPad et Mac : fais une sauvegarde régulière, et utilise-la pour transférer tes données d’un appareil à l’autre.<br><b>${lastBackup()}</b></div>
           <div class="stack-sm">
             <button class="btn secondary block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button>
             <button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
@@ -189,8 +183,14 @@ export default {
       const file = el.files?.[0]; if (!file) return;
       const ok = await confirmSheet({ title: 'Restaurer cette sauvegarde ?', message: 'Les données de la sauvegarde seront ajoutées à celles de cet appareil (les éléments identiques seront remplacés).', confirm: 'Restaurer' });
       if (!ok) { el.value = ''; return; }
-      const json = JSON.parse(await file.text());
-      await importAll(json);
+      try {
+        let json; try { json = JSON.parse(await file.text()); } catch { throw new Error('Ce fichier est abîmé ou incomplet.'); }
+        await importAll(json);
+      } catch (err) {
+        console.error(err); el.value = '';
+        openSheet({ title: 'Sauvegarde non restaurée', body: `<p>${esc(err.message)}</p><p class="muted">Rien n’a été modifié : tes données actuelles sont intactes. Essaie avec une autre sauvegarde.</p>` });
+        return;
+      }
       await loadState(); applyTheme();
       toast('Sauvegarde restaurée');
       app.refresh();
@@ -214,22 +214,17 @@ export default {
       cur.has(v) ? cur.delete(v) : cur.add(v);
       await saveSettings({ menuBatchDays: [...cur] }); app.refresh();
     },
-    async regen() { await regenerateWeekPlan(today()); toast('Nouveaux menus prêts'); },
+    regen: () => askRegen(today()),
     async goal(el) {
       const k = el.dataset.k; const d = Number(el.dataset.d);
-      if (k === 'water') await saveProfile({ waterGoalGlasses: Math.max(2, Math.min(14, state.profile.waterGoalGlasses + d)) });
+      if (k === 'water') { await keepWaterGoals(); await saveProfile({ waterGoalGlasses: Math.max(2, Math.min(14, state.profile.waterGoalGlasses + d)) }); }
       else if (k === 'people') await saveProfile({ people: Math.max(1, Math.min(8, (state.profile.people || 1) + d)) });
       else if (k === 'sleep') await saveProfile({ sleepGoalHours: Math.max(5, Math.min(10, state.profile.sleepGoalHours + d * 0.5)) });
       else await saveWeeklyGoals({ [k]: Math.max(1, Math.min(7, state.weeklyGoals[k] + d)) });
       app.refresh();
     },
     async theme(el) { await saveSettings({ theme: el.dataset.v }); applyTheme(); app.refresh(); },
-    async export(el) {
-      const withPhotos = el.dataset.photos === '1';
-      const data = await exportAll({ withPhotos });
-      download(`tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, JSON.stringify(data));
-      toast('Sauvegarde créée');
-    },
+    export: (el) => backup({ withPhotos: el.dataset.photos === '1', after: () => app.refresh() }),
     async wipe() {
       const ok = await confirmSheet({
         title: 'Effacer toutes les données ?',

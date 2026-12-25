@@ -12,6 +12,7 @@ import { uid } from '../core/db.js';
 import { CATS, catLabel, GOALS, propose, convert, minutesOf, paramText, defaults, fits, allowed, whyNot, carryOver, suggest, exHistory, setsText, tiredMuscles, muscles, isLoaded, isAvoided, kgText } from '../core/training.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
+import { guidedPath, guidedName } from './player.js';
 import { app } from '../app.js';
 
 const find = (id) => state.sessions.find((s) => s.id === id);
@@ -20,7 +21,8 @@ const seg = (a, o, cur) => `<div class="segmented">${o.map(([v, l]) => `<button 
 const placesSeg = (cur) => seg('place', Object.entries(PLACES).map(([k, l]) => [k, l.replace('À la ', '').replace('En ', '').replace(/^./, (c) => c.toUpperCase())]), cur);
 const TONES = { cardio: 'sky', mobilite: 'plum', jambes: 'sage', fessiers: 'sage', jambesFessiers: 'sage', bas: 'sage', abdos: 'sun', full: 'sun' };
 
-export const liveBanner = () => (state.live ? `<a class="resume" href="#/live"><span class="grow"><b>Séance en cours</b><br>${esc(state.live.name)}</span><span class="btn small">${icon('play')} Reprendre</span></a>` : '');
+const guidedBanner = () => (state.guided ? `<a class="resume" href="#/${guidedPath()}"><span class="grow"><b>Séance en cours</b><br>${esc(guidedName())}</span><span class="btn small">${icon('play')} Reprendre</span></a>` : '');
+export const liveBanner = () => guidedBanner() + (state.live ? `<a class="resume" href="#/live"><span class="grow"><b>Séance en cours</b><br>${esc(state.live.name)}</span><span class="btn small">${icon('play')} Reprendre</span></a>` : '');
 
 function row(s) {
   const first = s.items.find((i) => EX[i.ex]);
