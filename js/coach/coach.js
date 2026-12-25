@@ -1,7 +1,7 @@
 // Interface du coach (feuille de discussion). Rien n'est envoyé automatiquement :
 // une réponse n'est produite que lorsque tu poses une question.
 import { sleepOf } from '../integrations/health.js';
-import { state, allDays, allWorkouts, getDay, getWeekPlan } from '../core/state.js';
+import { state, allDays, allWorkouts, allPlans, allMeasurements, getDay, getWeekPlan } from '../core/state.js';
 import { today, addDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, openSheet } from '../core/ui.js';
@@ -10,6 +10,7 @@ import { activeInjuries } from '../data/injuries.js';
 import { activeProvider } from './providers.js';
 import { QUICK_QUESTIONS } from './engine.js';
 
+const memory = {}; // sujet de la question précédente (« et demain ? »)
 const history = []; // conversation de la session (non sauvegardée)
 
 // Résumé des données utiles au coach. Pour une future IA, c'est CE résumé
@@ -33,6 +34,13 @@ export async function buildContext() {
   };
 }
 
+// Données complètes, lues sur l'appareil, pour le coach local uniquement.
+async function localData() {
+  const t = today(); await getWeekPlan(t); // le menu de la semaine existe toujours
+  const [days, workouts, day, plans, measurements] = await Promise.all([allDays(), allWorkouts(), getDay(t), allPlans(), allMeasurements()]);
+  return { days, workouts, day, plans, measurements };
+}
+
 export function openCoach() {
   if (!history.length) {
     history.push({ who: 'coach', html: `<p>Bonjour${state.profile.firstName ? ' ' + esc(state.profile.firstName) : ''}. Pose ta question, ou choisis-en une ci-dessous.</p>` });
@@ -51,11 +59,12 @@ export function openCoach() {
     history.push({ who: 'me', html: esc(q) });
     sheet.update(body); scrollEnd();
     let answer;
-    try { answer = await activeProvider().ask(q, await buildContext()); } catch (e) { answer = `<p>${esc(e.message)}</p>`; }
+    try { const by = activeProvider(); answer = await by.ask(q, await buildContext(), by.id === 'local' ? await localData() : null, memory); } catch (e) { console.error(e); answer = '<p>Je n’ai pas réussi à lire tes données pour répondre. Réessaie dans un instant.</p>'; }
     history.push({ who: 'coach', html: answer });
     sheet.update(body); scrollEnd();
   };
-  const scrollEnd = () => { sheet.el.scrollTop = sheet.el.scrollHeight; };
+  // On s'arrête sur la question posée : la réponse se lit depuis son début
+  const scrollEnd = () => { const me = [...sheet.el.querySelectorAll('.bubble.me')].pop(); if (me) sheet.el.scrollTop += me.getBoundingClientRect().top - sheet.el.getBoundingClientRect().top - 70; };
 
   const sheet = openSheet({
     title: 'Coach',

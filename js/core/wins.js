@@ -38,6 +38,15 @@ export function gains(w, before) {
   return out;
 }
 
+// Meilleure performance notée d'un exercice, tous jours confondus (celles avec gêne sont écartées)
+export function record(id, workouts) {
+  const all = exHistory(id, workouts).filter((h) => h.sets.length && !['legere', 'importante'].includes(h.fb.pain));
+  const loaded = all.filter((h) => topKg(h)); const list = (loaded.length ? loaded : all.filter((h) => h.mode === all[0].mode)).map((h) => ({ h, b: best(id, h) })).filter((x) => x.b.v);
+  if (!list.length) return null;
+  const top = list.reduce((m, x) => (beats(id, x.b, m.b) ? x : m));
+  return { id, text: say(id, top.b, top.h.mode), date: top.h.date, n: all.length, last: all[0] };
+}
+
 const older = (workouts, w) => workouts.filter((x) => x.id !== w.id && (x.date < w.date || (x.date === w.date && (x.createdAt || 0) < (w.createdAt || 0))));
 
 // Accueil : au plus `max` faits récents, de natures différentes

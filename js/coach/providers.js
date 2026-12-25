@@ -15,7 +15,8 @@ import { localAnswer } from './engine.js';
 export const LocalProvider = {
   id: 'local',
   label: 'Coach local, sans IA ni réseau',
-  async ask(question, context) { return localAnswer(question, context); },
+  // `data` reste sur l'appareil : seul le coach local y a accès
+  async ask(question, context, data, memory) { return localAnswer(question, { ...context, ...data }, memory); },
 };
 
 // Gabarit pour plus tard : NON ACTIVÉ.
@@ -44,7 +45,7 @@ export function providerStatus() {
   return {
     label: activeProvider().label,
     details: `
-      <p>Le coach actuel fonctionne <b>sans intelligence artificielle</b> : il lit tes données sur l’appareil (séances, check-ins, eau, menus) et te répond avec des conseils préparés. Il est gratuit et ne contacte aucun serveur.</p>
+      <p>Le coach actuel fonctionne <b>sans intelligence artificielle</b> : il lit tes données sur l’appareil (séances, records, menus, placards, blessures, check-ins) et te répond avec des phrases préparées. S’il ne comprend pas, il te le dit. Il est gratuit et ne contacte aucun serveur.</p>
       <p>L’architecture est prête pour brancher une vraie IA plus tard, <b>à ta demande uniquement</b> : jamais de requête automatique en arrière-plan, et aucune clé API dans l’application. Cela demandera un petit serveur relais et un abonnement à une API d’IA (payant à l’usage). Rien ne sera activé sans ton accord.</p>`,
   };
 }
