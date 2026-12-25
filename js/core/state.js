@@ -4,9 +4,10 @@
 import { setAvatar } from '../art/avatar.js';
 import { db, kvGet, kvSet, uid } from './db.js';
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS, DEFAULT_HABITS, DEFAULT_WEEKLY_GOALS } from '../data/defaults.js';
-import { generateWeekPlan } from '../data/planner.js';
+import { adaptedWeekPlan } from '../data/planner.js';
 import { registerCustom } from '../data/exercises.js';
-import { weekStart } from './dates.js';
+import { weekStart, today } from './dates.js';
+import { assess } from './energy.js';
 
 export const state = {
   profile: { ...DEFAULT_PROFILE },
@@ -22,6 +23,8 @@ export const state = {
   walk: null,       // marche en cours
   pantry: {},       // « Mes placards » : { produit: { name, qty (unité de base, null = assez), at } }
   prices: [],       // prix notés en magasin { key, name, store, price, qty, date, promo, at }
+  nutri: {},        // besoins : { goal, pace, activity, sport, flags, paused, show, setAt, phaseAt, reviewAt, feel: [] }
+  foods: [],        // aliments ajoutés d'après une étiquette { id, name, v: [kcal, prot, gluc, lip, fibres] pour 100 g, unit }
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
 };
 
@@ -42,7 +45,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['walkPrefs', {}], ['pantry', {}], ['prices', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['walkPrefs', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -61,6 +64,8 @@ export const saveExPrefs = (v) => saveKey('exPrefs', v);
 export const saveLive = (v) => saveKey('live', v);
 export const savePantry = (v) => saveKey('pantry', v);
 export const savePrices = (v) => saveKey('prices', v);
+export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch });
+export const saveFoods = (v) => saveKey('foods', v);
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
@@ -127,12 +132,23 @@ export async function addPhoto(p) {
 export const allPhotos = async () => (await db.all('photos')).sort((a, b) => a.date.localeCompare(b.date));
 export const deletePhoto = (id) => db.del('photos', id);
 
+// ---------- Besoins ----------
+// Poids actuel : la dernière pesée, sinon le poids de départ du profil
+export const currentKg = (ms, p = state.profile) => { const l = ms.filter((m) => m.weight != null && m.weight !== '').pop(); return l ? { kg: Number(l.weight), date: l.date } : { kg: p.weightKg, date: p.weightStartDate || null }; };
+export async function needsNow() {
+  const [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); const w = currentKg(ms);
+  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today() }), kg: w.kg, kgDate: w.date, ms, workouts };
+}
+// Chiffres affichés partout, sauf si la personne les masque ou si sa situation l'impose
+export const numbersOn = () => state.nutri.show !== false && !(state.nutri.flags || []).includes('ed');
+export const targetNow = async () => (numbersOn() && state.nutri.goal ? (await needsNow()).target || null : null);
+
 // ---------- Menus ----------
 export async function getWeekPlan(k) {
   const ws = weekStart(k);
   let plan = await db.get('plans', ws);
   if (!plan) {
-    plan = generateWeekPlan(ws, state.profile, state.settings);
+    plan = adaptedWeekPlan(ws, state.profile, state.settings, '', null, await targetNow());
     await db.put('plans', plan);
   }
   return plan;
@@ -140,7 +156,7 @@ export async function getWeekPlan(k) {
 export async function regenerateWeekPlan(k) {
   const ws = weekStart(k);
   const old = await db.get('plans', ws);
-  const plan = generateWeekPlan(ws, state.profile, state.settings, String(Date.now()), old);
+  const plan = adaptedWeekPlan(ws, state.profile, state.settings, String(Date.now()), old, await targetNow());
   // conserve la liste de courses cochée
   if (old && old.shopping) plan.shopping = old.shopping;
   await db.put('plans', plan);

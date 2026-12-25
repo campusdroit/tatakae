@@ -17,6 +17,7 @@ import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
 import { phrase } from './core/motivation.js';
+import { showUpdate, watchUpdates } from './core/update.js';
 import { openCoach } from './coach/coach.js';
 
 const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings };
@@ -100,6 +101,7 @@ async function render(keepScroll = false) {
     view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
   }
   view.innerHTML = html;
+  showUpdate();
   renderTabbar(name, screen.fullscreen);
   bindCharts(view);
   tintChrome();
@@ -186,6 +188,7 @@ async function boot() {
   if (splash) { splash.classList.add('off'); setTimeout(() => splash.remove(), 800); }
   if (!state.onboarded) welcome();
   requestPersistence();
+  watchUpdates();
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
     navigator.serviceWorker.register('./sw.js').catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));

@@ -5,6 +5,7 @@ import { RECIPES, R, isAllowed, AISLES } from '../data/recipes.js';
 import { ING, norm, resolve, idsFor, parts, toBase, gramsOf, parseEntry } from '../data/ingredients.js';
 import { PRICES, PRICE_META } from '../data/prices.js';
 import { addDays, diffDays, jsDay } from './dates.js';
+import { planGap } from './intake.js';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
 const EPS = 1e-6;
@@ -249,7 +250,7 @@ export function cheaper(plan, dates, weekDates, cx, profile, only) {
 // Recherche locale : on change un repas à la fois et on garde ce qui améliore la note.
 // Le budget pèse lourd, mais jamais au prix des portions, qui ne sont pas réduites.
 // mode 'adapt' : part des menus prévus et change le moins possible ; 'fresh' : repart de zéro.
-export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, settings = {}, mode = 'adapt', locked = new Set(), rnd = Math.random, ms = 2500, now = Date.now }) {
+export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, settings = {}, mode = 'adapt', locked = new Set(), rnd = Math.random, target = null, ms = 2500, now = Date.now }) {
   const cx = { ...cx0, memo: new Map() }; const p0 = clone(plan); const lock = new Set(locked);
   const copy = (p) => ({ ...p, days: Object.fromEntries(Object.entries(p.days).map(([d, x]) => [d, { ...x }])) });
   for (const k of locked) { const [d, s] = k.split('|'); const src = sourceOf(p0, d, s); if (src) lock.add(`${src.date}|${src.slot}`); }
@@ -276,7 +277,8 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   const batchDays = settings.menuBatchDays || [1, 4];
   let weight = 4; // souple d'abord, pour garder de la variété ; strict à la dernière passe si ça dépasse encore
   const score = (p) => {
-    const t = planCost(p, dates, weekDates, cx); const seen = {}; let x = Math.max(0, t.est + t.unknown * 3 - budget * 0.99) * weight + t.est * 0.06 + t.unknown * 0.6; // un prix inconnu n'est pas gratuit
+    const fed = target ? dates.reduce((s, d) => s + planGap(p.days[d], target), 0) * 2.5 : 0; // repère énergétique : compte, mais moins que le budget
+    const t = planCost(p, dates, weekDates, cx); const seen = {}; let x = fed + Math.max(0, t.est + t.unknown * 3 - budget * 0.99) * weight + t.est * 0.06 + t.unknown * 0.6; // un prix inconnu n'est pas gratuit
     for (const d of weekDates) for (const s of SLOTS) {
       const m = p.days[d]?.[s]; const r = m && R[m.r]; if (!r) continue; const main = s === 'lunch' || s === 'dinner';
       if (m.leftover) continue;

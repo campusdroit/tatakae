@@ -16,6 +16,8 @@ import { weekSummary, computePoints, levelFor, badges, activeWeeks, series } fro
 import { EX } from '../data/exercises.js';
 import { uid } from '../core/db.js';
 import { weightView, weightActions, hasTape } from './weight.js';
+import { trendsView } from './trends.js';
+import { energyActions } from './energy.js';
 import { app } from '../app.js';
 
 let tab = 'vue';
@@ -218,8 +220,8 @@ export default {
     ctx = { days, workouts, measurements, photos };
     const track = state.settings.trackWeight;
     if (tab === 'poids' && !track) tab = 'vue';
-    const tabs = [['vue', 'Aperçu'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
-    const body = tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
+    const tabs = [['vue', 'Aperçu'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
+    const body = tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
     return page(banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
@@ -229,7 +231,7 @@ export default {
   },
   unmount() { revokeUrls(); },
   actions: {
-    ...weightActions,
+    ...weightActions, nReview: energyActions.nReview,
     tab(el) { tab = el.dataset.v; app.refresh(); },
     mkey(el) { measureKey = el.dataset.v; app.refresh(); },
     addMeasure() { measureSheet(); },

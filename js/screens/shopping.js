@@ -1,6 +1,6 @@
 // Courses : liste sans doublons, budget, menus selon le budget, placards et enseignes.
 // Tous les calculs sont dans js/core/shopping.js ; ici, seulement l'affichage et les gestes.
-import { state, getWeekPlan, savePlan, getDay, saveProfile, saveSettings, savePantry, savePrices, allPlans } from '../core/state.js';
+import { state, getWeekPlan, savePlan, getDay, saveProfile, saveSettings, savePantry, savePrices, allPlans, targetNow } from '../core/state.js';
 import { today, addDays, weekDays, dayName, shortDate, parse, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
@@ -344,7 +344,7 @@ export const shoppingActions = {
     await new Promise((r) => { setTimeout(r, 40); }); // laisse le temps d'afficher « Je cherche… »
     // Les repas gardés viennent de la proposition affichée, pas des anciens menus
     const start = S.clone(c.plan); if (offer) for (const k of locked) { const [d, s] = k.split('|'); if (offer.plan.days[d]?.[s]) { const src = S.sourceOf(offer.plan, d, s); if (src) start.days[src.date][src.slot] = { ...offer.plan.days[src.date][src.slot] }; start.days[d][s] = { ...offer.plan.days[d][s] }; } }
-    const res = S.propose({ plan: start, dates: c.dates, weekDates: c.weekDates, budget: a, cx: draftCx(c), profile: state.profile, settings: state.settings, mode: m, locked });
+    const res = S.propose({ plan: start, dates: c.dates, weekDates: c.weekDates, budget: a, cx: draftCx(c), profile: state.profile, settings: state.settings, mode: m, locked, target: await targetNow() });
     if (!res) { toast('Aucune recette possible avec les aliments exclus', 'alert'); app.refresh(); return; }
     offer = { ...res, budget: a, mode: m, scope: c.scope, stamp: c.plan.updatedAt }; await app.refresh();
     document.getElementById('offer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

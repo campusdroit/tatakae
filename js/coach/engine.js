@@ -119,8 +119,21 @@ function outside() {
     <p><a href="#/nutrition/planning">Ouvrir le planning</a></p>`;
 }
 
+// Énergie, portions, déficit : informer, et passer la main dès qu'il est question de souffrance
+function foodCare() {
+  return `<p>Merci d’en parler. Un repas plus copieux ou une journée compliquée n’appellent ni punition, ni repas sauté, ni sport pour compenser. Au prochain repas, mange normalement.</p>
+    <p>Si ces pensées reviennent souvent, ou si tu te fais vomir ou te prives, parles-en à un médecin. En France, <b>Anorexie Boulimie Info Écoute</b> répond au <a href="tel:+33969325900">09 69 325 900</a>.</p>`;
+}
+function energyTalk() {
+  return `<p>Ton corps dépense de l’énergie au repos, dans tes journées et pendant le sport. Un déficit <b>modéré</b>, tenu sur plusieurs semaines, fait puiser le reste dans les réserves. Trop fort, il fatigue et fait perdre du muscle.</p>
+    <p><a href="#/nutrition/besoins">Estimer mes besoins</a> · <a href="#/nutrition/portions">Reconnaître les portions</a></p>
+    <p class="subtle">Ce sont des estimations, pas un avis médical.</p>`;
+}
+
 export function localAnswer(question, c) {
   const q = norm(question);
+  if (has(q, ['vomir', 'vomi', 'boulimi', 'anorexi', 'sauter un repas', 'sauter le', 'sauter des repas', 'jeuner', 'trop mange', 'craque', 'compenser', 'culpabilis', 'me priver'])) return foodCare();
+  if (has(q, ['calorie', 'deficit', 'portion', 'metabolisme', 'proteine', 'maigrir', 'perdre du poids', 'perdre du gras', 'besoins'])) return energyTalk();
   if (/\d ?(€|euros?)/.test(q) || has(q, ['budget', 'pas cher', 'moins cher', 'economique'])) return budget(q);
   if (has(q, ['crous', 'resto', 'restaurant', 'fast-food', 'fast food', 'dehors', 'exterieur', 'je commande', 'livraison'])) return outside();
   if (has(q, ['genou', 'douleur', 'mal ', 'mal au', 'blessure', 'blesse', 'epaule', 'cheville', 'poignet', 'ligament'])) return pain();

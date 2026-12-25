@@ -1,8 +1,10 @@
 // Générateur de menus hebdomadaires. La liste de courses est dans js/core/shopping.js.
 // Principes : variété, rapidité en semaine, batch cooking qui crée des restes
-// pour les midis suivants, un repas plaisir le week-end. Aucun comptage de calories.
+// pour les midis suivants, un repas plaisir le week-end. Avec un repère énergétique, on choisit
+// parmi plusieurs semaines complètes celle qui s'en approche le plus : jamais de portion réduite.
 import { RECIPES, isAllowed } from './recipes.js';
 import { weekDays, jsDay, seeded } from '../core/dates.js';
+import { planGap } from '../core/intake.js';
 
 const SLOT_ORDER = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -84,6 +86,13 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
     }
   });
   return plan;
+}
+
+export function adaptedWeekPlan(ws, profile, settings, salt = '', old = null, target = null) {
+  let best = generateWeekPlan(ws, profile, settings, salt, old); if (!target) return best;
+  const gap = (p) => Object.values(p.days).reduce((s, d) => s + planGap(d, target), 0); let g = gap(best);
+  for (let i = 1; i < 30; i++) { const p = generateWeekPlan(ws, profile, settings, `${salt}#${i}`, old); const x = gap(p); if (x < g) { best = p; g = x; } }
+  return best;
 }
 
 export function suggestionsFor(slot, profile, currentId) {

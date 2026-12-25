@@ -48,6 +48,30 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
   </div>`;
 }
 
+// Journée face à son repère : la bande est la fourchette, le trait plein ce qui est noté.
+export function rangeBar(value, lo, hi, label = '') {
+  const max = Math.max(hi * 1.25, value * 1.05); const p = (v) => `${((v / max) * 100).toFixed(1)}%`; const n = (v) => v.toLocaleString('fr-FR');
+  return `<div class="rbar" role="img" aria-label="${esc(label)}"><i class="rb-band" style="left:${p(lo)};width:${p(hi - lo)}"></i><i class="rb-val" style="width:${p(value)}"></i><span class="rb-l num" style="left:${p((lo + hi) / 2)}">repère ${n(lo)} à ${n(hi)}</span></div>`;
+}
+// Répartition d'un total : segments séparés, chacun nommé et chiffré dessous (rien ne dépend de la couleur seule)
+export function splitBar(rows, unit = '') {
+  const t = rows.reduce((s, r) => s + r.v, 0);
+  return `<div class="sbar" aria-hidden="true">${rows.filter((r) => r.v > 0).map((r) => `<i style="flex:${r.v / t};--c:${r.c}"></i>`).join('')}</div>
+    <div class="list">${rows.map((r) => `<div class="list-item"><i class="sb-k" style="--c:${r.c}"></i><span class="grow"><span class="nm">${r.l}</span><br><span class="subtle">${r.s}</span></span><b class="num sb-v">${r.t}${unit}</b></div>`).join('')}</div>`;
+}
+// Jours notés, avec la fourchette en fond. Un jour sans note reste vide : ce n'est pas un zéro.
+export function bandChart(rows, { lo, hi, unit = '', label = '' }) {
+  const W = 320; const H = 150; const L = 34; const B = 22; const T = 8; const max = Math.max(hi || 0, ...rows.map((r) => r.y || 0)) * 1.12;
+  const step = (W - L - 6) / rows.length; const w = Math.min(14, step - 4); const y = (v) => T + (1 - v / max) * (H - T - B); const n = (v) => Math.round(v).toLocaleString('fr-FR');
+  return `<div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 ${W} ${H}">
+    ${lo ? `<rect class="bc-band" x="${L}" y="${y(hi)}" width="${W - L - 6}" height="${y(lo) - y(hi)}"/><g class="axis"><text x="${L - 5}" y="${y(hi) - 1}" text-anchor="end">${n(hi)}</text><text x="${L - 5}" y="${y(lo) + 10}" text-anchor="end">${n(lo)}</text></g>` : ''}
+    <g class="grid"><line x1="${L}" x2="${W - 6}" y1="${H - B}" y2="${H - B}"/></g>
+    ${rows.map((r, i) => { const x = L + step * (i + 0.5); return r.y ? `<path class="bc-bar" d="M${x - w / 2},${H - B}V${y(r.y) + 4}q0,-4 4,-4h${w - 8}q4,0 4,4V${H - B}z"/>` : `<circle class="bc-none" cx="${x}" cy="${H - B - 5}" r="1.6"/>`; }).join('')}
+    <g class="axis"><text x="${L}" y="${H - 5}">${esc(shortDate(rows[0].x))}</text><text x="${W - 6}" y="${H - 5}" text-anchor="end">${esc(shortDate(rows[rows.length - 1].x))}</text></g><line class="cross" y1="${T}" y2="${H - B}" style="display:none"/>
+    ${rows.map((r, i) => `<rect class="hit" x="${L + step * i}" y="0" width="${step}" height="${H}" data-tip="${esc(shortDate(r.x))} · ${r.y ? `env. ${n(r.y)}${esc(unit)}` : 'pas assez de notes'}" data-x="${L + step * (i + 0.5)}" data-y="${r.y ? y(r.y) : H - B - 8}"/>`).join('')}
+  </svg><div class="chart-tip"></div></div>`;
+}
+
 // Active les infobulles (appelé après chaque rendu)
 export function bindCharts(root) {
   root.querySelectorAll('.chart').forEach((chart) => {
