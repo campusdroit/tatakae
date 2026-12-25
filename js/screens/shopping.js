@@ -11,6 +11,9 @@ import { R, SLOTS } from '../data/recipes.js';
 import { ING, PANTRY, norm, resolve, parseEntry, toBase, showQty } from '../data/ingredients.js';
 import * as S from '../core/shopping.js';
 import { uid } from '../core/db.js';
+import { awake } from '../core/meals.js';
+import { paused } from '../core/pause.js';
+import { pauseNote } from './pause.js';
 import { app } from '../app.js';
 
 let scope = 'rest';       // rest = dès aujourd'hui | week | next
@@ -35,8 +38,8 @@ export async function context(dates, plan) {
 }
 async function load(sc = scope) {
   const t = today(); const ref = sc === 'next' ? addDays(t, 7) : t; const plan = await getWeekPlan(ref); const weekDates = weekDays(ref);
-  const dates = sc === 'rest' ? weekDates.filter((d) => d >= t) : weekDates;
-  const cx = await context(weekDates, plan); const list = S.buildList(plan, dates, weekDates, cx);
+  const dates = weekDates.filter((d) => (sc !== 'rest' || d >= t) && !paused('courses', d) && !(paused('menus', d) && !Object.keys(awake(plan).days[d] || {}).length));
+  const cx = await context(weekDates, plan); const list = S.buildList(awake(plan), dates, weekDates, cx);
   const budget = S.budgetFor(state.profile.budget, plan, await allPlans(), weekDates, t);
   cur = { scope: sc, plan, dates, weekDates, cx, list, tot: S.totals(list), budget }; return cur;
 }
@@ -109,6 +112,7 @@ export async function shoppingView() {
   const check = list.lines.filter((l) => l.status === 'check'); const have = list.lines.filter((l) => l.status === 'have');
   const total = tot.buy + tot.done; const near = list.families;
   return page(banner({ tone: 'sage', back: 'nutrition', title: 'Courses', sub: total ? `${tot.done} article${tot.done > 1 ? 's' : ''} sur ${total} dans le panier` : '' }), `
+    ${pauseNote(['courses', 'menus'], 'Les jours en pause ne demandent aucun achat. Tu peux toujours ajouter des articles.')}
     <section class="sec">${scopeBar()}</section>
     <section class="sec">${budgetBlock(c)}</section>
     ${storeLine(advice())}
@@ -263,7 +267,7 @@ export async function composeView(query = {}) {
 }
 const draftCx = (c) => ({ ...c.cx, eco: draft.eco, tier: draft.tier, memo: new Map() });
 function offerView(c) {
-  const o = offer; const cx = draftCx(c); const list = S.buildList(o.plan, c.dates, c.weekDates, cx); const t = S.totals(list); const left = o.budget - t.est; const sh = S.shared(list).slice(0, 4);
+  const o = offer; const cx = draftCx(c); const list = S.buildList(awake(o.plan), c.dates, c.weekDates, cx); const t = S.totals(list); const left = o.budget - t.est; const sh = S.shared(list).slice(0, 4);
   const fits = left >= -0.005; const hints = [];
   if (!fits) { if (state.profile.snacks) hints.push('retirer les collations'); hints.push('noter ce que tu as déjà dans Mes placards', 'ajouter un repas pris ailleurs'); if (draft.tier !== 'eco') hints.push('compter en premiers prix'); }
   return `${sec(fits ? 'Ça tient dans ton budget' : 'Au plus près de ton budget', `
@@ -293,7 +297,7 @@ export function fillerFor(plan) {
 }
 
 function cheaperSheet() {
-  const { plan, dates, weekDates, cx } = cur; const ideas = S.cheaper(plan, dates.filter((d) => d >= today()), weekDates, cx, state.profile).filter((x, i, a) => a.findIndex((y) => y.r === x.r) === i).slice(0, 6); // une idée par recette
+  const { plan, dates, weekDates, cx } = cur; const ideas = S.cheaper(awake(plan), dates.filter((d) => d >= today()), weekDates, cx, state.profile).filter((x, i, a) => a.findIndex((y) => y.r === x.r) === i).slice(0, 6); // une idée par recette
   const sheet = openSheet({ title: 'Idées moins chères', body: ideas.length ? `<p class="muted">Le gain porte sur toute la liste, ingrédients partagés compris.</p>${ideas.map((x) => `<div style="margin-top:18px"><b>${dayName(x.date)}, ${SLOTS[x.slot].label.toLowerCase()}</b><div class="subtle">Au lieu de : ${esc(R[x.r].name)}</div><div class="list">${x.alts.map((a) => `<button class="list-item" data-a="pick" data-d="${x.date}" data-s="${x.slot}" data-id="${a.r}">${plate(a.r)}<span class="grow nm">${esc(R[a.r].name)}</span><span class="num">−${money(a.save)}</span></button>`).join('')}</div></div>`).join('')}` : '<p class="muted">Tes menus sont déjà économiques : je n’ai pas trouvé de remplacement qui change vraiment le total.</p>', actions: {
     pick: async (el) => { const { d, s, id } = el.dataset; S.setMeal(plan, d, s, { r: id, pin: true }, { filler: fillerFor(plan) }); await savePlan(plan); sheet.close(); toast('Repas remplacé, liste mise à jour'); app.refresh(); },
   } });

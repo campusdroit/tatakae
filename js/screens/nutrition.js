@@ -18,6 +18,9 @@ import { needsView, energyActions, energyChanges } from './energy.js';
 import { journalView, portionsView, foodActions, foodChanges, sourceHint, kc } from './food.js';
 import { cravingsView, gearView, kitchenActions, kitchenChanges } from './kitchen.js';
 import { fit, stepsOf, timeOf, aidsOf, needText, hasInventory, canCook, has, lacking } from '../data/gear.js';
+import { awake } from '../core/meals.js';
+import { paused } from '../core/pause.js';
+import { pauseNote } from './pause.js';
 import { app } from '../app.js';
 
 let sel = null;                 // jour sélectionné
@@ -58,7 +61,8 @@ async function weekView() {
   const target = await targetNow();
   const t = today(); const plan = ctx.plan; const days = weekDays(ahead ? addDays(t, 7) : t);
   if (!sel || !days.includes(sel)) sel = ahead ? days[0] : t;
-  const dayRec = await getDay(sel); const dp = plan.days[sel] || {};
+  const dayRec = await getDay(sel); const off = paused('menus', sel);
+  const dp = { ...awake(plan).days[sel], ...Object.fromEntries(Object.entries(plan.days[sel] || {}).filter(([s]) => dayRec.meals?.[s]?.status)) };
   const slots = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => dp[s] || s === 'lunch' || s === 'dinner');
   const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
@@ -66,6 +70,7 @@ async function weekView() {
     <section class="sec"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></section>
     <div class="cols" style="margin-top:8px"><div>
       <div class="who-h"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
+      ${off ? `<p class="note sage" style="margin-bottom:10px">${icon('pause')}<span><b>Menus en pause ce jour-là.</b> Rien à préparer. Tu peux noter un repas si tu en as envie. <a href="#/reglages/pause">Gérer</a></span></p>` : ''}
       ${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}
       ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}
       ${dayFood(dp, target)}</div>

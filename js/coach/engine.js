@@ -13,6 +13,7 @@ import { understand as readCraving, search } from '../core/cravings.js';
 import { musclesOf, monthReport } from '../core/report.js';
 import { limits, nextStep, walksOf } from '../core/walk.js';
 import { weightTrend } from '../core/energy.js';
+import { paused, current } from '../core/pause.js';
 import { EX } from '../data/exercises.js';
 import { ING, parts } from '../data/ingredients.js';
 import { R, isAllowed } from '../data/recipes.js';
@@ -53,9 +54,16 @@ function sessionLine(w, d, n) {
   const inj = injuryNames();
   return `${p(`${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `${dayName(d)}`} : <b>${esc(w.name)}</b>${w.custom ? ` (programme « ${esc(w.tagline)} »)` : ''}.`)}${inj.length && !w.custom ? p(`Elle tient compte de ce que tu as noté : ${esc(inj.join(', '))}.`) : ''}${p(go)}`;
 }
+const pday = (d) => shortDate(d).replace(/\.$/, '');
+function pauseTalk() {
+  const x = current(); const go = p(link('reglages/pause', x ? 'Gérer ma pause' : 'Ouvrir le mode pause'));
+  if (x) return `${p(x.on ? `Tu es déjà en pause${x.end ? `, jusqu’à la reprise le ${pday(x.end)}` : ', sans date de reprise'}. Rien n’est attendu, et tout reste utilisable.` : `Une pause est prévue à partir du ${pday(x.from)}.`)}${go}`;
+  return `${p('Bonne idée, une pause fait partie du chemin. Tu choisis ce qui s’arrête (menus, courses, séances, objectifs) et pour combien de temps.')}${p('Ces jours ne compteront pas dans tes bilans, et ton historique reste entier.')}${go}`;
+}
 function nextSession(u, c) {
   const t = today(); const d = wantedDay(u); const past = d && d < t;
   if (past) return lastSession(u, c);
+  if (paused('seances', d || t)) { const x = current(); return `${p(`Ton programme est en pause${x?.end ? `. Il reprend le ${pday(x.end)}` : ''}. Rien à rattraper.`)}${p(`${link('sport', 'Bouger quand même')} · ${link('reglages/pause', 'Gérer ma pause')}`)}`; }
   if (d) {
     const n = diffDays(t, d); const w = plannedWorkout(d, state.profile);
     const done = n === 0 ? workoutsOn(t, c.workouts) : [];
@@ -172,15 +180,15 @@ function dislike(u) {
 
 // ---------- Bilans ----------
 function weekly(c) {
-  const w = c.week;
+  const w = c.week; const of = (n) => (n == null ? ' (objectif en pause)' : ` sur ${n}`);
   const parts = [];
   parts.push(`<p>Voici ta semaine jusqu’ici :</p><ul>
-    <li><b>${w.sessions}</b> ${w.sessions > 1 ? 'séances ou activités' : 'séance ou activité'} sur ${w.goals.sessions}</li>
-    <li><b>${w.checkins}</b> ${w.checkins > 1 ? 'check-ins' : 'check-in'} sur ${w.goals.checkins}</li>
-    <li><b>${w.waterDays}</b> ${w.waterDays > 1 ? 'jours' : 'jour'} avec l’objectif d’eau atteint, sur ${w.goals.waterDays}</li></ul>`);
+    <li><b>${w.sessions}</b> ${w.sessions > 1 ? 'séances ou activités' : 'séance ou activité'}${of(w.goals.sessions)}</li>
+    <li><b>${w.checkins}</b> ${w.checkins > 1 ? 'check-ins' : 'check-in'}${of(w.goals.checkins)}</li>
+    <li><b>${w.waterDays}</b> ${w.waterDays > 1 ? 'jours' : 'jour'} avec l’objectif d’eau atteint${of(w.goals.waterDays)}</li></ul>`);
   if (c.avg14.energy != null) parts.push(`<p>Sur 14 jours, ton énergie moyenne est de <b>${fmt1(c.avg14.energy)}/5</b>${c.avg14.sleep != null ? ` et tu dors en moyenne <b>${fmt1(c.avg14.sleep)} h</b>` : ''}.</p>`);
   const done = Object.values(w.done).filter(Boolean).length;
-  parts.push(`<p>${done === 3 ? 'Tes trois objectifs de la semaine sont atteints.' : done ? 'Tu as déjà coché une partie de tes objectifs. Le reste n’est pas une obligation, c’est une possibilité.' : 'La semaine n’est pas finie, et une seule séance courte suffit à la rendre positive.'}</p>`);
+  parts.push(`<p>${done === 3 ? 'Tes trois objectifs de la semaine sont atteints.' : done ? 'Tu as déjà coché une partie de tes objectifs. Le reste n’est pas une obligation, c’est une possibilité.' : w.goals.sessions == null ? 'Tu es en pause : rien n’est attendu cette semaine.' : 'La semaine n’est pas finie, et une seule séance courte suffit à la rendre positive.'}</p>`);
   return parts.join('');
 }
 
@@ -223,6 +231,7 @@ function motivation(c) {
     <p><a href="#/seance/${wk.id}/mini">Lancer la séance minimale</a></p>`;
 }
 function comeback(c) {
+  if (current()?.on) return `${p('Quand tu veux. Reprends tout, ou seulement une partie : ton programme repart au jour prévu, sans rien à rattraper.')}${p(link('reglages/pause', 'Reprendre'))}`;
   return `<p>Bon retour. ${c.daysAway > 0 ? `Ça fait ${plural(c.daysAway, 'jour', 'jours')} : rien` : 'Rien'} n’est perdu, tes points et tes progrès sont toujours là.</p>
     <p>Pour reprendre sur une semaine :</p>
     <ul><li><b>Jour 1</b> : séance minimale (5 à 10 min), au choix.</li>
@@ -319,7 +328,7 @@ const ANSWERS = {
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
-  zone, craving, worked: (u, c) => worked(c), monthly: (u, c) => monthly(c), sick, otherPain, body, frequency: (u, c) => frequency(c),
+  pause: () => pauseTalk(), zone, craving, worked: (u, c) => worked(c), monthly: (u, c) => monthly(c), sick, otherPain, body, frequency: (u, c) => frequency(c),
   create: () => `${p('Tu peux composer tes propres séances, ou m’en laisser proposer une selon le lieu, le temps et ton objectif.')}${p(link('sport/mes-seances', 'Ouvrir Mes séances'))}`,
   warmup: (u, c) => `${p('Cinq minutes suffisent : mouvements amples, sans forcer. Les séances guidées commencent déjà par un échauffement.')}${muscle({ ...u, muscles: { groups: ['mobilite'], label: 't’échauffer' } })}`,
   activity: () => `${p('Ça compte autant qu’une séance. Note-la en quelques secondes après l’avoir faite.')}${p(link('sport/activite', 'Noter une activité'))}`,

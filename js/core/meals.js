@@ -3,6 +3,7 @@
 // `prev` garde la recette prévue, pour pouvoir revenir en arrière d'un geste.
 import { R } from '../data/recipes.js';
 import { sourceOf, leftoversOf, setMeal } from './shopping.js';
+import { paused } from './pause.js';
 
 // status : mot affiché dans le planning · cost : catégorie de dépense
 export const PLACES = {
@@ -30,6 +31,23 @@ export function statusOf(m, log) {
   const p = placeOf(m); if (p) return { key: p, label: PLACES[p].status, tone: PLACES[p].tone };
   if (!m?.r || !R[m.r]) return { key: 'none', label: 'Non planifié', tone: '' };
   return m.leftover ? { key: 'leftover', label: 'Restes', tone: 'sage' } : { key: 'cook', label: 'À cuisiner', tone: 'sage' };
+}
+
+// Menus en pause : un repas prérempli est mis en veille. Ce que la personne choisit elle-même (pin) reste.
+const asleep = (d, m) => !!m && paused('menus', d) && !m.pin && !(m.custom && placeOf(m) !== 'crous');
+// Les menus tels qu'ils s'appliquent vraiment, sans toucher au plan enregistré : jours en pause vidés,
+// et un plat dont la cuisson tombait pendant la pause est cuisiné au premier repas qui en dépend.
+export function awake(plan) {
+  if (!Object.keys(plan.days).some((d) => paused('menus', d))) return plan;
+  const out = { ...plan, days: JSON.parse(JSON.stringify(plan.days)) };
+  for (const [d, day] of Object.entries(plan.days)) for (const [s, m] of Object.entries(day)) {
+    const off = asleep(d, m); if (off) delete out.days[d][s];
+    if (!m?.r || m.leftover || m.custom || (s !== 'lunch' && s !== 'dinner')) continue;
+    const all = leftoversOf(plan, d, s); const left = all.filter(([x, y]) => !asleep(x, plan.days[x][y]));
+    if (off && left.length) out.days[left[0][0]][left[0][1]] = { r: m.r, n: left.length, from: `${d}|${s}` };
+    else if (!off && !m.p && left.length < all.length) out.days[d][s] = { ...m, n: Math.max(1, portions(m) - (all.length - left.length)) };
+  }
+  return out;
 }
 
 const portions = (m) => m.n || R[m.r].servings;
@@ -69,6 +87,7 @@ export function mealSpending(plans, from, to, today, crousPrice) {
   const out = Object.fromEntries(Object.keys(COSTS).map((k) => [k, { total: 0, count: 0, unpriced: 0 }]));
   for (const p of plans) for (const [d, day] of Object.entries(p.days || {})) if (d >= from && d <= to && d <= today) for (const m of Object.values(day)) {
     const place = placeOf(m); const c = place && out[PLACES[place].cost]; if (!c) continue;
+    if (place === 'crous' && m.price == null && asleep(d, m)) continue; // CROUS habituel, prérempli : pas pendant une pause
     const price = m.price ?? (place === 'crous' ? crousPrice : null);
     c.count++; if (price == null) c.unpriced++; else c.total += price;
   }

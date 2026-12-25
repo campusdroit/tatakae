@@ -6,6 +6,7 @@ import { today, addDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, openSheet } from '../core/ui.js';
 import { weekSummary, plannedWorkout, daysAway } from '../core/stats.js';
+import { awake } from '../core/meals.js';
 import { activeInjuries } from '../data/injuries.js';
 import { activeProvider } from './providers.js';
 import { QUICK_QUESTIONS } from './engine.js';
@@ -28,7 +29,7 @@ export async function buildContext() {
     totalSessions: workouts.length,
     daysAway: daysAway(days, workouts),
     plannedToday: ((w) => (w && !w.custom ? w.id : null))(plannedWorkout(t, p)),
-    todayMeals: Object.values(plan.days[t] || {}).map((m) => m.r).filter(Boolean),
+    todayMeals: Object.values(awake(plan).days[t] || {}).map((m) => m.r).filter(Boolean),
     waterToday: day.water || 0,
     waterGoal: p.waterGoalGlasses,
   };
@@ -38,7 +39,7 @@ export async function buildContext() {
 async function localData() {
   const t = today(); await getWeekPlan(t); // le menu de la semaine existe toujours
   const [days, workouts, day, plans, measurements] = await Promise.all([allDays(), allWorkouts(), getDay(t), allPlans(), allMeasurements()]);
-  return { days, workouts, day, plans, measurements };
+  return { days, workouts, day, plans: plans.map(awake), measurements };
 }
 
 export function openCoach() {

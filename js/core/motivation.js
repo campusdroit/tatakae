@@ -32,9 +32,10 @@ export function afterEffort({ minutes = 0, pain = false, feeling = null, gap = n
 }
 
 // Accueil : selon la journée réelle
-export function forToday({ away = null, done = null, planned = false, checkin = {} }) {
+export function forToday({ away = null, done = null, planned = false, checkin = {}, paused = false }) {
   if (done) return ['pas', done.minutes && done.minutes <= 10 ? `${plural(done.minutes, 'minute', 'minutes')} aujourd’hui. C’est un vrai pas.` : 'Ce que tu voulais faire bouger aujourd’hui a bougé.'];
   if ((checkin.energy && checkin.energy <= 2) || (checkin.mood && checkin.mood <= 2)) return ['rythme', 'Journée difficile : une version minimale suffit, et ne rien faire est permis aussi.'];
+  if (paused) return ['rythme', 'Profite de ta pause. Tout t’attend tranquillement.'];
   if (away != null && away >= 4) return ['tenir', 'Une pause n’efface rien. Tu repars d’où tu es.'];
   if (planned) return ['pas', 'La version minimale compte autant que la complète.'];
   return ['rythme', 'Le repos fait partie du chemin.'];
@@ -42,8 +43,10 @@ export function forToday({ away = null, done = null, planned = false, checkin = 
 
 // Progrès : selon la semaine
 export function forWeek(done, goal, total) {
+  if (done && goal == null) return ['pas', `${plural(done, 'séance ou activité', 'séances et activités')} pendant ta pause, juste parce que tu en avais envie.`];
   if (done && done >= goal) return ['pas', `Objectif de la semaine atteint : ${done} sur ${goal}.`];
   if (done) return ['pas', `${done} sur ${goal} cette semaine. Chaque séance reste acquise.`];
+  if (goal == null) return ['rythme', 'Ton objectif est en pause. Ce que tu as déjà fait reste acquis.'];
   if (total) return ['tenir', 'Une semaine calme ne retire rien à ce que tu as déjà fait.'];
   return ['rythme', 'Tout commence avec la première, même très courte.'];
 }

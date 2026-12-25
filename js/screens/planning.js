@@ -9,6 +9,8 @@ import { R, SLOTS } from '../data/recipes.js';
 import { purchases, candidates } from '../core/shopping.js';
 import { PLACES, COSTS, placeOf, statusOf, goOut, comeHome, mealSpending } from '../core/meals.js';
 import { money, num, fillerFor } from './shopping.js';
+import { awake } from '../core/meals.js';
+import { paused } from '../core/pause.js';
 import { app } from '../app.js';
 
 let next = false;    // semaine prochaine
@@ -46,7 +48,7 @@ export async function outsideSheet(date, slot, { swap } = {}) {
   };
   const sheet = openSheet({ title: 'Changer de programme', body, actions: {
     place: async (el) => {
-      goOut(plan, date, slot, el.dataset.v); await updateDay(date, (x) => { if (x.meals?.[slot]) { x.meals = { ...x.meals }; delete x.meals[slot]; } });
+      goOut(plan, date, slot, el.dataset.v, { pin: true }); await updateDay(date, (x) => { if (x.meals?.[slot]) { x.meals = { ...x.meals }; delete x.meals[slot]; } });
       await save(); sheet.update(body);
     },
     ok: async () => {
@@ -69,7 +71,7 @@ export async function outsideSheet(date, slot, { swap } = {}) {
 const crousDays = (plan, days, slot) => days.filter((d) => placeOf(plan.days[d]?.[slot]) === 'crous').map(jsDay);
 const same = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
 export async function planningView() {
-  const t = today(); const ref = next ? addDays(t, 7) : t; const days = weekDays(ref); const plan = await getWeekPlan(ref); const recs = Object.fromEntries(await Promise.all(days.map(async (d) => [d, await getDay(d)])));
+  const t = today(); const ref = next ? addDays(t, 7) : t; const days = weekDays(ref); const plan = awake(await getWeekPlan(ref)); const recs = Object.fromEntries(await Promise.all(days.map(async (d) => [d, await getDay(d)])));
   const e = state.profile.eatOut || {}; const L = crousDays(plan, days, 'lunch'); const D = crousDays(plan, days, 'dinner'); const any = L.length + D.length; const habit = (e.lunch || []).length + (e.dinner || []).length; const kept = same(L, e.lunch) && same(D, e.dinner);
   const chips = (s) => days.map((d) => `<button class="chip" data-a="plCrous" data-d="${d}" data-s="${s}" aria-pressed="${placeOf(plan.days[d]?.[s]) === 'crous'}" ${d < t ? 'disabled style="opacity:.45"' : ''} aria-label="${dayName(d)}, ${SLOTS[s].long.toLowerCase()} au CROUS">${dayShort(d)}</button>`).join('');
   return page(banner({ tone: 'sage', back: 'nutrition', title: 'Planning', sub: 'Il s’adapte à ta semaine. Touche un repas pour le changer.' }), `
@@ -77,9 +79,9 @@ export async function planningView() {
     ${sec('Je mange au CROUS', `<div class="label" style="margin-bottom:8px">Le midi</div><div class="chips wrap" style="margin-bottom:16px">${chips('lunch')}</div><div class="label" style="margin-bottom:8px">Le soir</div><div class="chips wrap">${chips('dinner')}</div>
       ${kept && habit ? '<p class="hint" style="margin-top:12px">Repris chaque semaine. Tu peux changer un jour sans perdre cette habitude.</p><button class="txt-btn" data-a="plForget">Ne plus reprendre</button>'
         : any ? '<button class="txt-btn" style="margin-top:8px" data-a="plKeep">Reprendre ces jours chaque semaine</button>' : habit ? '<button class="txt-btn" style="margin-top:8px" data-a="plForget">Oublier mes jours habituels</button>' : ''}`)}
-    <div class="shop-cols">${days.map((d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (s === 'breakfast' ? !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
+    <div class="shop-cols">${days.map((d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}${paused('menus', d) ? ', en pause' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (s === 'breakfast' ? !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
       return `<button class="line pl-line" data-a="outside" data-d="${d}" data-s="${s}">${R[m?.r] ? plate(m.r) : emptyPlate()}<span class="grow"><span class="subtle">${SLOTS[s].label}</span><span class="nm">${esc(log?.status === 'other' ? log.text || 'Autre chose' : mealName(m) === statusOf(m, log).label ? 'Rien à préparer' : mealName(m))}</span></span>${tag(m, log)}</button>`; }).join(''))).join('')}</div>
-    <section class="sec"><div class="row wrap" style="gap:4px 20px"><a class="txt-btn" href="#/nutrition/courses">Ma liste de courses${icon('right')}</a><a class="txt-btn" href="#/nutrition/depenses">Mes dépenses${icon('right')}</a></div></section>`);
+    <section class="sec"><div class="row wrap" style="gap:4px 20px"><a class="txt-btn" href="#/nutrition/courses">Ma liste de courses${icon('right')}</a><a class="txt-btn" href="#/reglages/pause">Je pars quelques jours${icon('right')}</a><a class="txt-btn" href="#/nutrition/depenses">Mes dépenses${icon('right')}</a></div></section>`);
 }
 
 // ---------------- Dépenses ----------------
@@ -102,7 +104,7 @@ export const planningActions = {
   plWeek(el) { next = el.dataset.v === '1'; app.refresh(); },
   async plCrous(el) {
     const { d, s } = el.dataset; const plan = await getWeekPlan(d);
-    if (placeOf(plan.days[d]?.[s]) === 'crous') comeHome(plan, d, s, simple(plan, s)); else goOut(plan, d, s, 'crous');
+    if (placeOf(plan.days[d]?.[s]) === 'crous') comeHome(plan, d, s, simple(plan, s)); else goOut(plan, d, s, 'crous', { pin: true });
     await savePlan(plan); app.refresh();
   },
   async plKeep() {

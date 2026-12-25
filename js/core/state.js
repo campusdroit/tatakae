@@ -8,6 +8,7 @@ import { adaptedWeekPlan, keptMeals } from '../data/planner.js';
 import { registerCustom } from '../data/exercises.js';
 import { weekStart, today } from './dates.js';
 import { assess } from './energy.js';
+import { paused, anyPaused } from './pause.js';
 
 export const state = {
   profile: { ...DEFAULT_PROFILE },
@@ -27,6 +28,7 @@ export const state = {
   prices: [],       // prix notés en magasin { key, name, store, price, qty, date, promo, at }
   nutri: {},        // besoins : { goal, pace, activity, sport, flags, paused, show, setAt, phaseAt, reviewAt, feel: [] }
   foods: [],        // aliments ajoutés d'après une étiquette { id, name, v: [kcal, prot, gluc, lip, fibres] pour 100 g, unit }
+  pauses: [],       // mode pause : périodes { id, mod, from, end, seen } (js/core/pause.js)
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
 };
 
@@ -47,7 +49,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['pauses', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -69,6 +71,7 @@ export const saveBackup = (patch) => saveKey('backup', { ...state.backup, ...pat
 export const savePantry = (v) => saveKey('pantry', v);
 export const savePrices = (v) => saveKey('prices', v);
 export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch });
+export const savePauses = (v) => saveKey('pauses', v);
 export const saveFoods = (v) => saveKey('foods', v);
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
@@ -148,11 +151,11 @@ export const deletePhoto = (id) => db.del('photos', id);
 export const currentKg = (ms, p = state.profile) => { const l = ms.filter((m) => m.weight != null && m.weight !== '').pop(); return l ? { kg: Number(l.weight), date: l.date } : { kg: p.weightKg, date: p.weightStartDate || null }; };
 export async function needsNow() {
   const [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); const w = currentKg(ms);
-  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today() }), kg: w.kg, kgDate: w.date, ms, workouts };
+  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip: (d) => anyPaused(['seances', 'activite'], d) }), held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
 }
 // Chiffres affichés partout, sauf si la personne les masque ou si sa situation l'impose
 export const numbersOn = () => state.nutri.show !== false && !(state.nutri.flags || []).includes('ed');
-export const targetNow = async () => (numbersOn() && state.nutri.goal ? (await needsNow()).target || null : null);
+export const targetNow = async () => (numbersOn() && state.nutri.goal && !paused('besoins') ? (await needsNow()).target || null : null);
 
 // ---------- Menus ----------
 export async function getWeekPlan(k) {

@@ -20,6 +20,7 @@ import { weightView, weightActions, hasTape } from './weight.js';
 import { trendsView } from './trends.js';
 import { energyActions } from './energy.js';
 import { monthView, reportActions } from './report.js';
+import { anyPaused } from '../core/pause.js';
 import { app } from '../app.js';
 
 let tab = 'vue';
@@ -48,17 +49,18 @@ function heatmap(days, workouts) {
   const dayMap = Object.fromEntries(days.map((d) => [d.id, d]));
   const wByDate = {};
   workouts.forEach((w) => { (wByDate[w.date] ||= []).push(w); });
-  const cells = [];
+  const cells = []; let rest = false;
   for (let i = 0; i < 84; i++) {
     const k = addDays(start, i);
     const d = dayMap[k]; const ws = wByDate[k] || [];
     let lvl = 0;
     if (d && (d.checkin || (d.water || 0) > 0 || Object.values(d.habits || {}).some(Boolean))) lvl = 1;
     if (ws.length) lvl = ws.some((w) => w.kind !== 'activity' && w.format !== 'mini') ? 3 : 2;
-    cells.push(`<i class="l${lvl} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" title="${esc(shortDate(k))}"></i>`);
+    const off = !lvl && k <= t && anyPaused(['seances', 'activite'], k); if (off) rest = true;
+    cells.push(`<i class="l${lvl} ${off ? 'off' : ''} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" title="${esc(shortDate(k))}"></i>`);
   }
   return `<div class="reg" role="img" aria-label="Régularité des 12 dernières semaines">${cells.join('')}</div>
-    <div class="reg-key"><span style="--k:var(--butter)">Suivi rempli</span><span style="--k:var(--apricot)">Activité ou séance minimale</span><span style="--k:var(--coral)">Séance</span></div>`;
+    <div class="reg-key"><span style="--k:var(--butter)">Suivi rempli</span><span style="--k:var(--apricot)">Activité ou séance minimale</span><span style="--k:var(--coral)">Séance</span>${rest ? '<span class="k-off">Pause</span>' : ''}</div>`;
 }
 
 const ASSISTED = 'assisted-pullup'; // ici la charge est une aide : le record est la plus petite
@@ -86,10 +88,9 @@ function performances(workouts) {
 
 function overview() {
   const { days, workouts, measurements, photos } = ctx;
-  const p = state.profile; const g = state.weeklyGoals;
-  const sum = weekSummary(today(), { days, workouts, profile: p, goals: g });
+  const p = state.profile; const sum = weekSummary(today(), { days, workouts, profile: p, goals: state.weeklyGoals }); const g = sum.goals; // ramenés aux jours sans pause
   const minutes = workouts.reduce((s, w) => s + (w.minutes || 0), 0);
-  const bs = badges({ days, workouts, measurements, photos, profile: p, goals: g });
+  const bs = badges({ days, workouts, measurements, photos, profile: p, goals: state.weeklyGoals });
   const from = addDays(today(), -30);
   const sleep = series(days, 'sleepHours', from); const energy = series(days, 'energy', from);
   const aw = activeWeeks(workouts);
@@ -98,7 +99,7 @@ function overview() {
         <div><b>${aw}</b><span>${aw > 1 ? 'semaines actives' : 'semaine active'}</span></div><div><b>${minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes}<small> ${minutes >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div></div>`)}
       ${sec('12 dernières semaines', heatmap(days, workouts))}
       ${sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
-        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${v} sur ${g[k]}</span></div>${bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })}
+        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })}
     </div><div>
       ${sec('Badges', `<div class="badges">${bs.map((b, i) => `<div class="badge ${b.won ? '' : 'off'}">${medal(icon(b.icon), i)}${esc(b.label)}${b.won ? '' : '<span class="sr-only"> (à venir)</span>'}</div>`).join('')}</div>`, { link: `<span class="subtle num">${bs.filter((b) => b.won).length} sur ${bs.length}</span>` })}
       ${sec('Records', performances(workouts))}

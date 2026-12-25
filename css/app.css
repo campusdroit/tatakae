@@ -385,3 +385,9 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 
 /* Version courte */
 .dock-alt { display: flex; justify-content: center; width: 100%; min-height: 44px; background: var(--paper); border-radius: var(--r); }
+
+/* Mode pause */
+.wd.off i { color: var(--ink-3); background: var(--sunk); } .wd.off i svg { width: 15px; height: 15px; }
+.month .off { background: var(--sunk); color: var(--ink-3); }
+.reg .off::before { width: 60%; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 34%, transparent); }
+.reg-key .k-off::before { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 34%, transparent); }

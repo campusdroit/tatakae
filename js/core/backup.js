@@ -4,6 +4,7 @@ import { state, saveBackup } from './state.js';
 import { exportAll } from './db.js';
 import { today, diffDays, longDate } from './dates.js';
 import { icon } from './icons.js';
+import { MODS, paused } from './pause.js';
 import { openSheet, toast } from './ui.js';
 
 const EVERY = 30; const SNOOZE = 14; // jours
@@ -12,6 +13,7 @@ export const lastBackup = () => (state.backup.at ? `Dernière sauvegarde : ${lon
 
 // Rappel : après deux semaines d'usage, puis un mois après la dernière sauvegarde
 export function backupDue(days, workouts) {
+  if (MODS.every((m) => paused(m))) return false; // toute l'app en pause : le rappel attend la reprise
   const t = today(); const { at, later } = state.backup;
   if (later && diffDays(later, t) < SNOOZE) return false;
   if (at) return diffDays(at, t) >= EVERY;

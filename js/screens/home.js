@@ -4,7 +4,7 @@ import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekd
 import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
-import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway } from '../core/stats.js';
+import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
@@ -19,6 +19,9 @@ import { shortSheet } from './sessions.js';
 import { guidedPath, guidedName } from './player.js';
 import { backup, backupDue, snoozeBackup } from '../core/backup.js';
 import { outsideSheet } from './planning.js';
+import { awake } from '../core/meals.js';
+import { paused } from '../core/pause.js';
+import { pauseCard, pauseActions } from './pause.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -39,7 +42,7 @@ function summary(planned, done, dayPlan, slot) {
   const m = slot && dayPlan[slot];
   const dish = m ? (R[m.r] ? lower(R[m.r].name) : m.text) : null;
   const when = { breakfast: 'au petit-déjeuner', lunch: 'à midi', snack: 'en collation', dinner: 'ce soir' }[slot];
-  const move = done.length ? `${done[0].kind === 'activity' ? 'Activité' : 'Séance'} faite, ${done[0].minutes || '—'} min.` : planned ? `Au programme : ${esc(lower(planned.name))}.` : 'Pas de séance aujourd’hui.';
+  const move = done.length ? `${done[0].kind === 'activity' ? 'Activité' : 'Séance'} faite, ${done[0].minutes || '—'} min.` : planned ? `Au programme : ${esc(lower(planned.name))}.` : paused('seances') ? 'Pause en cours, rien n’est attendu.' : 'Pas de séance aujourd’hui.';
   return `${move}${dish ? ` Et ${when}, ${esc(dish)}.` : ''}`;
 }
 
@@ -53,20 +56,21 @@ function session(planned, done, away) {
       <p class="tagline">${esc(w.title || 'Séance')}, ${w.minutes || '—'} min.</p>
       <a class="txt-btn" href="#/sport/historique">Voir l’historique ${icon('right')}</a></section>`;
   }
-  const back = away != null && away >= 4;
+  if (paused('seances')) return ''; // l'encart de pause prend la place
+  const back = away != null && away >= 4; const soft = back || lastWorkoutGap(ctx.workouts) >= 10; // longue coupure, même en pause : on propose plus court
   if (!planned && !back) {
     return `<section class="sec act"><h2>Jour de repos</h2><p class="tagline">${esc(restDayMessage())}</p>
       <div class="row wrap"><a class="btn secondary small" href="#/sport/marche">Aller marcher</a><a class="btn secondary small" href="#/sport/mes-seances">Choisir une séance</a><a class="btn secondary small" href="#/sport/activite">Noter une activité</a></div></section>`;
   }
   if (planned?.custom) {
     const s = planned.session;
-    return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min</p>
+    return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min${soft && shortTimes(s.items).length ? '. Après une coupure, une version courte suffit pour reprendre' : ''}</p>
       <button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button><div class="row wrap" style="gap:0 22px;margin-top:4px">${shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
   const lvl = wLevel(ctx.workouts.filter((x) => x.workoutId === w.id).length);
   const est = (f) => estimateMinutes(buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl }));
-  const f = format || (back ? 'mini' : 'full');
+  const f = format || (soft ? 'mini' : 'full');
   return `<section class="sec act"><h2>${esc(w.name)}</h2>
     <p class="tagline">${esc(back ? comebackMessage(away) : w.tagline)}</p>
     <div class="dur" role="group" aria-label="Durée">${Object.values(FORMATS).map((x) => `<button data-a="format" data-v="${x.key}" aria-pressed="${f === x.key}"><b>${est(x.key)}<small> min</small></b>${x.label}</button>`).join('')}</div>
@@ -94,7 +98,7 @@ function meals(dayPlan, day, slot) {
 function water(day) {
   const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0; const ml = state.settings.glassMl || 250;
   return sec('Eau', `<div class="water" aria-hidden="true">${Array.from({ length: Math.min(12, Math.max(goal, n)) }, (_, i) => glass(i < n)).join('')}</div>
-    <div class="row between"><p style="margin:0">${n >= goal ? 'Objectif atteint' : `Encore ${plural(goal - n, 'verre', 'verres')}`}<br><span class="subtle num">${((n * ml) / 1000).toLocaleString('fr-FR')} L sur ${((goal * ml) / 1000).toLocaleString('fr-FR')} L</span></p>
+    <div class="row between"><p style="margin:0">${n >= goal ? 'Objectif atteint' : paused('quotidien') ? 'Objectif en pause' : `Encore ${plural(goal - n, 'verre', 'verres')}`}<br><span class="subtle num">${((n * ml) / 1000).toLocaleString('fr-FR')} L sur ${((goal * ml) / 1000).toLocaleString('fr-FR')} L</span></p>
     <div class="stepper"><button data-a="water" data-d="-1" aria-label="Retirer un verre">${icon('minus')}</button><button class="icon-btn solid" data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div></div>`);
 }
 
@@ -108,8 +112,8 @@ function habits(day) {
 export function weekStrip(workouts) {
   const t = today();
   return `<div class="week">${weekDays(t).map((d) => {
-    const pw = plannedWorkout(d, state.profile); const done = workoutsOn(d, workouts).length > 0;
-    return `<div class="wd ${done ? 'done' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : pw ? (pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : pw ? pw.custom ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
+    const pw = plannedWorkout(d, state.profile); const done = workoutsOn(d, workouts).length > 0; const off = paused('seances', d);
+    return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -117,7 +121,7 @@ export function weekStrip(workouts) {
 export function monthGrid(workouts, mk = monthKey(today())) {
   const t = today(); const first = `${mk}-01`; const n = new Date(Number(mk.slice(0, 4)), Number(mk.slice(5)), 0).getDate();
   const did = new Set(workouts.filter((w) => monthKey(w.date) === mk).map((w) => w.date));
-  return `<div class="month" role="img" aria-label="${esc(monthName(mk))} : ${plural(did.size, 'jour', 'jours')} avec une séance ou une activité">${'<span></span>'.repeat(weekday(first))}${Array.from({ length: n }, (_, i) => { const d = addDays(first, i); return `<i class="${did.has(d) ? 'on' : ''} ${d === t ? 'today' : ''} ${d > t ? 'next' : ''}">${i + 1}</i>`; }).join('')}</div>`;
+  return `<div class="month" role="img" aria-label="${esc(monthName(mk))} : ${plural(did.size, 'jour', 'jours')} avec une séance ou une activité">${'<span></span>'.repeat(weekday(first))}${Array.from({ length: n }, (_, i) => { const d = addDays(first, i); return `<i class="${did.has(d) ? 'on' : ''} ${d === t ? 'today' : ''} ${d > t ? 'next' : ''} ${!did.has(d) && paused('seances', d) ? 'off' : ''}">${i + 1}</i>`; }).join('')}</div>`;
 }
 
 const fact = (v, goal, label) => `<div><b>${v}${goal == null ? '' : v >= goal ? `<small class="ok" title="Objectif atteint">${icon('check')}</small>` : `<small>/${goal}</small>`}</b><span>${label}${goal != null && v >= goal ? '<span class="sr-only">, objectif atteint</span>' : ''}</span></div>`;
@@ -126,7 +130,7 @@ export const winList = (l) => `<div class="wins">${l.map((w) => `<div class="win
 function progress(sum, level, days, workouts) {
   const g = sum.goals; const mk = monthKey(today()); const inMonth = workouts.filter((w) => monthKey(w.date) === mk);
   const min = inMonth.reduce((s, w) => s + (w.minutes || 0), 0); const ticks = days.filter((d) => monthKey(d.id) === mk).reduce((s, d) => s + Object.values(d.habits || {}).filter(Boolean).length, 0);
-  const wins = smallWins({ days, workouts, profile: state.profile, goals: g, habits: state.habits });
+  const wins = smallWins({ days, workouts, profile: state.profile, goals: state.weeklyGoals, habits: state.habits });
   return sec('Ta progression', `${span === 'mois' ? monthGrid(workouts) : weekStrip(workouts)}
     <div class="facts">${span === 'mois'
     ? `${fact(inMonth.length, null, inMonth.length > 1 ? 'séances et activités' : 'séance ou activité')}<div><b>${min >= 120 ? fmtNum(min / 60, 1) : min}<small> ${min >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div>${fact(ticks, null, ticks > 1 ? 'habitudes cochées' : 'habitude cochée')}`
@@ -163,9 +167,9 @@ export default {
     const away = daysAway(days, workouts);
     const sum = weekSummary(t, { days, workouts, profile: p, goals: state.weeklyGoals });
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: p }));
-    const dp = plan.days[t] || {}; const slot = nextSlot(dp, day);
+    const real = plan.days[t] || {}; const dp = { ...awake(plan).days[t], ...Object.fromEntries(Object.entries(real).filter(([s]) => day.meals?.[s]?.status)) }; const slot = nextSlot(dp, day);
     const low = (day.checkin?.mood && day.checkin.mood <= 2) || (day.checkin?.energy && day.checkin.energy <= 2);
-    const pose = done.length ? '@bravo' : low ? '@the' : away != null && away >= 4 ? '@allez' : !planned && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
+    const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
     return `
       <header class="home-top ${moment()}">
         ${landscape()}
@@ -176,7 +180,7 @@ export default {
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
       <div class="cols home-cols">
-        <div><div class="wrap">${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin })), { cls: 'say' })}</div></div>
+        <div><div class="wrap">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })}</div></div>
         <div>
           <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
             ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>
@@ -186,6 +190,7 @@ export default {
   },
 
   actions: {
+    ...pauseActions,
     sesShort: (el) => shortSheet(el.dataset.id),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
     span(el) { span = el.dataset.v; app.refresh(); },

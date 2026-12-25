@@ -3,6 +3,7 @@
 import { sleepOf } from '../integrations/health.js';
 import { WORKOUTS } from '../data/workouts.js';
 import { state } from './state.js';
+import { paused, pausedDays } from './pause.js';
 import { weekDays, weekStart, diffDays, jsDay, today, addDays } from './dates.js';
 
 const EPOCH = '2024-01-01'; // un lundi
@@ -12,6 +13,7 @@ const orderMonFirst = (d) => (d === 0 ? 7 : d);
 // Séance prévue un jour donné (ou null si jour de repos)
 // Un programme actif (Mes séances) remplace le cycle A, B, C.
 export function plannedWorkout(dateKey, profile) {
+  if (paused('seances', dateKey)) return null; // en pause : rien de prévu, donc rien à rattraper
   const prog = state.programs.find((p) => p.active);
   if (prog) {
     const s = state.sessions.find((x) => x.id === prog.days[jsDay(dateKey)] && x.items.length);
@@ -34,8 +36,14 @@ export function waterGoalReached(day, profile) {
   return (day?.water || 0) >= (day?.waterGoal || profile.waterGoalGlasses || 6); // l'objectif du jour concerné, s'il a changé depuis
 }
 
-export function weekSummary(refKey, { days, workouts, profile, goals }) {
+// Objectif de la semaine ramené aux jours sans pause ; null = toute la semaine est en pause
+function fairGoal(n, mod, wd) {
+  const on = wd.filter((d) => !paused(mod, d)).length;
+  return on === 7 ? n : on ? Math.min(on, Math.max(1, Math.round((n * on) / 7))) : null;
+}
+export function weekSummary(refKey, { days, workouts, profile, goals: full }) {
   const wd = weekDays(refKey);
+  const goals = { ...full, sessions: fairGoal(full.sessions, 'activite', wd), checkins: fairGoal(full.checkins, 'quotidien', wd), waterDays: fairGoal(full.waterDays, 'quotidien', wd) };
   const set = new Set(wd);
   const dayMap = Object.fromEntries(days.filter((d) => set.has(d.id)).map((d) => [d.id, d]));
   const sessions = workouts.filter((w) => set.has(w.date)).length;
@@ -46,9 +54,9 @@ export function weekSummary(refKey, { days, workouts, profile, goals }) {
     days: wd, sessions, checkins, waterDays, habitTicks,
     goals,
     done: {
-      sessions: sessions >= goals.sessions,
-      checkins: checkins >= goals.checkins,
-      waterDays: waterDays >= goals.waterDays,
+      sessions: goals.sessions != null && sessions >= goals.sessions,
+      checkins: goals.checkins != null && checkins >= goals.checkins,
+      waterDays: goals.waterDays != null && waterDays >= goals.waterDays,
     },
   };
 }
@@ -103,10 +111,11 @@ export function lastActiveDate(days, workouts) {
   return last;
 }
 
+// Jours d'absence, sans compter ceux passés en pause
 export function daysAway(days, workouts) {
   const last = lastActiveDate(days, workouts);
   if (!last) return null;
-  return diffDays(last, today());
+  return Math.max(0, diffDays(last, today()) - pausedDays(['seances', 'activite', 'quotidien'], addDays(last, 1), today()));
 }
 
 export function lastWorkoutGap(workouts) {

@@ -70,7 +70,7 @@ export function smallWins({ days, workouts, profile, goals, habits }, max = 3, t
 export function sessionWins(w, before, { profile, goals, days = [] }, max = 3) {
   if ((w.pain || []).length) return []; // une gêne signalée : on ne fête pas la performance
   const all = gains(w, before).slice(0, max); const past = before.filter((x) => x.id !== w.id);
-  const n = (l) => weekSummary(w.date, { days, workouts: l, profile, goals }).sessions;
-  if (weekStart(w.date) === weekStart(today()) && n(past) < goals.sessions && n([...past, w]) >= goals.sessions) all.push({ kind: 'week', icon: 'calendar', text: 'Objectif de la semaine atteint', sub: `${plural(n([...past, w]), 'séance', 'séances')} sur ${goals.sessions}` });
+  const sum = weekSummary(w.date, { days, workouts: [], profile, goals }); goals = sum.goals; const n = (l) => l.filter((x) => sum.days.includes(x.date)).length;
+  if (weekStart(w.date) === weekStart(today()) && goals.sessions != null && n(past) < goals.sessions && n([...past, w]) >= goals.sessions) all.push({ kind: 'week', icon: 'calendar', text: 'Objectif de la semaine atteint', sub: `${plural(n([...past, w]), 'séance', 'séances')} sur ${goals.sessions}` });
   return all.slice(0, max);
 }

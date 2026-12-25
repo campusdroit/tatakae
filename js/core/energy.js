@@ -44,9 +44,12 @@ const MET = { walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5
 const metOf = (w) => (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1];
 export const WINDOW = 28;
 // Moyenne par jour sur 4 semaines, à partir des séances réellement notées
-export function loggedSport(workouts, kg, today) {
-  const from = addDays(today, -WINDOW + 1); const all = workouts.filter((w) => w.date <= today && w.minutes > 0); const list = all.filter((w) => w.date >= from);
-  const first = all.reduce((m, w) => (w.date < m ? w.date : m), today); const days = Math.min(WINDOW, diffDays(first, today) + 1);
+// `skip` : jours de pause sportive. La moyenne remonte d'autant dans le passé (8 semaines au plus),
+// pour qu'une semaine de vacances ne fasse pas baisser le repère.
+export function loggedSport(workouts, kg, today, skip = () => false) {
+  let from = today; let seen = 0; for (let i = 0; i < 2 * WINDOW; i++) { const d = addDays(today, -i); if (skip(d)) continue; from = d; if (++seen === WINDOW) break; }
+  const all = workouts.filter((w) => w.date <= today && w.minutes > 0 && !skip(w.date)); const list = all.filter((w) => w.date >= from);
+  const first = all.reduce((m, w) => (w.date < m ? w.date : m), today); let days = 0; for (let d = first > from ? first : from; d <= today; d = addDays(d, 1)) if (!skip(d)) days++;
   const enough = days >= 14 && list.length >= 3;
   const kcal = list.reduce((s, w) => s + ((metOf(w) - 1) * kg * Math.min(w.minutes, 240)) / 60, 0);
   return { enough, perDay: days ? kcal / Math.max(days, 14) : 0, count: list.length, perWeek: (list.length / Math.max(days, 14)) * 7, minutes: list.reduce((s, w) => s + w.minutes, 0) / (Math.max(days, 14) / 7) };
@@ -69,14 +72,14 @@ export function expenditure({ sex, age, heightCm, kg, activity, sport }) {
 
 // ---------- Objectif ----------
 // n : réglages nutrition { goal, pace, activity, sport, flags, paused }. Renvoie toujours pourquoi.
-export function assess({ profile: p, nutri: n, kg, workouts, today }) {
+export function assess({ profile: p, nutri: n, kg, workouts, today, skip }) {
   const flags = n.flags || []; const missing = missingInfo(p, kg);
   if (flags.includes('ed')) return { status: 'none', why: 'ed' };
   if (flags.includes('pregnant')) return { status: 'none', why: 'pregnant' };
   if (ok(p.age, 0, 17)) return { status: 'none', why: 'minor' };
   if (missing.length) return { status: 'missing', missing };
   if (!n.goal) return { status: 'todo' };
-  const log = loggedSport(workouts, kg, today); const auto = n.sport?.mode !== 'manual' && log.enough;
+  const log = loggedSport(workouts, kg, today, skip); const auto = n.sport?.mode !== 'manual' && log.enough;
   const sport = auto ? log.perDay : declaredSport(n.sport, kg);
   const e = expenditure({ sex: p.sex, age: Number(p.age), heightCm: Number(p.heightCm), kg: Number(kg), activity: n.activity || 1.4, sport });
   const bmi = bmiOf(kg, p.heightCm); const T = e.total; const floor = Math.max(e.bmr, FLOOR[p.sex] ?? FLOOR['']);

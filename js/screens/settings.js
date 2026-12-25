@@ -17,6 +17,7 @@ import { storeName } from '../core/shopping.js';
 import { backup, lastBackup } from '../core/backup.js';
 import { gearSummary } from './kitchen.js';
 import { askRegen } from './planning.js';
+import { pauseView, pauseActions, pauseChanges, pauseSummary } from './pause.js';
 import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
@@ -50,6 +51,7 @@ export default {
   title: 'Réglages',
   async render([sub] = []) {
     if (sub === 'avatar') return avatarView();
+    if (sub === 'pause') return pauseView();
     if (sub === 'sante') return healthView();
     if (sub === 'enseignes') return storesView();
     const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
@@ -62,6 +64,7 @@ export default {
 
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
+        <section class="sec"><div class="list"><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
         <section class="sec"><h2 style="margin-bottom:16px">Profil</h2>
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
@@ -158,6 +161,7 @@ export default {
   },
 
   changes: {
+    ...pauseChanges,
     async p(el) {
       const k = el.dataset.k; let v = el.value;
       if (el.dataset.type === 'number') {
@@ -200,7 +204,7 @@ export default {
   },
 
   actions: {
-    ...avatarActions, ...healthActions, ...storesActions,
+    ...pauseActions, ...avatarActions, ...healthActions, ...storesActions,
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);

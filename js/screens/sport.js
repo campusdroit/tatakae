@@ -13,6 +13,8 @@ import { activeInjuries, injuryName } from '../data/injuries.js';
 import { injuriesView, injuryActions, injuryChanges } from './injuries.js';
 import { isAvoided } from '../core/training.js';
 import { libraryView, exerciseView, libActions, libChanges } from './library.js';
+import { paused } from '../core/pause.js';
+import { pauseNote } from './pause.js';
 import { sessionsView, editorView, shortSheet, sessionActions, liveBanner } from './sessions.js';
 import { recap } from './live.js';
 import { walkHub, walkActions, walkChanges } from './walk.js';
@@ -56,14 +58,14 @@ async function overview() {
   const workouts = cache.workouts;
   const t = today();
   const planned = plannedWorkout(t, state.profile);
-  const gap = lastWorkoutGap(workouts);
+  const gap = lastWorkoutGap(workouts); const off = paused('seances');
   const free = !planned || workoutsOn(t, workouts).length;
-  const sub = planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
+  const sub = off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
   return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0].ex : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
-    ${liveBanner()}
+    ${liveBanner()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
     <section class="sec"><a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a></section>
     ${sec('Ma semaine', weekStrip(workouts))}
-    ${gap != null && gap >= 7 ? `<p class="note coral" style="margin-top:22px"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}
+    ${gap != null && gap >= 7 && !off ? `<p class="note coral" style="margin-top:22px"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}
     ${musclesSec(workouts)}
     ${sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
       <p class="hint" style="margin:8px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Les cibles augmentent doucement toutes les 4 séances du même type.</p>`)}

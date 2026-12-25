@@ -7,6 +7,7 @@ import { banner, page, sec } from '../core/layout.js';
 import { esc, toast, openSheet, fmtNum, switchInput } from '../core/ui.js';
 import { splitBar } from '../core/charts.js';
 import { GOALS, PACES, ACTIVITY, FLAGS, FEELS, WINDOW, readFeel, softer, weightTrend, review } from '../core/energy.js';
+import { pauseNote } from './pause.js';
 import { app } from '../app.js';
 
 let editing = false;
@@ -60,6 +61,7 @@ function trendNote(need) {
 }
 
 function reviewBlock(need) {
+  if (need.held) return sec('Point d’étape', '<p class="muted">En pause, lui aussi. Il reviendra à la reprise.</p>');
   const n = state.nutri; const r = review(n, today()); const last = (n.feel || []).at(-1); const read = last && readFeel(n.feel, need.goal);
   return sec('Point d’étape', `${r.long ? `<p class="note" style="margin-bottom:14px"><span>Cela fait au moins trois mois que tu vises une perte. Quelques semaines au maintien peuvent faire du bien. C’est une proposition, pas une obligation.</span></p><button class="btn secondary" style="margin-bottom:16px" data-a="nPause">Passer au maintien</button>` : ''}
     ${trendNote(need)}
@@ -81,7 +83,7 @@ export async function needsView() {
   const toggle = `<div class="row between"><div class="grow"><b>Afficher les calories</b><div class="hint">Tu peux les masquer partout, sans rien perdre.</div></div>${switchInput('nShow', on, 'Afficher les calories')}</div>`;
   if (!on) return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins' }), `<div class="split"><div>${sec('Chiffres masqués', `<p class="muted">Ton objectif reste enregistré : ${GOALS[need.goal].label.toLowerCase()}. Les repères visuels et ta faim suffisent très bien.</p>${need.notes.includes('paused') ? `<p class="hint">${NOTES.paused}</p>` : ''}${toggle}${(n.feel || []).at(-1)?.food === 2 ? SUPPORT : ''}`, { link: edit })}</div><div>${reviewBlock(need)}</div></div>`);
   const under = need.goal === 'loss' ? 'Un peu sous ta dépense' : need.goal === 'gain' ? 'Un peu au-dessus de ta dépense' : need.goal === 'recomp' ? 'Proche de ta dépense, avec plus de protéines' : 'À hauteur de ta dépense';
-  return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins', sub: 'Des ordres de grandeur pour t’orienter, jamais une note à atteindre.' }), `<div class="split"><div>
+  return page(banner({ tone: 'peach', back: 'nutrition', title: 'Mes besoins', sub: 'Des ordres de grandeur pour t’orienter, jamais une note à atteindre.' }), `${pauseNote(['besoins'], 'Ces repères sont là pour information, rien à suivre en ce moment.')}<div class="split"><div>
     ${sec(same ? GOALS[need.goal].label : `${GOALS[need.goal].label} pour l’instant`, `<div class="need"><b class="num">${n0(t.lo)} à ${n0(t.hi)}</b><span>kcal par jour, en moyenne</span></div><p class="muted">${under}. Vise l’ensemble de la semaine : une journée au-dessus ou en dessous ne change rien.</p>
       ${need.notes.map((k) => `<p class="note" style="margin-top:14px"><span>${NOTES[k]}</span></p>`).join('')}
       ${n.paused ? '<button class="btn secondary" style="margin-top:14px" data-a="nResume">Reprendre mon objectif</button>' : ''}`, { link: edit })}

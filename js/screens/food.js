@@ -13,6 +13,9 @@ import { FOODS, FOOD, FOOD_CATS, GUIDE } from '../data/foods.js';
 import { CIQUAL_META } from '../data/ciqual.js';
 import * as I from '../core/intake.js';
 import { uid } from '../core/db.js';
+import { awake } from '../core/meals.js';
+import { paused } from '../core/pause.js';
+import { pauseNote } from './pause.js';
 import { app } from '../app.js';
 
 let date = null; let shown = {}; let seen = null;
@@ -48,22 +51,23 @@ const sizeChips = (slot) => Object.entries(I.SIZES).map(([k, v]) => `<button cla
 export async function journalView(id) {
   const t = today(); if (seen !== t) { date = t; seen = t; } if (/^\d{4}-\d\d-\d\d$/.test(id || '') && id <= t && shown.asked !== id) { date = id; } shown.asked = id; if (!date || date > t) date = t;
   const [day, days, plan, need] = await Promise.all([getDay(date), allDays(), getWeekPlan(date), needsNow()]);
-  const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day }; const target = on ? need.target : null; const tot = I.dayIntake(day);
-  const msg = on ? message(tot, target, date === t, need.e?.bmr) : ''; const water = day.water || 0; const goal = state.profile.waterGoalGlasses || 6;
+  const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day }; const quiet = need.held || paused('suivi', date); const target = on && !quiet ? need.target : null; const tot = I.dayIntake(day);
+  const msg = on && !quiet ? message(tot, target, date === t, need.e?.bmr) : ''; const water = day.water || 0; const goal = state.profile.waterGoalGlasses || 6;
   const fv = Math.floor(tot.fv / 80 + 0.25); const back = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)); const map = Object.fromEntries(days.map((d) => [d.id, d]));
   const rows = back.map((d) => { const x = map[d] && I.dayIntake(map[d]); return { x: d, y: x && x.mains >= 2 && !x.unknown ? x.kcal : null, full: x?.mains === 3 && !x.unknown, hi: x?.hi }; });
   const low = on && need.e && rows.slice(-8, -1).filter((r) => r.full && r.hi < need.e.bmr).length >= 3;
   const past = days.filter((d) => d.id !== date && (d.food?.length || Object.values(d.meals || {}).some((m) => m?.status))).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 30);
   const macro = (l, v, r) => `<div class="line fd-m"><span class="grow">${l}</span><span class="num"><b>${g0(v)}</b>${r ? ` <span class="subtle">repère ${r[0]} à ${r[1]} g</span>` : ''}</span></div>`;
-  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Journal', sub: 'Facultatif. Note ce que tu veux, à peu près, quand tu veux.' }), `<div class="split"><div>
+  const menu = awake(plan).days[date];
+  return page(banner({ tone: 'sage', back: 'nutrition', title: 'Journal', sub: 'Facultatif. Note ce que tu veux, à peu près, quand tu veux.' }), `${pauseNote(['suivi', 'besoins'], 'Aucun repère à suivre. Noter reste possible, sans obligation.')}<div class="split"><div>
     <section class="sec"><div class="daynav"><button class="icon-btn" data-a="fdShift" data-d="-1" aria-label="Jour précédent">${icon('left')}</button><h2>${date === t ? 'Aujourd’hui' : esc(longDate(date))}</h2><button class="icon-btn" data-a="fdShift" data-d="1" aria-label="Jour suivant" ${date >= t ? 'disabled' : ''}>${icon('right')}</button></div>
     ${on ? (tot.count ? `<div class="fd-tot"><span class="subtle">Noté, environ</span><b class="num">${I.r50(tot.kcal).toLocaleString('fr-FR')}<small> kcal</small></b></div>
       ${target ? rangeBar(I.r50(tot.kcal), target.lo, target.hi, `Environ ${I.r50(tot.kcal)} kilocalories notées, repère ${target.lo} à ${target.hi}`) : ''}
       <p class="hint" style="margin:10px 0 0">${I.LEVELS[tot.level] || ''} : entre ${tot.lo.toLocaleString('fr-FR')} et ${tot.hi.toLocaleString('fr-FR')} kcal.</p>` : `<p class="muted">Rien de noté pour ce jour. ${target ? `Ton repère : ${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal.` : ''}</p>`) : ''}
     ${msg ? `<p class="note sage" style="margin-top:16px"><span>${msg}</span></p>` : ''}
     ${low ? `<p class="note" style="margin-top:14px">${icon('info')}<span>Plusieurs jours récents sont notés sous ce que ton corps dépense au repos. S’il manque des notes, tout va bien. Sinon, mange davantage, et parles-en à un médecin ou à un diététicien si c’est difficile.</span></p>` : ''}
-    ${on && !need.target && need.status !== 'ok' ? `<a class="txt-btn" href="#/nutrition/besoins">Situer ces chiffres : mes besoins ${icon('right')}</a>` : ''}</section>
-    ${I.SLOTS_ALL.map((s) => slotBlock(s, day, plan.days[date])).join('')}</div>
+    ${on && !quiet && !need.target && need.status !== 'ok' ? `<a class="txt-btn" href="#/nutrition/besoins">Situer ces chiffres : mes besoins ${icon('right')}</a>` : ''}</section>
+    ${I.SLOTS_ALL.map((s) => slotBlock(s, day, menu)).join('')}</div>
   <div>${sec('Eau', `<div class="row between"><p style="margin:0">${water} sur ${goal} verres<br><span class="subtle">Le thé, la soupe et le café comptent aussi, en plus.</span></p><div class="stepper"><button data-a="fdWater" data-d="-1" aria-label="Retirer un verre">${icon('minus')}</button><button data-a="fdWater" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div></div>`)}
     ${tot.count ? sec('Dans l’assiette', `<div class="line fd-m"><span class="grow">Fruits et légumes</span><span class="num"><b>env. ${fv}</b> <span class="subtle">portion${fv > 1 ? 's' : ''}, repère 5</span></span></div>
       ${on ? `${macro('Protéines', tot.prot, target?.prot)}${macro('Glucides', tot.carb, target?.carb)}${macro('Lipides', tot.fat, target?.fat)}${macro('Fibres', tot.fib, [25, 30])}` : ''}
