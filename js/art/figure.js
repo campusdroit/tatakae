@@ -212,12 +212,50 @@ export const hasFigure = (id) => !!P[id];
 // pose : 0 = départ, 1 = arrivée · mood : calme | joie | zen | doux · muscles : liste à marquer
 // avatar : seulement pour les vignettes de « Mon avatar » ; partout ailleurs, l'apparence choisie.
 const live = new Map(); let serial = 0;
-export function figure(id, { live: moving = false, cls = '', pose = 1, mood, muscles, avatar, box = '8 -8 184 154', bare = false } = {}) {
+export function figure2d(id, { live: moving = false, cls = '', pose = 1, mood, muscles, avatar, box = '8 -8 184 154', bare = false } = {}) {
   if (!P[id]) return `<svg class="fig nofig ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 16v16M35 16v16M7 20v8M41 20v8M13 24h22"/></svg>`;
   const o = { mood, muscles, bare, avatar: avatar ? cleanAvatar(avatar) : undefined };
   let ref = ''; if (moving) { ref = `f${++serial}`; live.set(ref, { id, o }); }
   return `<svg class="fig ${cls}" viewBox="${box}" aria-hidden="true" data-fig="${id}" ${moving ? `data-live="${ref}"` : ''}>${draw(id, pose, o)}</svg>`;
 }
+
+// Le personnage de l'app : accueil, bandeaux, messages, « Mon avatar ». Toujours le dessin 2D.
+export const figure = figure2d;
+
+// ---------- Démonstration 3D, réservée aux exercices ----------
+// exo() (vignette) et viewer() (lecteur) réservent la place ; js/art3d/stage.js y dessine le personnage 3D, avec
+// l'apparence choisie dans « Mon avatar ». Sans WebGL 2 ou sans mouvement 3D : le dessin 2D prend la place.
+let on3d = null; // null : pas encore testé
+const can3d = () => { if (on3d === null) { try { on3d = !!document.createElement('canvas').getContext('webgl2'); } catch { on3d = false; } } return on3d; };
+const wait = new Map(); let engine = null;
+export function exo(id, o = {}) {
+  if (!P[id] || !can3d()) return figure2d(id, o);
+  const { live: moving = false, cls = '', muscles, pose, sec } = o; const key = `g${++serial}`;
+  wait.set(key, { id, live: moving, frame: '', muscles, sec, pose, tight: !moving, two: { id, o } });
+  return `<span class="fig f3 ${cls}" data-f3="${key}" aria-hidden="true"></span>`;
+}
+// Visionneuse d'exercice : on tourne autour, on ralentit, on arrête. full = tous les réglages (fiche), sinon version compacte (séance)
+export function viewer(id, { prim = [], sec = [], full = false } = {}) {
+  if (!P[id] || !can3d()) return figure2d(id, { live: true, muscles: full ? prim : undefined });
+  const key = `g${++serial}`; wait.set(key, { id, live: true, viewer: true, muscles: prim, sec, two: { id, o: { live: true } } });
+  const b = (k, label, ic, extra = '') => `<button type="button" class="v3-b" data-v3="${k}" ${extra}>${ic}<span>${label}</span></button>`;
+  const play = `<button type="button" class="v3-play" data-v3="play" aria-label="Lire ou mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M8.500 5.800v12.400a.8.8 0 0 0 1.200.7l10-6.200a.8.8 0 0 0 0-1.400l-10-6.200a.8.8 0 0 0-1.200.7Z"/><path class="p2" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button>`;
+  return `<div class="v3 ${full ? 'full' : 'mini'}" data-f3="${key}"><div class="v3-stage" tabindex="0" role="img" aria-label="Démonstration en 3D. Glisse pour tourner autour, flèches gauche et droite au clavier.">
+    ${full ? '' : `<div class="v3-mini"><button type="button" class="v3-b" data-v3="spin" aria-label="Voir sous un autre angle">${ROT}</button><button type="button" class="v3-b" data-v3="slow" aria-label="Ralenti">0,3×</button></div>`}</div>
+    ${full ? `<div class="v3-time">${play}<input type="range" min="0" max="1000" value="0" aria-label="Avancement du mouvement"></div>
+    <div class="v3-row"><div class="segmented" role="group" aria-label="Vue">${[['Face', 0], ['Profil', -90], ['Dos', 180]].map(([l, y]) => `<button type="button" data-v3="view" data-yaw="${y}">${l}</button>`).join('')}</div>
+    <div class="v3-opts" role="group" aria-label="Options">${b('slow', 'Ralenti', '')}${b('loop', 'En boucle', '')}${b('muscles', 'Muscles', '')}${b('cues', 'Articulations', '')}</div></div>` : ''}</div>`;
+}
+const ROT = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="3.600"/><path d="M15.500 18.500 12.500 15.600l3-2.600M12 3.500v2M12 9v0"/></svg>';
+const swap = (el, o) => { const h = document.createElement('div'); h.innerHTML = figure2d(o.two.id, o.two.o); el.replaceWith(h.firstElementChild); animate2d(); };
+async function hydrateAll() {
+  const els = [...document.querySelectorAll('[data-f3]')].filter((e) => wait.has(e.dataset.f3)); if (!els.length) return;
+  if (!engine) engine = import('../art3d/stage.js').then((m) => { m.setFallback(swap); return m; });
+  const go = (m) => { for (const el of els) { const o = wait.get(el.dataset.f3); if (!o) continue; wait.delete(el.dataset.f3); m.hydrate(el, o); } if (wait.size > 400) for (const k of [...wait.keys()].slice(0, 200)) wait.delete(k); };
+  if (engine.mod) { go(engine.mod); return; } try { const m = await engine; engine.mod = m; go(m); } catch (e) { console.info('3D non chargée', e); on3d = false; for (const el of els) { const o = wait.get(el.dataset.f3); if (o) { wait.delete(el.dataset.f3); swap(el, o); } } }
+}
+export const refreshAvatar = () => { engine?.mod?.repaint(); };
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') new MutationObserver((l) => { if (l.some((m) => m.addedNodes.length)) hydrateAll(); }).observe(document.documentElement, { childList: true, subtree: true });
 
 // Le mouvement en une image : départ en transparence, trajet des articulations qui bougent le plus
 export function movement(id) {
@@ -244,7 +282,8 @@ export const bust = (o = {}) => figure('step-jack', { box: '80 6 40 40', pose: 0
 
 // Anime les personnages « live » tant qu'ils sont à l'écran (respecte « réduire les animations »)
 let raf = 0;
-export function animateFigures() {
+export function animateFigures() { hydrateAll(); animate2d(); }
+function animate2d() {
   cancelAnimationFrame(raf);
   for (const k of live.keys()) if (!document.querySelector(`svg[data-live="${k}"]`)) live.delete(k);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

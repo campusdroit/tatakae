@@ -14,6 +14,7 @@ import { app, applyTheme } from '../app.js';
 import { healthView, healthActions } from './health.js';
 import { storesView, storesActions } from './shopping.js';
 import { storeName } from '../core/shopping.js';
+import { creditsView } from './credits.js';
 import { backup, lastBackup } from '../core/backup.js';
 import { gearSummary } from './kitchen.js';
 import { askRegen } from './planning.js';
@@ -56,6 +57,7 @@ export default {
     if (sub === 'pause') return pauseView();
     if (sub === 'sante') return healthView();
     if (sub === 'enseignes') return storesView();
+    if (sub === 'credits') return creditsView();
     const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
     let usage = '';
     try {
@@ -161,7 +163,7 @@ export default {
           <p>« Bats-toi ! », « Continue de te battre ! ». Contre ce qui te freine : la flemme, le doute, l’envie d’arrêter. Jamais contre ton corps. Une journée ratée ou un nouveau départ ne sont pas des échecs.</p>
           <div class="lex">${Object.values(JA).map((p) => `<div><p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p></div>`).join('')}</div></section>
 
-        <p class="hint" style="padding:34px 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé.</p>
+        <p class="hint" style="padding:34px 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>
       </div>`);
   },
 

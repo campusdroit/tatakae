@@ -4,7 +4,7 @@ import { shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { esc, toast, openSheet, confirmSheet, plural } from '../core/ui.js';
-import { figure, animateFigures } from '../art/figure.js';
+import { figure, animateFigures, exo } from '../art/figure.js';
 import { EX, ZONES } from '../data/exercises.js';
 import { PATHS, PATH, PATH_GROUPS, THEMES } from '../data/paths.js';
 import { uid } from '../core/db.js';
@@ -19,7 +19,7 @@ const amount = (s, n) => (EX[s.ex].type === 'time' ? `${n} s` : `${n} ${n > 1 ? 
 const goalText = (s) => `${s.sets} × ${amount(s, s.goal)}`;
 const ui = { minutes: 20, place: 'maison' };
 
-const row = (i) => { const e = EX[i.ex]; return `<div class="list-item"><span class="thumb fg ${ZONES[e.zone].color}">${figure(i.ex)}</span><a class="grow" href="#/sport/exercice/${i.ex}" style="text-decoration:none"><span class="nm">${esc(e.name)}</span><br><span class="subtle num">${paramText(i)}${i.main ? ', exercice clé' : i.w === 'warm' ? ', échauffement' : i.w === 'cool' ? ', retour au calme' : ''}</span></a></div>`; };
+const row = (i) => { const e = EX[i.ex]; return `<div class="list-item"><span class="thumb fg ${ZONES[e.zone].color}">${exo(i.ex)}</span><a class="grow" href="#/sport/exercice/${i.ex}" style="text-decoration:none"><span class="nm">${esc(e.name)}</span><br><span class="subtle num">${paramText(i)}${i.main ? ', exercice clé' : i.w === 'warm' ? ', échauffement' : i.w === 'cool' ? ', retour au calme' : ''}</span></a></div>`; };
 
 function card(p) {
   const m = mine(p.id); const on = m && !m.stopped; const n = p.steps.length;
@@ -51,7 +51,7 @@ export function pathView(id, workouts) {
   const crit = p.soft ? `À faire : ${plural(s.days, 'séance confortable', 'séances confortables')}, des jours différents, sans douleur. L’amplitude ne compte pas.` : `À réussir ${plural(s.days, 'jour différent', 'jours différents')}, avec une bonne technique et sans douleur.`;
   const now = m.finished ? `<section class="sec"><h2>Parcours terminé</h2><p>Tu as validé la dernière étape${m.since ? ` le ${esc(shortDate(m.since))}` : ''}. Garde le geste avec une séance de temps en temps, ou reviens à l’étape de ton choix.</p></section>`
     : `<section class="sec"><p class="over" style="margin:0">Étape ${m.step + 1} sur ${p.steps.length}</p><h2>${esc(s.name)}</h2><p>${esc(s.why)}</p>
-      <div class="path-goal"><span class="thumb fg ${ZONES[e.zone].color}">${figure(s.ex)}</span><div class="grow"><span class="nm">${esc(e.name)}</span><br><span class="num">Objectif : ${goalText(s)}</span><br><a class="link small" href="#/sport/exercice/${s.ex}">Voir la fiche complète</a></div></div>
+      <div class="path-goal"><span class="thumb fg ${ZONES[e.zone].color}">${exo(s.ex)}</span><div class="grow"><span class="nm">${esc(e.name)}</span><br><span class="num">Objectif : ${goalText(s)}</span><br><a class="link small" href="#/sport/exercice/${s.ex}">Voir la fiche complète</a></div></div>
       <p class="small muted">${crit}</p>
       <div class="setdots left" role="img" aria-label="${g.n} sur ${g.need}">${Array.from({ length: g.need }, (_, k) => `<i class="${k < g.n ? 'on' : ''}"></i>`).join('')}</div>
       <p class="small" style="margin:8px 0 0">${g.n ? `Réussi ${Math.min(g.n, g.need)} fois sur ${g.need}.` : g.why ? 'Tu y es presque.' : 'Pas encore atteint, et rien ne presse.'}</p>
@@ -74,7 +74,7 @@ export function pathView(id, workouts) {
 // Quelques questions pour trouver l'étape de départ : on s'arrête au premier « non »
 function placeSheet(id) {
   const p = PATH[id]; let i = 0;
-  const body = () => { const s = p.steps[i]; const e = EX[s.ex]; return `${figure(s.ex, { live: true, cls: 'sheet-fig' })}<h3>${esc(e.name)}</h3>
+  const body = () => { const s = p.steps[i]; const e = EX[s.ex]; return `${exo(s.ex, { live: true, cls: 'sheet-fig' })}<h3>${esc(e.name)}</h3>
     <p class="muted">${esc(e.steps[0])} ${esc(e.steps[1])}</p>
     <p><b>${p.soft ? `Peux-tu tenir cette position ${amount(s, s.goal)}, deux fois, en respirant normalement et sans douleur ?` : `Sais-tu déjà faire ${goalText(s)}, proprement et sans douleur ?`}</b></p>
     <div class="stack-sm"><button class="btn block" data-a="no">Non, ou je ne sais pas</button><button class="btn secondary block" data-a="yes">Oui, facilement</button></div>
@@ -86,7 +86,7 @@ function placeSheet(id) {
 
 function stepSheet(id, i) {
   const p = PATH[id]; const s = p.steps[i]; const e = EX[s.ex]; const m = mine(id); const here = m && !m.stopped && !m.finished && m.step === i;
-  const sh = openSheet({ title: esc(s.name), body: `${figure(s.ex, { live: true, cls: 'sheet-fig' })}<p>${esc(s.why)}</p><h3 class="mini-h">${esc(e.name)}</h3><ol class="steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+  const sh = openSheet({ title: esc(s.name), body: `${exo(s.ex, { live: true, cls: 'sheet-fig' })}<p>${esc(s.why)}</p><h3 class="mini-h">${esc(e.name)}</h3><ol class="steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     ${e.warn ? `<p class="note coral"><span>${esc(e.warn)}</span></p>` : ''}<p><b>Objectif :</b> ${goalText(s)}.</p>
     <div class="stack-sm"><a class="btn secondary block" href="#/sport/exercice/${s.ex}">Fiche complète</a>${here ? '' : '<button class="btn block" data-a="go">Me placer à cette étape</button>'}</div>`,
   actions: { go: async () => { sh.close(); await (m && !m.stopped ? goStep(id, i) : startPath(id, i)); toast(`Étape ${i + 1}`); app.refresh(); } } });

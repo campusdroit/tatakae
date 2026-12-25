@@ -8,7 +8,7 @@ import { today } from './core/dates.js';
 import { allWorkouts } from './core/state.js';
 import { keepLevels } from './core/coaching.js';
 import { bindCharts } from './core/charts.js';
-import { animateFigures } from './art/figure.js';
+import { animateFigures, refreshAvatar } from './art/figure.js';
 
 import home from './screens/home.js';
 import sport from './screens/sport.js';
@@ -50,10 +50,16 @@ window.elan = app; // pratique pour déboguer depuis la console
 
 // ---------- Thème ----------
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
+let themeTimer;
 export function applyTheme() {
   const t = state.settings.theme;
   const dark = t === 'sombre' || (t === 'auto' && mq.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const root = document.documentElement; const next = dark ? 'dark' : 'light';
+  if (root.dataset.theme && root.dataset.theme !== next) { // bascule en fondu, puis les personnages reprennent la lumière du thème
+    root.classList.add('themed'); clearTimeout(themeTimer); themeTimer = setTimeout(() => { root.classList.remove('themed'); tintChrome(); }, 480);
+    root.dataset.theme = next; refreshAvatar();
+  }
+  root.dataset.theme = next;
   tintChrome();
 }
 mq.addEventListener?.('change', applyTheme);
@@ -81,7 +87,7 @@ function renderTabbar(active, hidden) {
     `<button class="tab side-foot" data-a="__coach">${icon('chat')}<span>Coach</span></button>`;
 }
 
-let renderToken = 0;
+let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
   const { name, params, query, path } = parseHash();
   const screen = ROUTES[name];
@@ -101,7 +107,7 @@ async function render(keepScroll = false) {
   if (token !== renderToken) return; // un autre rendu a pris le relais
   view.classList.toggle('fullscreen', !!screen.fullscreen);
   if (!(keepScroll && sameRoute)) {
-    view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
+    view.classList.toggle('back', goingBack); goingBack = false; view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
   }
   view.innerHTML = html;
   showUpdate();
@@ -110,6 +116,7 @@ async function render(keepScroll = false) {
   tintChrome();
   animateFigures();
   if (screen.mount) screen.mount(view, params, query);
+  const on = view.querySelector('.tabs [aria-selected=true]'); if (on) { const box = on.parentElement; box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.clientWidth) / 2; } // onglet choisi toujours visible
   window.scrollTo(0, keepScroll && sameRoute ? y : 0);
   document.title = screen.title ? `${screen.title} · ${APP_NAME}` : APP_NAME;
 }
@@ -211,7 +218,7 @@ async function boot() {
   watchDay();
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(watchUpdates).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
   }
 }
 boot();

@@ -3,6 +3,14 @@
 import { esc } from './ui.js';
 import { parse, shortDate } from './dates.js';
 
+// Courbe lisse qui passe par chaque point sans jamais dépasser les valeurs réelles (interpolation monotone)
+function smooth(p) {
+  if (p.length < 3) return p.map((q, i) => `${i ? 'L' : 'M'}${q.X.toFixed(1)},${q.Y.toFixed(1)}`).join('');
+  const n = p.length; const dx = []; const m = []; for (let i = 0; i < n - 1; i++) { dx[i] = p[i + 1].X - p[i].X || 1e-6; m[i] = (p[i + 1].Y - p[i].Y) / dx[i]; }
+  const t = [m[0]]; for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]); t[n - 1] = m[n - 2];
+  let d = `M${p[0].X.toFixed(1)},${p[0].Y.toFixed(1)}`; for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${(p[i].X + h).toFixed(1)},${(p[i].Y + t[i] * h).toFixed(1)} ${(p[i + 1].X - h).toFixed(1)},${(p[i + 1].Y - t[i + 1] * h).toFixed(1)} ${p[i + 1].X.toFixed(1)},${p[i + 1].Y.toFixed(1)}`; } return d;
+}
+let gid = 0;
 export function lineChart(points, { color = 'var(--coral)', unit = '', height = 150, yMin, yMax, decimals = 1, label = '', goal = null } = {}) {
   if (!points.length) return `<div class="chart-empty">Rien à afficher pour l’instant. La courbe commence dès ta première saisie.</div>`;
   const W = 320; const H = height; const padL = 30; const padR = 10; const padT = 12; const padB = 22;
@@ -16,7 +24,7 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
   const sx = (t) => (x1 === x0 ? (padL + W - padR) / 2 : padL + ((t - x0) / (x1 - x0)) * (W - padL - padR));
   const sy = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
   const pts = points.map((p, i) => ({ X: sx(xs[i]), Y: sy(p.y), ...p }));
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.X.toFixed(1)},${p.Y.toFixed(1)}`).join(' ');
+  const d = smooth(pts); const g = `ga${++gid}`;
   const area = pts.length > 1 ? `${d} L${pts[pts.length - 1].X.toFixed(1)},${H - padB} L${pts[0].X.toFixed(1)},${H - padB} Z` : '';
   const ticks = [lo, (lo + hi) / 2, hi];
   const fmt = (v) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: decimals });
@@ -27,7 +35,7 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
     return `<rect class="hit" x="${left}" y="0" width="${Math.max(6, right - left)}" height="${H}"
       data-tip="${esc(shortDate(p.x))} · ${esc(fmt(p.y))}${esc(unit)}" data-x="${p.X}" data-y="${p.Y}"/>`;
   }).join('');
-  const showDots = pts.length <= 40;
+  const showDots = pts.length > 1 && pts.length <= 14;
   const end = pts[pts.length - 1];
   return `<div class="chart-now num"><b>${fmt(end.y)}${esc(unit)}</b> le ${esc(shortDate(end.x))}</div><div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}">
     <svg viewBox="0 0 ${W} ${H}">
@@ -38,9 +46,9 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
         ${points.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end">${esc(shortDate(points[points.length - 1].x))}</text>` : ''}
       </g>
       ${goal == null ? '' : `<line class="goal-line" x1="${padL}" x2="${W - padR}" y1="${sy(goal)}" y2="${sy(goal)}"/><text class="goal-txt" x="${padL + 4}" y="${sy(goal) + (goal > ys[0] ? 13 : -6)}">Objectif ${fmt(goal)}${esc(unit)}</text>`}
-      ${area ? `<path class="area" d="${area}" fill="${color}"/>` : ''}
-      <path class="series" d="${d}" stroke="${color}"/>
-      ${showDots ? pts.map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="4.5" fill="${color}"/>`).join('') : ''}
+      ${area ? `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.24"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs><path class="area" d="${area}" fill="url(#${g})"/>` : ''}
+      <path class="series" pathLength="1" d="${d}" stroke="${color}"/>
+      ${showDots ? pts.slice(0, -1).map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="4" fill="${color}"/>`).join('') : ''}<circle class="now-dot" cx="${end.X}" cy="${end.Y}" r="6" fill="${color}"/>
       <line class="cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" style="display:none"/>
       ${bands}
     </svg>

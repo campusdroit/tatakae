@@ -1,7 +1,7 @@
 // Feuille « Remplacer » : partagée par la bibliothèque, l'éditeur, la séance guidée et la séance en cours.
 import { icon } from '../core/icons.js';
 import { esc, openSheet } from '../core/ui.js';
-import { figure, animateFigures } from '../art/figure.js';
+import { animateFigures, exo } from '../art/figure.js';
 import { EX, ZONES } from '../data/exercises.js';
 import { DIFF } from '../data/library.js';
 import { BODY } from '../data/injuries.js';
@@ -11,7 +11,7 @@ const TIER = { equiv: ['Équivalent', 'sage'], proche: ['Proche', 'sun'] };
 
 export function altCard(x, action = 'choose', label = 'Choisir') {
   const e = x.e; const [t, c] = TIER[x.tier];
-  return `<article class="alt"><button class="fg ${ZONES[e.zone].color}" data-a="peek" data-id="${e.id}" aria-label="Voir ${esc(e.name)} en action">${figure(e.id)}</button>
+  return `<article class="alt"><button class="fg ${ZONES[e.zone].color}" data-a="peek" data-id="${e.id}" aria-label="Voir ${esc(e.name)} en action">${exo(e.id)}</button>
     <div class="grow"><h3>${esc(e.name)}</h3>
       <p class="tags"><span class="tag ${c}">${t}</span><span class="tag">${esc(gearText(e))}</span><span class="tag">${DIFF[e.lvl]}</span></p>
       <dl><dt>En commun</dt><dd>${esc(muscles(x.common))}</dd>
@@ -23,7 +23,7 @@ export function altCard(x, action = 'choose', label = 'Choisir') {
 
 export function peek(id) {
   const e = EX[id];
-  openSheet({ title: esc(e.name), body: `${figure(id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${e.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${e.err.length ? `<h3 class="mini-h">Erreurs fréquentes</h3><ul class="dots">${e.err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${e.easier ? `<p><b>Plus facile.</b> ${esc(e.easier)}</p>` : ''}${e.warn ? `<p class="note coral"><span>${esc(e.warn)}</span></p>` : ''}` });
+  openSheet({ title: esc(e.name), body: `${exo(id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${e.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${e.err.length ? `<h3 class="mini-h">Erreurs fréquentes</h3><ul class="dots">${e.err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${e.easier ? `<p><b>Plus facile.</b> ${esc(e.easier)}</p>` : ''}${e.warn ? `<p class="note coral"><span>${esc(e.warn)}</span></p>` : ''}` });
   animateFigures();
 }
 

@@ -9,7 +9,7 @@ import { icon, habitIcon, HABIT_ICONS } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { forWeek, phrase } from '../core/motivation.js';
 import { rise, medal } from '../art/scenes.js';
-import { figure } from '../art/figure.js';
+import { exo } from '../art/figure.js';
 import { esc, toast, openSheet, confirmSheet, bar, plural, fmtNum, confetti } from '../core/ui.js';
 import { lineChart } from '../core/charts.js';
 import { weekSummary, computePoints, levelFor, badges, activeWeeks, series } from '../core/stats.js';
@@ -60,7 +60,7 @@ function heatmap(days, workouts) {
     cells.push(`<i class="l${lvl} ${off ? 'off' : ''} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" title="${esc(shortDate(k))}"></i>`);
   }
   return `<div class="reg" role="img" aria-label="Régularité des 12 dernières semaines">${cells.join('')}</div>
-    <div class="reg-key"><span style="--k:var(--butter)">Suivi rempli</span><span style="--k:var(--apricot)">Activité ou séance minimale</span><span style="--k:var(--coral)">Séance</span>${rest ? '<span class="k-off">Pause</span>' : ''}</div>`;
+    <div class="reg-key"><span style="--k:color-mix(in srgb, var(--coral) 32%, var(--surface))">Suivi rempli</span><span style="--k:color-mix(in srgb, var(--coral) 62%, var(--surface))">Activité ou séance minimale</span><span style="--k:var(--coral)">Séance</span>${rest ? '<span class="k-off">Pause</span>' : ''}</div>`;
 }
 
 const ASSISTED = 'assisted-pullup'; // ici la charge est une aide : le record est la plus petite
@@ -80,7 +80,7 @@ function performances(workouts) {
   if (!top.length) return `<p class="empty">Tes records s’afficheront ici après tes premières séances.</p>`;
   return `<div class="list">${top.map(([id, m]) => {
     const ex = EX[id]; const cardio = isCardio(ex); const val = (v) => (cardio ? `${fmtNum(v / 60, 1)} min` : `${v}${ex.type === 'time' ? ' s' : ''}`);
-    return `<a class="list-item" href="#/sport/exercice/${id}"><span class="thumb fg">${figure(id)}</span>
+    return `<a class="list-item" href="#/sport/exercice/${id}"><span class="thumb fg">${exo(id)}</span>
       <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle num">${plural(m.count, 'série', 'séries')}, première à ${val(m.first.v)}</span></span>
       <span style="text-align:right"><span class="h2 num">${m.kg ? `${String(m.kg).replace('.', ',')} kg` : val(m.best)}</span><br><span class="hint">${id === ASSISTED && m.kg ? 'aide la plus légère' : 'record'}</span></span></a>`;
   }).join('')}</div>`;

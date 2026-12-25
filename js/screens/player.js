@@ -10,7 +10,7 @@ import { WK, FORMATS, buildSession } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { afterEffort, phrase, companion } from '../core/motivation.js';
 import { edge } from '../core/layout.js';
-import { figure, animateFigures } from '../art/figure.js';
+import { figure, animateFigures, viewer, exo } from '../art/figure.js';
 import { activeInjuries, verdict, BODY_BY } from '../data/injuries.js';
 import { isAvoided } from '../core/training.js';
 import { beep, keepAwake, releaseAwake } from '../core/device.js';
@@ -169,7 +169,7 @@ function readyView() {
 
 function workView() {
   const st = cur(); const ex = curEx(); const next = S.steps[nextIndex(S.i)]; const isTime = ex.type === 'time';
-  return `<div class="player">${stage(ZONES[ex.zone].color, figure(ex.id, { live: true }))}
+  return `<div class="player">${stage(ZONES[ex.zone].color, viewer(ex.id, { prim: ex.prim || EX[ex.id]?.prim, sec: ex.sec || EX[ex.id]?.sec }))}
     <div class="player-main">
       <p class="over" style="margin:0">${esc(st.block)}${st.rounds > 1 ? `, tour ${st.round} sur ${st.rounds}` : ''}</p>
       <h1>${esc(ex.name)}</h1>
@@ -186,7 +186,7 @@ function workView() {
 
 function restView() {
   const next = S.steps[S.nextI]; const ex = EX[next.exId];
-  return `<div class="player">${stage('sky', figure(ex.id, { live: true }))}
+  return `<div class="player">${stage('sky', exo(ex.id, { live: true }))}
     <div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(left(), cur().rest)}
       <p class="subtle" style="margin:18px 0 2px">À suivre</p><h2>${esc(ex.name)}</h2><p class="muted num">${targetLabel(ex, next.target)}</p></div>
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="moreRest">+15 s</button><button class="btn" data-a="skipRest">C’est reparti</button></div></div></div>`;
@@ -310,7 +310,7 @@ const screen = {
     howto(el, ev) {
       ev.preventDefault();
       const ex = curEx();
-      openSheet({ title: esc(ex.name), body: `${figure(ex.id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${ex.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><ul class="dots">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` });
+      openSheet({ title: esc(ex.name), body: `${exo(ex.id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${ex.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><ul class="dots">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` });
       animateFigures();
     },
     swap() {

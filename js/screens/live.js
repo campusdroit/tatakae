@@ -8,7 +8,7 @@ import { edge } from '../core/layout.js';
 import { esc, plural, openSheet, confirmSheet, toast, fmtNum } from '../core/ui.js';
 import { beep, keepAwake, releaseAwake } from '../core/device.js';
 import { afterEffort, phrase } from '../core/motivation.js';
-import { figure, hasFigure } from '../art/figure.js';
+import { hasFigure, viewer, exo } from '../art/figure.js';
 import { EX, ZONES } from '../data/exercises.js';
 import { BODY, BODY_BY, loadOf } from '../data/injuries.js';
 import { uid } from '../core/db.js';
@@ -123,13 +123,13 @@ async function replaceWith(id, { reason, zone, harder } = {}) {
 const top = (pct, right) => `<div class="player-top"><button class="icon-btn" data-a="lvQuit" aria-label="Quitter">${icon('x')}</button><div class="player-progress"><i style="width:${pct * 100}%"></i></div>${right}</div>`;
 const pctOf = () => { const l = L().items.filter((i) => !i.skipped); const t = l.reduce((s, i) => s + (i.partial ? i.log.length : i.sets), 0); return t ? l.reduce((s, i) => s + i.log.length, 0) / t : 0; };
 const head = () => top(pctOf(), `<button class="icon-btn" data-a="lvPlan" aria-label="Voir le plan de la séance">${icon('list')}</button><button class="icon-btn" data-a="lvPause" aria-label="Pause">${icon('pause')}</button>`);
-const stage = (e, cls) => `<div class="stage ${cls || ZONES[e.zone].color}">${head()}${figure(e.id, { live: true })}${edge}</div>`;
+const stage = (e, cls) => `<div class="stage ${cls || ZONES[e.zone].color}">${head()}${viewer(e.id, { prim: e.prim, sec: e.sec })}</div>`;
 const timer = (left, total) => `<div class="timer" data-timer role="timer"><div class="big"><span>${mmss(left)}</span><small>${left >= 60 ? '' : 's'}</small></div><div class="bar" style="--c:var(--ink)"><i style="width:${Math.min(100, (left / total) * 100)}%"></i></div></div>`;
 const setDots = (it) => (it.sets > 1 ? `<div class="setdots" aria-hidden="true">${Array.from({ length: it.sets }, (_, k) => `<i class="${k < it.log.length ? 'on' : k === it.log.length ? 'now' : ''}"></i>`).join('')}</div>` : '');
 
 function readyView() {
   const l = L();
-  return `<div class="player"><div class="stage ${ZONES[EX[l.items[0].ex].zone].color}">${top(0, '')}${figure(l.items[0].ex, { live: true })}${edge}</div>
+  return `<div class="player"><div class="stage ${ZONES[EX[l.items[0].ex].zone].color}">${top(0, '')}${exo(l.items[0].ex, { live: true })}${edge}</div>
     <div class="player-main"><h1>${esc(l.name)}</h1><p class="muted">${plural(l.items.length, 'exercice', 'exercices')}${l.short ? `, version courte, environ ${shortMin(l.items)} min` : ''}</p>
       <div class="list" style="text-align:left">${l.items.map((i) => `<div class="list-item" style="min-height:50px"><span class="grow nm">${esc(EX[i.ex].name)}</span><span class="subtle num">${paramText(i)}</span></div>`).join('')}</div>
       ${canFrame() && !l.short ? `<div class="chips wrap" style="margin-top:16px"><button class="chip" data-a="lvFrame" data-v="warm" aria-pressed="${framed('warm')}">Échauffement, ${shortMin(warmupFor(l.items.filter((i) => !i.w), l.place))} min</button><button class="chip" data-a="lvFrame" data-v="cool" aria-pressed="${framed('cool')}">Retour au calme, ${shortMin(cooldownFor(l.items.filter((i) => !i.w), l.place))} min</button></div>` : ''}
@@ -205,7 +205,7 @@ export function recap(w, before) {
     ${vol ? `<p style="margin:20px 0 0"><b class="num">${fmtNum(vol, 0)} kg</b> soulevés au total <span class="subtle">(charge notée × répétitions)</span></p>` : ''}
     ${prev ? `<p class="note sage" style="margin-top:16px"><span><b>Par rapport au ${esc(shortDate(prev.date))} :</b> ${d(sets - ps)} série${Math.abs(sets - ps) > 1 ? 's' : ''}${vol && pv ? `, ${d(vol - pv)} kg au total` : ''}, ${d(w.minutes - prev.minutes)} min.</span></p>` : ''}
     <div class="list" style="margin-top:14px">${list.map((i) => { const e = EX[i.ex]; const h = exHistory(i.ex, hist).find((x) => x.sets.length); const f = i.fb || {}; const kg = topKg(i); const hk = h && topKg(h); const why = [REPDIFF[f.diff], TECH[f.tech]].filter(Boolean).join(', ');
-    return `<div class="list-item"><span class="thumb fg ${e ? ZONES[e.zone].color : ''}">${figure(i.ex)}</span><span class="grow"><span class="nm">${esc(e?.name || i.name || 'Exercice')}</span><br><span class="num">${i.sets.length ? esc(setsText(i)) : 'Non fait'}</span>
+    return `<div class="list-item"><span class="thumb fg ${e ? ZONES[e.zone].color : ''}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(e?.name || i.name || 'Exercice')}</span><br><span class="num">${i.sets.length ? esc(setsText(i)) : 'Non fait'}</span>
       ${why ? `<br><span class="subtle">${why}</span>` : ''}${f.pain && f.pain !== 'aucune' ? `<br><span class="adapt small">Douleur ${f.pain === 'legere' ? 'légère' : 'importante'}${f.zone ? ` : ${BODY_BY[f.zone].label.toLowerCase()}` : ''}</span>` : ''}${f.note ? `<br><span class="subtle">« ${esc(f.note)} »</span>` : ''}
       ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>${extra ? `<p class="small muted" style="margin:12px 0 0">Et ${plural(extra, 'exercice', 'exercices')} d’échauffement ou de retour au calme.</p>` : ''}`;
 }
@@ -300,7 +300,7 @@ export default {
     },
     lvPlan() {
       const l = L(); const st = (i) => (i.skipped ? 'Passé' : i.fb ? 'Fait' : i.log.length ? `${i.log.length} sur ${i.sets}` : paramText(i));
-      const s = openSheet({ title: 'Le plan', body: `<div class="list">${l.items.map((i, k) => { const free = !i.fb && !i.skipped; return `<button class="list-item" data-a="to" data-k="${k}" ${free ? '' : 'disabled'} style="${free ? '' : 'opacity:.55'}"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${figure(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${st(i)}</span></span>${k === l.i ? '<span class="tag coral">En cours</span>' : ''}</button>`; }).join('')}</div>`,
+      const s = openSheet({ title: 'Le plan', body: `<div class="list">${l.items.map((i, k) => { const free = !i.fb && !i.skipped; return `<button class="list-item" data-a="to" data-k="${k}" ${free ? '' : 'disabled'} style="${free ? '' : 'opacity:.55'}"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${st(i)}</span></span>${k === l.i ? '<span class="tag coral">En cours</span>' : ''}</button>`; }).join('')}</div>`,
         actions: { to: async (el) => { s.close(); if (l.phase === 'feedback') { toast('Termine d’abord ton retour', 'info'); return; } l.i = Number(el.dataset.k); await enterWork(); } } });
     },
     async lvPause() { const l = L(); if (l.pausedAt) unpause(); else l.pausedAt = Date.now(); await commit(); },

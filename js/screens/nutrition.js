@@ -42,10 +42,10 @@ function mealLine(date, slot, m, dayRec) {
       <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(mealName(m))}</h3>
       <div style="margin-bottom:4px">${tag(m, log)}</div>
       ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : `${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}${m.n ? `, ${m.n} portion${m.n > 1 ? 's' : ''}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
-      <div class="meal-acts">
+      </div><div class="meal-acts">
         <button class="txt-btn ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}">${status === 'eaten' ? `${icon('check')} Mangé` : 'Mangé'}</button>
-        ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'Je mange à l’extérieur'}</button>`}
-        <button class="txt-btn" data-a="swap" ${attrs}>Changer</button></div></div></article>`;
+        ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'À l’extérieur'}</button>`}
+        <button class="txt-btn" data-a="swap" ${attrs}>Changer</button></div></article>`;
 }
 
 // Menus du jour face au repère : s'ils sont en dessous, on propose d'ajouter, jamais de retirer
@@ -68,11 +68,11 @@ async function weekView() {
   const cover = R[(dp.dinner || dp.lunch || {}).r];
   return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et ton planning.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
     <section class="sec"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></section>
-    <div class="cols" style="margin-top:8px"><div>
-      <div class="who-h"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
+    <div class="cols"><div>
+      <section class="sec"><div class="who-h" style="margin-top:0"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
       ${off ? `<p class="note sage" style="margin-bottom:10px">${icon('pause')}<span><b>Menus en pause ce jour-là.</b> Rien à préparer. Tu peux noter un repas si tu en as envie. <a href="#/reglages/pause">Gérer</a></span></p>` : ''}
       ${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}
-      ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}
+      ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>
       ${dayFood(dp, target)}</div>
     <div>${sec('Pour t’aider', `<div class="list">
       <a class="list-item" href="#/nutrition/envies"><span class="thumb coral">${icon('love')}</span><span class="grow"><span class="nm">J’ai envie de…</span><br><span class="subtle">Une recette selon ton envie et ta cuisine</span></span>${icon('right', 'chev')}</a>
@@ -93,12 +93,12 @@ async function recipeView(id, query = {}) {
   if (!r) return page(banner({ back: 'nutrition', title: 'Recette introuvable' }), '');
   const pc = portionCost(r, await context([], ctx.plan)); const k = portions / r.servings;
   const f = fit(r, state.profile.kitchen); const ways = f.ok ? f.can : f.all.slice(0, 1); const v = ways[way] || ways[0]; const aids = aidsOf(r, state.profile.kitchen);
-  return `<header class="stage sage">${topbar({ backBtn: 'nutrition' })}<div class="rec-hero" style="padding:4px 0 54px">${plate(id)}</div>${edge}</header>
-    <div class="wrap"><p class="over num" style="margin-top:14px">${v.time || r.time} min, ${esc(r.level)}, ${r.servings} portion${r.servings > 1 ? 's' : ''}, env. ${money(pc.cost)} la portion${pc.unknown ? ' (incomplet)' : ''}</p>
+  return `<header class="rec-top">${topbar({ backBtn: 'nutrition' })}<div class="rec-hero">${plate(id, '', { big: true })}</div></header>
+    <div class="wrap"><div class="rec-head"><p class="over num">${v.time || r.time} min, ${esc(r.level)}, ${r.servings} portion${r.servings > 1 ? 's' : ''}, env. ${money(pc.cost)} la portion${pc.unknown ? ' (incomplet)' : ''}</p>
       <h1>${esc(r.name)}</h1>
       <div class="row wrap" style="gap:7px;margin-top:16px">${r.balance.map((b) => `<span class="tag ${BALANCE[b].color}">${BALANCE[b].label}</span>`).join('')}${r.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>
       <button class="btn block" style="margin-top:22px;max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
-      <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button>
+      <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button></div>
       <div class="split">${sec('Ingrédients', `<div class="row between" style="margin-bottom:8px"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div><ul class="ingredients">${r.ingredients.map(([q, u, n]) => `<li><span class="qty">${esc(fmtQty(q * k, u))}</span><span>${esc(n)}</span></li>`).join('')}</ul>`)}
       <div>${numbersOn() ? sec('Dans une portion', nutLine(r.id)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 14px"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
         ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:16px">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}

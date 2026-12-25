@@ -3,10 +3,10 @@
 import { state, saveExPrefs, saveCustomEx, putSession } from '../core/state.js';
 import { shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { banner, page, sec, topbar, edge } from '../core/layout.js';
+import { banner, page, sec, topbar } from '../core/layout.js';
 import { esc, toast, openSheet, confirmSheet, plural } from '../core/ui.js';
 import { lineChart } from '../core/charts.js';
-import { figure, hasFigure, movement } from '../art/figure.js';
+import { hasFigure, viewer, exo } from '../art/figure.js';
 import { muscleMap } from '../art/muscles.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { GROUPS, GEAR, KINDS, DIFF, PLACES, PATTERNS } from '../data/library.js';
@@ -27,7 +27,7 @@ const matches = (e) => (!f.q || norm(f.q).split(/\s+/).every((w) => norm(`${e.na
 function card(e) {
   const no = whyNot(e); const p = pref(e.id);
   const n = pickFor ? (state.sessions.find((s) => s.id === pickFor)?.items || []).filter((i) => i.ex === e.id).length : 0;
-  return `<div class="exo ${no ? 'dim' : ''}"><a href="#/sport/exercice/${e.id}"><span class="fg ${ZONES[e.zone].color}">${figure(e.id)}${p.fav ? `<i class="fav">${icon('star')}</i>` : ''}</span>${esc(e.name)}<small>${esc(no || gearText(e))}</small></a>
+  return `<div class="exo ${no ? 'dim' : ''}"><a href="#/sport/exercice/${e.id}"><span class="fg ${ZONES[e.zone].color}">${exo(e.id)}${p.fav ? `<i class="fav">${icon('star')}</i>` : ''}</span>${esc(e.name)}<small>${esc(no || gearText(e))}</small></a>
     ${pickFor ? `<button class="add ${n ? 'on' : ''}" data-a="libAdd" data-id="${e.id}" aria-label="Ajouter ${esc(e.name)}">${icon(n ? 'check' : 'plus')}</button>` : ''}</div>`;
 }
 function listHtml() {
@@ -94,7 +94,7 @@ async function add(sid, id) {
 const PREFS = [['fav', 'Favori', 'star'], ['avoid', 'À éviter', 'x'], ['nogear', 'Pas dans mon équipement', 'dumbbell'], ['unable', 'Pas pour moi en ce moment', 'pause'], ['keep', 'À garder dans mes séances', 'check'], ['vary', 'À varier', 'refresh'], ['meh', 'Je l’aime moins', 'minus']];
 
 // Variantes du même geste, avec leur fiche : la plus proche qui soit faisable et autorisée
-const ladder = (id) => [[-1, 'Variante plus accessible'], [1, 'Variante plus exigeante']].map(([d, l]) => { const v = variant(id, d); return v ? `<a class="list-item" href="#/sport/exercice/${v}"><span class="thumb fg ${ZONES[EX[v].zone].color}">${figure(v)}</span><span class="grow"><span class="subtle">${l}</span><br><span class="nm">${esc(EX[v].name)}</span></span>${icon('right', 'chev')}</a>` : ''; }).join('');
+const ladder = (id) => [[-1, 'Variante plus accessible'], [1, 'Variante plus exigeante']].map(([d, l]) => { const v = variant(id, d); return v ? `<a class="list-item" href="#/sport/exercice/${v}"><span class="thumb fg ${ZONES[EX[v].zone].color}">${exo(v)}</span><span class="grow"><span class="subtle">${l}</span><br><span class="nm">${esc(EX[v].name)}</span></span>${icon('right', 'chev')}</a>` : ''; }).join('');
 export function exerciseView(id, workouts) {
   const e = EX[id]; if (!e) return libraryView();
   const all = exHistory(id, workouts); const hist = all.filter((h) => h.sets.length); const no = whyNot(e); const p = pref(id);
@@ -103,13 +103,13 @@ export function exerciseView(id, workouts) {
   const val = (h) => Math.max(...h.sets.map((x) => x.reps || x.sec || 0)) / (h.mode === 'cardio' ? 60 : 1);
   const unit = isCardio(e) ? ' min' : e.type === 'time' ? ' s' : ' rép.';
   const sg = all.length ? suggest(defaults(id), workouts) : null;
-  return `<header class="stage ${ZONES[e.zone].color}">${topbar({ backBtn: 'sport/exercices' })}${figure(id, { live: true })}${edge}</header><div class="wrap">
-    <p class="over" style="margin-top:14px">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
+  return `${topbar({ backBtn: 'sport/exercices' })}<div class="wrap"><div class="split exo-top"><div class="exo-head">${viewer(id, { prim: e.prim, sec: e.sec, full: true })}</div><div class="exo-id">
+    <p class="over" style="margin-top:18px">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
     <p class="tags" style="margin-top:16px"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span></p>
     ${no ? `<p class="note coral" style="margin-top:18px"><span><b>Non proposé dans tes séances.</b> ${esc(no)}.</span></p>` : ''}
-    <button class="btn block" style="margin-top:20px" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button>
+    <button class="btn block" style="margin-top:20px" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button></div></div>
     <div class="split"><div>
-      ${hasFigure(id) ? sec('Le mouvement', `<div class="poses"><figure>${figure(id, { pose: 0 })}<figcaption>Départ</figcaption></figure><figure>${figure(id, { pose: 1, muscles: e.prim })}<figcaption>Arrivée</figcaption></figure><figure class="mv">${movement(id)}<figcaption>Mouvement</figcaption></figure></div>${e.prim.length ? `<p class="subtle pose-key"><span class="key km"></span>Zones qui travaillent, quand elles sont visibles sous cet angle.</p>` : ''}`) : '<section class="sec"><p class="note"><span>Pas de démonstration pour cet exercice : tu l’as ajouté à la main.</span></p></section>'}
+      ${hasFigure(id) ? sec('Départ et arrivée', `<div class="poses"><figure>${exo(id, { pose: 0 })}<figcaption>Départ</figcaption></figure><figure>${exo(id, { pose: 1, muscles: e.prim, sec: e.sec })}<figcaption>Arrivée</figcaption></figure></div>${e.prim.length ? `<p class="subtle pose-key"><span class="key km"></span>Muscles qui travaillent. Fais tourner le personnage plus haut pour les voir de tous les côtés.</p>` : ''}`) : '<section class="sec"><p class="note"><span>Pas de démonstration pour cet exercice : tu l’as ajouté à la main.</span></p></section>'}
       ${e.steps.length ? sec('Comment faire', `<ol class="steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${e.cues.length ? `<p><b>À garder en tête.</b> ${esc(e.cues.join('. '))}.</p>` : ''}${e.pat ? `<p><b>Respiration.</b> ${PATTERNS[e.pat][1]}</p>` : ''}`) : ''}
       ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:14px"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:14px"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
     </div><div>

@@ -1,6 +1,7 @@
 // Assiettes illustrées, vues de dessus, composées à partir de la recette.
 // Même langage pour toutes : un contenant, un fond, des ingrédients posés.
 import { seeded } from '../core/dates.js';
+import { PHOTOS } from '../data/photos.js';
 
 const C = { cream: '#FBF3DF', pasta: '#F2D795', red: '#D9553D', redL: '#EB8468', green: '#6F8F56', greenD: '#48683F', greenL: '#B9CB8E', yolk: '#F0A93B', brown: '#A9683F', brownD: '#5B3527', berry: '#A33A50', orange: '#E88B42', white: '#FFFCF3', oat: '#DDBB86', plum: '#5C3B4B', rice: '#FAF1DA' };
 const el = (x, y, rx, ry, f, o = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`;
@@ -151,9 +152,19 @@ const V = {
   mug: (d, id) => `<path d="M34-12h12a12 12 0 0 1 0 24H34" fill="none" stroke="#EFC5A0" stroke-width="8"/><circle cx="-4" r="44" fill="#F4D3B2"/><circle cx="-4" r="36" fill="${d.base}"/><g transform="translate(-4 0)">${scatter(id, d.i, 30)}</g>`,
 };
 
-export function plate(id, cls = '') {
+// Image du plat (js/data/photos.js, installée par scripts/plats.py), chargée quand elle approche de l'écran. Tant qu'elle n'est pas là, sa couleur
+// dominante tient la place ; si elle manque ou échoue, le dessin ci-dessous la remplace.
+export function plate(id, cls = '', { big = false } = {}) {
+  const p = PHOTOS[id]; if (!p) return drawn(id, cls);
+  return `<span class="dish ${cls}" style="--ph:${p.c}" data-dish="${id}" aria-hidden="true"><img src="./icons/plats/${id}-${p.v}${big || cls === 'big-dish' ? '' : '-m'}.jpg" alt="" loading="${big ? 'eager' : 'lazy'}" decoding="async"></span>`;
+}
+const shown = (e) => { const i = e.target; if (i.tagName === 'IMG' && i.parentElement?.dataset.dish) i.classList.add('in'); };
+const missing = (e) => { const i = e.target; const s = i.tagName === 'IMG' && i.parentElement; if (!s?.dataset?.dish) return; const h = document.createElement('div'); h.innerHTML = drawn(s.dataset.dish, ''); s.replaceChildren(h.firstElementChild.firstElementChild); };
+if (typeof document !== 'undefined') { document.addEventListener('load', shown, true); document.addEventListener('error', missing, true); }
+
+function drawn(id, cls = '') {
   const d = D[id] || { v: 'plate', base: '#EFE6C8', i: [['leaf', 5], ['cherry', 5]] };
-  return `<svg class="dish ${cls}" viewBox="-62 -62 124 124" aria-hidden="true">${V[d.v](d, id)}</svg>`;
+  return `<span class="dish ${cls}"><svg viewBox="-62 -62 124 124" aria-hidden="true">${V[d.v](d, id)}</svg></span>`;
 }
 // Assiette vide : repas libre, restaurant…
-export const emptyPlate = (cls = '') => `<svg class="dish ${cls}" viewBox="-62 -62 124 124" aria-hidden="true">${plateRim}<path d="M-9-20v14a5 5 0 0 0 10 0v-14M-4-20v40M14 20V-20c-6 4-7 16-5 24h5" fill="none" stroke="#2F4A40" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const emptyPlate = (cls = '') => `<span class="dish none ${cls}"><svg viewBox="-62 -62 124 124" aria-hidden="true">${plateRim}<path d="M-9-20v14a5 5 0 0 0 10 0v-14M-4-20v40M14 20V-20c-6 4-7 16-5 24h5" fill="none" stroke="#2F4A40" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;

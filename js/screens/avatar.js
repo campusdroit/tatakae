@@ -7,7 +7,7 @@ import { state, saveSettings } from '../core/state.js';
 import { toast } from '../core/ui.js';
 import { app } from '../app.js';
 
-const HEAD = '79 1 42 42'; const BODY = '58 6 84 138';
+const HEAD = '77 -3 46 46'; const BODY = '58 -4 84 152';
 const group = (title, cls, inner) => `<section class="sec" role="group" aria-label="${title}"><h2 class="av-h">${title}</h2><div class="${cls}">${inner}</div></section>`;
 const tile = (k, v, label, box, more = {}) => { const a = getAvatar(); return `<button class="av-tile" data-a="avSet" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${figure('step-jack', { avatar: { ...a, ...more, [k]: v }, pose: 0, box, bare: true })}<span>${label}</span></button>`; };
 const dot = (k, v, label, c1, c2 = c1) => `<button class="av-dot" data-a="avSet" data-k="${k}" data-v="${v}" aria-pressed="${getAvatar()[k] === v}" aria-label="${label}" title="${label}"><svg viewBox="0 0 40 40" aria-hidden="true">${c1 === c2 ? `<circle cx="20" cy="20" r="16" fill="${c1}"/>` : `<path d="M20 4a16 16 0 0 0 0 32Z" fill="${c1}"/><path d="M20 4a16 16 0 0 1 0 32Z" fill="${c2}"/>`}</svg></button>`;
@@ -18,7 +18,7 @@ export function avatarView() {
   const dots = (title, key, list, two) => `<section class="sec" role="group" aria-label="${title}"><h2 class="av-h">${legend(title, name(list)(a[key]))}</h2><div class="av-dots">${Object.entries(list).map(([v, x]) => dot(key, v, x[0], x[1], two ? x[2] : x[1])).join('')}</div></section>`;
   return `<div class="av"><header class="stage av-stage">${topbar({ back: 'reglages' })}
       <div class="av-pair" aria-hidden="true">${figure('@salut', { live: true, box: '58 -4 92 150' })}${figure('goblet-squat', { live: true, box: '58 -4 92 150' })}</div>${edge}</header>
-    <div class="wrap"><h1 style="margin-top:18px">Mon avatar</h1><p class="muted" style="margin-top:10px">Il t’accompagne dans toute l’app et montre les exercices. Chaque choix est enregistré tout de suite.</p>
+    <div class="wrap"><h1 style="margin-top:18px">Mon avatar</h1><p class="muted" style="margin-top:10px">Il t’accompagne dans toute l’app. Les démonstrations 3D des exercices reprennent sa coiffure, ses couleurs et sa tenue. Chaque choix est enregistré tout de suite.</p>
       ${group('Personnage', 'av-tiles two', tile('body', 'f', 'Féminin', BODY) + tile('body', 'm', 'Masculin', BODY))}
       ${group('Coiffure', 'av-tiles', Object.entries(CUTS).map(([v, l]) => tile('cut', v, l, HEAD)).join(''))}
       ${dots('Couleur des cheveux', 'hair', HAIRS)}

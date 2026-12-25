@@ -2,7 +2,7 @@
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
-import { esc, bar, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
+import { esc, bar, rings, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
 import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
@@ -45,6 +45,19 @@ function summary(planned, done, dayPlan, slot) {
   const when = { breakfast: 'au petit-déjeuner', lunch: 'à midi', snack: 'en collation', dinner: 'ce soir' }[slot];
   const move = done.length ? `${done[0].kind === 'activity' ? 'Activité' : 'Séance'} faite, ${done[0].minutes || '—'} min.` : planned ? `Au programme : ${esc(lower(planned.name))}.` : paused('seances') ? 'Pause en cours, rien n’est attendu.' : 'Pas de séance aujourd’hui.';
   return `${move}${dish ? ` Et ${when}, ${esc(dish)}.` : ''}`;
+}
+
+// Aujourd'hui en un regard : ce qui est fait et ce qui reste. Les mêmes données que plus bas, sans nouveau calcul ni score.
+function daySummary(planned, done, day, dayPlan) {
+  const off = paused('seances'); const quiet = paused('quotidien'); const min = done.reduce((s, w) => s + (w.minutes || 0), 0); const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0;
+  const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const slots = Object.keys(dayPlan); const ate = slots.filter((s) => day.meals?.[s]?.status).length;
+  const third = list.length ? { l: 'Habitudes', a: ticks, b: list.length } : { l: 'Repas notés', a: ate, b: slots.length };
+  const rows = [
+    { l: 'Bouger', c: 'var(--coral)', v: done.length ? 1 : 0, t: done.length ? `${min || '—'}<small> min</small>` : off ? '<small>En pause</small>' : planned ? '<small>Prévu, à ton rythme</small>' : '<small>Jour de repos</small>' },
+    { l: 'Eau', c: 'var(--water)', v: n / goal, t: `${n}<small>${quiet ? ' verres' : `/${goal} verres`}</small>` },
+    { l: third.l, c: 'var(--sage)', v: third.b ? third.a / third.b : 0, t: `${third.a}<small>${quiet ? '' : `/${third.b}`}</small>` },
+  ];
+  return sec('Aujourd’hui', `<div class="day-sum">${rings(rows)}<div class="ds">${rows.map((r) => `<div style="--c:${r.c}"><span class="l">${r.l}</span><b class="num">${r.t}</b></div>`).join('')}</div></div>`);
 }
 
 function session(planned, done, away) {
@@ -174,14 +187,14 @@ export default {
     return `
       <header class="home-top ${moment()}">
         ${landscape()}
-        <div class="home-fig" aria-hidden="true">${figure(pose, { live: true })}</div>
+        <div class="home-fig" aria-hidden="true">${figure(pose, { live: true, box: '58 -4 92 150', bare: true, dark: moment() === 'nuit' })}</div>
         ${topbar()}
         <div class="ban-in"><p class="over">${esc(longDate(t))}</p>
           <h1>${greeting()}${p.firstName ? `,<br>${esc(p.firstName)}` : ''}</h1>
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
       <div class="cols home-cols">
-        <div><div class="wrap">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })}</div></div>
+        <div><div class="wrap">${pauseCard({ gap: lastWorkoutGap(workouts) })}${daySummary(planned, done, day, dp)}${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })}</div></div>
         <div>
           <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
             ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>

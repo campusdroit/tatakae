@@ -3,7 +3,7 @@ import { state, allWorkouts, addWorkout, deleteWorkout } from '../core/state.js'
 import { today, shortDate, monthName } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
-import { figure } from '../art/figure.js';
+import { figure, exo } from '../art/figure.js';
 import { weekStrip } from './home.js';
 import { esc, toast, confirmSheet, confetti, plural } from '../core/ui.js';
 import { plannedWorkout, workoutsOn, lastWorkoutGap } from '../core/stats.js';
@@ -115,7 +115,7 @@ async function workoutDetail(id) {
       ${adv ? `<div class="note ${adv.kind === 'up' ? 'sage' : 'coral'}" style="margin-top:22px"><div>${esc(adv.text)}<br><button class="btn small secondary" style="margin-top:10px" data-a="wkLevel" data-w="${w.id}" data-d="${adv.kind === 'up' ? 1 : -1}">Passer au niveau ${lvl + 1 + (adv.kind === 'up' ? 1 : -1)}</button></div></div>` : ''}
       <div class="row between" style="margin-top:22px"><span>Niveau de la séance<br><span class="subtle">Tu peux le changer quand tu veux</span></span><div class="stepper"><button data-a="wkLevel" data-w="${w.id}" data-d="-1" ${lvl ? '' : 'disabled'} aria-label="Niveau plus doux">${icon('minus')}</button><span class="val">${lvl + 1}</span><button data-a="wkLevel" data-w="${w.id}" data-d="1" ${lvl < 4 ? '' : 'disabled'} aria-label="Niveau plus exigeant">${icon('plus')}</button></div></div></section>
     <div>${blocks.map((b) => sec(esc(b.label), `<div class="list">${b.items.map((st) => { const ex = EX[st.exId]; return `
-      <a class="list-item" href="#/sport/exercice/${ex.id}"><span class="thumb fg ${ZONES[ex.zone].color}">${figure(ex.id)}</span>
+      <a class="list-item" href="#/sport/exercice/${ex.id}"><span class="thumb fg ${ZONES[ex.zone].color}">${exo(ex.id)}</span>
         <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle">${ZONES[ex.zone].label}${st.light ? ', <span class="adapt">allégé</span>' : st.instead ? `, <span class="adapt">remplace ${esc(EX[st.instead].name.toLowerCase())}</span>` : ''}</span></span>
         <span class="num" style="font-weight:600;white-space:nowrap">${targetLabel(ex, st.target)}</span></a>`; }).join('')}</div>`, { link: b.rounds > 1 ? `<span class="subtle">${b.rounds} tours</span>` : '' })).join('')}</div></div>`);
 }

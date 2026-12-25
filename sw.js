@@ -4,7 +4,7 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20261225202227';
+const CACHE = 'elan-20261225211230';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -18,19 +18,33 @@ const SHELL = [
   './js/screens/progress.js', './js/screens/weight.js', './js/screens/injuries.js', './js/screens/wellbeing.js', './js/screens/settings.js',
   './js/coach/coach.js', './js/coach/engine.js', './js/coach/understand.js', './js/coach/providers.js',
   './js/integrations/health.js', './js/screens/health.js',
+  './js/data/photos.js', './js/screens/credits.js', './js/art3d/engine.js', './js/art3d/rig.js', './js/art3d/moves3d.js', './js/art3d/props.js', './js/art3d/stage.js', './js/art3d/medias.json',
 ];
+// Images des plats et données 3D des exercices : une réserve à part, gardée d'une version à l'autre.
+// Elle se remplit en arrière-plan, sans jamais retarder ni bloquer l'installation. Si un de ces fichiers change
+// de contenu, lui donner un nouveau nom ou changer le numéro de cette réserve.
+const MEDIA = 'tatakae-media-1';
+const isMedia = (url) => /\/(icons\/plats|js\/art3d\/data)\//.test(url);
+async function fillMedia() {
+  const c = await caches.open(MEDIA); const list = await (await caches.match('./js/art3d/medias.json') || await fetch('./js/art3d/medias.json')).json();
+  for (const u of list) { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } }
+  const keep = new Set(list.map((u) => new URL(u, self.location).href)); // image remplacée : l'ancienne copie s'en va
+  for (const k of await c.keys()) if (!keep.has(k.url)) await c.delete(k);
+}
+let filling = null;
+const fill = () => (filling ||= fillMedia().catch(() => { /* réseau absent : reprise à la prochaine ouverture */ }).finally(() => { filling = null; }));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
-self.addEventListener('message', (e) => { if (e.data === 'maj') self.skipWaiting(); });
+self.addEventListener('message', (e) => { if (e.data === 'maj') self.skipWaiting(); if (e.data === 'medias') e.waitUntil(fill()); });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     // Seulement nos anciens caches : une autre app peut partager la même adresse (GitHub Pages)
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('elan-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('elan-') && k !== CACHE) || (k.startsWith('tatakae-media-') && k !== MEDIA)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -43,6 +57,10 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin || req.url.includes('version.txt')) return;
   if (LOCAL) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => saved(req).then((r) => r || Response.error()))); return; }
+  if (isMedia(req.url)) {
+    e.respondWith(caches.open(MEDIA).then(async (c) => { const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit; const r = await fetch(req); if (r.ok) c.put(req, r.clone()).catch(() => {}); return r; }));
+    return;
+  }
   // Fichier absent de la copie (cache effacé par l'appareil) : on revient au réseau
   e.respondWith(saved(req).catch(() => null).then((r) => r || fetch(req)));
 });
