@@ -13,6 +13,7 @@ export const QUICK_QUESTIONS = [
   'Je n’ai pas la motivation',
   'Reprendre après une pause',
   'Une idée de repas rapide',
+  'Faire mes courses avec 20 €',
   'J’ai seulement 10 minutes',
   'J’ai mal quelque part',
   'Je suis fatiguée',
@@ -105,8 +106,17 @@ function help() {
     <p>Choisis une question ci-dessous, ou écris avec tes mots.</p>`;
 }
 
+// « J'ai 20 € pour mes courses cette semaine »
+function budget(q) {
+  const m = q.match(/(\d+(?:[.,]\d+)?) ?(?:€|euros?|balles)/); const n = m && m[1].replace(',', '.');
+  return `<p>${n ? `Avec <b>${n.replace('.', ',')} €</b>, je peux te` : 'Je peux te'} composer des menus et la liste de courses qui va avec, en tenant compte de tes placards et de tes repas pris ailleurs.</p>
+    <p><a href="#/nutrition/budget${n ? `?montant=${n}` : ''}">Composer mes courses</a></p>
+    <p class="subtle">Les prix sont des estimations à partir de relevés réels, pas les prix du jour.</p>`;
+}
+
 export function localAnswer(question, c) {
   const q = norm(question);
+  if (/\d ?(€|euros?)/.test(q) || has(q, ['budget', 'pas cher', 'moins cher', 'economique'])) return budget(q);
   if (has(q, ['genou', 'douleur', 'mal ', 'mal au', 'blessure', 'blesse', 'epaule', 'cheville', 'poignet', 'ligament'])) return pain();
   if (has(q, ['bilan', 'semaine', 'resume', 'progres', 'ou j en suis', 'stat'])) return weekly(c);
   if (has(q, ['reprendre', 'reprise', 'pause', 'arrete', 'abandonne', 'longtemps'])) return comeback(c);

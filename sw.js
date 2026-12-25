@@ -1,7 +1,7 @@
 // Service worker TATAKAE : « réseau d'abord, cache en secours ».
 // En ligne → toujours la dernière version. Hors ligne → la version en cache.
 // Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-v10';
+const CACHE = 'elan-v11';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -9,7 +9,7 @@ const SHELL = [
   './js/core/state.js', './js/core/stats.js', './js/core/charts.js', './js/core/motivation.js',
   './js/core/layout.js', './js/core/brand.js', './js/data/injuries.js', './js/art/figure.js', './js/art/avatar.js', './js/screens/avatar.js', './js/art/plates.js', './js/art/scenes.js',
   './js/data/defaults.js', './js/data/exercises.js', './js/data/workouts.js', './js/data/recipes.js',
-  './js/data/planner.js', './js/data/library.js', './js/art/muscles.js', './js/core/training.js', './js/core/device.js',
+  './js/data/planner.js', './js/data/ingredients.js', './js/data/prices.js', './js/core/shopping.js', './js/screens/shopping.js', './js/data/library.js', './js/art/muscles.js', './js/core/training.js', './js/core/device.js',
   './js/screens/library.js', './js/screens/sessions.js', './js/screens/replace.js', './js/screens/live.js', './js/core/walk.js', './js/screens/walk.js',
   './js/screens/home.js', './js/screens/sport.js', './js/screens/player.js', './js/screens/nutrition.js',
   './js/screens/progress.js', './js/screens/weight.js', './js/screens/injuries.js', './js/screens/wellbeing.js', './js/screens/settings.js',

@@ -20,6 +20,8 @@ export const state = {
   customEx: [],     // exercices ajoutés à la main
   live: null,       // séance en cours, enregistrée à chaque geste
   walk: null,       // marche en cours
+  pantry: {},       // « Mes placards » : { produit: { name, qty (unité de base, null = assez), at } }
+  prices: [],       // prix notés en magasin { key, name, store, price, qty, date, promo, at }
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
 };
 
@@ -40,7 +42,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['walkPrefs', {}]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['walkPrefs', {}], ['pantry', {}], ['prices', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -57,6 +59,8 @@ export const saveSessions = (v) => saveKey('sessions', v);
 export const savePrograms = (v) => saveKey('programs', v);
 export const saveExPrefs = (v) => saveKey('exPrefs', v);
 export const saveLive = (v) => saveKey('live', v);
+export const savePantry = (v) => saveKey('pantry', v);
+export const savePrices = (v) => saveKey('prices', v);
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
@@ -142,4 +146,5 @@ export async function regenerateWeekPlan(k) {
   await db.put('plans', plan);
   return plan;
 }
+export const allPlans = () => db.all('plans');
 export const savePlan = (plan) => db.put('plans', plan);

@@ -25,6 +25,12 @@ export const DEFAULT_PROFILE = {
   snacks: true,
   waterGoalGlasses: 6,
   sleepGoalHours: 7.5,
+  people: 1,               // nombre de personnes pour les courses
+  budget: { mode: 'week', week: null, month: null, custom: null }, // courses ; custom : { amount, from, to }
+  stores: [],              // enseignes préférées, dans l'ordre
+  customStores: [],        // { id, name }
+  favRecipes: [],
+  eatOut: { lunch: [], dinner: [] }, // jours (numéro JS) des repas pris ailleurs
   cycleApp: '',
   healthApp: '',
 };
@@ -34,6 +40,8 @@ export const DEFAULT_SETTINGS = {
   trackWeight: true,      // onglet Poids dans Progrès (désactivable)
   avatar: null,           // apparence choisie dans « Mon avatar » (null : celle de départ, voir js/art/avatar.js)
   glassMl: 250,
+  shopEco: null,          // regrouper les produits proches (null : pas encore choisi)
+  priceTier: null,        // 'eco' : premiers prix ; sinon prix médian
   menuBatchDays: [1, 4],  // lundi soir et jeudi soir : batch cooking
 };
 

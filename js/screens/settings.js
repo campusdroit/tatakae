@@ -12,6 +12,8 @@ import { avatarView, avatarActions } from './avatar.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
 import { app, applyTheme } from '../app.js';
 import { healthView, healthActions } from './health.js';
+import { storesView, storesActions } from './shopping.js';
+import { storeName } from '../core/shopping.js';
 import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
@@ -54,6 +56,7 @@ export default {
   async render([sub] = []) {
     if (sub === 'avatar') return avatarView();
     if (sub === 'sante') return healthView();
+    if (sub === 'enseignes') return storesView();
     const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
     let usage = '';
     try {
@@ -101,6 +104,11 @@ export default {
             `<button class="chip" data-a="batch" data-v="${d.js}" aria-pressed="${(s.menuBatchDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
           <button class="btn secondary small" data-a="regen">${icon('refresh')} Régénérer les menus de la semaine</button>
         </section>
+
+        <section class="sec"><h2 style="margin-bottom:6px">Courses</h2><div class="list">
+          <a class="list-item" href="#/reglages/enseignes"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Mes enseignes préférées</span><br><span class="subtle">${(p.stores || []).map((id) => esc(storeName(id, p))).join(', ') || 'Aucune choisie'}</span></span>${icon('right', 'chev')}</a>
+          <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes placards</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
+          ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>
 
         <section class="sec"><h2 style="margin-bottom:16px">Objectifs</h2>
           <p class="subtle" style="margin-bottom:6px">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
@@ -190,7 +198,7 @@ export default {
   },
 
   actions: {
-    ...avatarActions, ...healthActions,
+    ...avatarActions, ...healthActions, ...storesActions,
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);
@@ -210,6 +218,7 @@ export default {
     async goal(el) {
       const k = el.dataset.k; const d = Number(el.dataset.d);
       if (k === 'water') await saveProfile({ waterGoalGlasses: Math.max(2, Math.min(14, state.profile.waterGoalGlasses + d)) });
+      else if (k === 'people') await saveProfile({ people: Math.max(1, Math.min(8, (state.profile.people || 1) + d)) });
       else if (k === 'sleep') await saveProfile({ sleepGoalHours: Math.max(5, Math.min(10, state.profile.sleepGoalHours + d * 0.5)) });
       else await saveWeeklyGoals({ [k]: Math.max(1, Math.min(7, state.weeklyGoals[k] + d)) });
       app.refresh();

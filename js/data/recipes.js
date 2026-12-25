@@ -1,6 +1,8 @@
 // Recettes TATAKAE : abordables, faisables dans un studio (1-2 feux, micro-ondes,
 // mini-four facultatif), variées et gourmandes. Aucune n'interdit le plaisir.
 // Ingrédient : [quantité, unité, nom, rayon]. Quantités pour `servings` portions.
+// Un nom nouveau doit exister dans js/data/ingredients.js, sinon il n'a ni regroupement ni prix.
+import { norm } from './ingredients.js';
 
 export const AISLES = {
   legumes: 'Fruits & légumes',
@@ -207,6 +209,41 @@ export const RECIPES = [
     swaps: ['Poulet → dinde ou sans viande', 'Champignons → courgette ou petits pois'],
   },
 
+  // ===================== REPAS — PETIT BUDGET =====================
+  {
+    id: 'lentilles-carottes', name: 'Lentilles mijotées, carottes & œuf mollet', emoji: '🥕', color: 'sage',
+    kind: ['meal'], time: 35, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique', 'réconfort'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[250, 'g', 'lentilles vertes', 'epicerie'], [3, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [3, '', 'œufs', 'proteines'], [1, 'filet', 'huile d’olive', 'placard']],
+    steps: ['Fais revenir l’oignon et les carottes en dés 5 min dans l’huile.', 'Ajoute les lentilles rincées, le bouillon et 900 ml d’eau. Couvre et laisse mijoter 25 min.', 'Cuis les œufs 6 min 30 dans l’eau bouillante, puis écale-les.', 'Sers les lentilles avec un œuf ouvert dessus. Répartis le reste en boîtes.'],
+    swaps: ['Œuf → jambon en dés ou feta', 'Carottes → poireau ou courgette'],
+    tip: 'Se garde 3 jours au frigo. Cuis l’œuf du jour au dernier moment.',
+  },
+  {
+    id: 'riz-haricots-rouges', name: 'Riz aux haricots rouges, tomate & maïs', emoji: '🫘', color: 'coral',
+    kind: ['meal'], time: 25, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique', 'à emporter'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[210, 'g', 'riz', 'epicerie'], [1, 'boîte (400 g)', 'haricots rouges', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [150, 'g', 'maïs', 'epicerie'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'cumin & paprika', 'placard']],
+    steps: ['Lance la cuisson du riz.', 'Fais revenir l’oignon avec les épices 3 min.', 'Ajoute tomates, haricots égouttés et maïs, laisse mijoter 12 min.', 'Mélange avec le riz et répartis en 3 boîtes.'],
+    swaps: ['Maïs → poivron', 'Avec une cuillère de fromage blanc par-dessus, c’est encore meilleur'],
+  },
+  {
+    id: 'pates-pois-chiches', name: 'Pâtes aux pois chiches & épinards', emoji: '🍝', color: 'sage',
+    kind: ['meal'], time: 20, level: 'facile', servings: 2, batch: true, tags: ['batch', 'économique', 'une casserole'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [200, 'g', 'tomates concassées', 'epicerie'], [1, 'filet', 'huile d’olive', 'placard']],
+    steps: ['Cuis les pâtes et garde un verre d’eau de cuisson.', 'Pendant ce temps, fais dorer les pois chiches égouttés dans l’huile 5 min.', 'Ajoute épinards et tomates, 8 min à couvert.', 'Mélange avec les pâtes et un peu d’eau de cuisson.'],
+    swaps: ['Pois chiches → haricots blancs ou thon', 'Épinards → courgette'],
+  },
+  {
+    id: 'patates-fromage-blanc', name: 'Pommes de terre, fromage blanc aux herbes & carottes', emoji: '🥔', color: 'sun',
+    kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['économique', 'micro-ondes', 'plan B'],
+    balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[300, 'g', 'pommes de terre', 'legumes'], [150, 'g', 'fromage blanc', 'frais'], [1, '', 'œuf', 'proteines'], [1, '', 'carotte râpée', 'legumes'], [1, 'c. à soupe', 'vinaigrette', 'placard']],
+    steps: ['Pique les pommes de terre et cuis-les 8 min au micro-ondes, couvertes, avec un fond d’eau.', 'Cuis l’œuf dur 9 min.', 'Mélange le fromage blanc avec sel, poivre et herbes.', 'Ouvre les pommes de terre, garnis, et sers avec la carotte et l’œuf.'],
+    swaps: ['Œuf → jambon ou thon', 'Pommes de terre → patate douce'],
+  },
+
   // ===================== COLLATIONS & DESSERTS =====================
   {
     id: 'fb-fruits-rouges', name: 'Fromage blanc & fruits rouges', emoji: '🍓', color: 'plum',
@@ -265,7 +302,8 @@ export function isAllowed(recipe, dislikes = []) {
   const words = dislikes.map((d) => d.toLowerCase().trim()).filter(Boolean);
   if (!words.length) return true;
   const text = (recipe.name + ' ' + recipe.ingredients.map((i) => i[2]).join(' ')).toLowerCase();
-  return !words.some((w) => text.includes(w));
+  const plain = ` ${norm(recipe.name)} ${recipe.ingredients.map((i) => norm(i[2])).join(' ')} `; // « courgettes » écarte aussi « courgette »
+  return !words.some((w) => text.includes(w) || (norm(w) && plain.includes(` ${norm(w)} `)));
 }
 
 export function fmtQty(q, unit) {
