@@ -19,6 +19,7 @@ import { uid } from '../core/db.js';
 import { weightView, weightActions, hasTape } from './weight.js';
 import { trendsView } from './trends.js';
 import { energyActions } from './energy.js';
+import { monthView, reportActions } from './report.js';
 import { app } from '../app.js';
 
 let tab = 'vue';
@@ -216,14 +217,14 @@ function habitsView() {
 
 export default {
   title: 'Progrès',
-  async render(params) {
+  async render(params, query) {
     if (params[0]) tab = params[0];
     const [days, workouts, measurements, photos] = await Promise.all([allDays(), allWorkouts(), allMeasurements(), allPhotos()]);
     ctx = { days, workouts, measurements, photos };
     const track = state.settings.trackWeight;
     if (tab === 'poids' && !track) tab = 'vue';
-    const tabs = [['vue', 'Aperçu'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
-    const body = tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
+    const tabs = [['vue', 'Aperçu'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
+    const body = tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
     return page(banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
@@ -233,8 +234,8 @@ export default {
   },
   unmount() { revokeUrls(); },
   actions: {
-    ...weightActions, nReview: energyActions.nReview,
-    tab(el) { tab = el.dataset.v; app.refresh(); },
+    ...weightActions, ...reportActions, nReview: energyActions.nReview,
+    tab(el) { tab = el.dataset.v; history.replaceState(null, '', `#/progres/${tab}`); app.refresh(); }, // l'adresse suit, sinon l'onglet ouvert par un lien revenait toujours
     mkey(el) { measureKey = el.dataset.v; app.refresh(); },
     addMeasure() { measureSheet(); },
     async delMeasure(el) {

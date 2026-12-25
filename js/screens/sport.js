@@ -16,6 +16,7 @@ import { libraryView, exerciseView, libActions, libChanges } from './library.js'
 import { sessionsView, editorView, sessionActions, liveBanner } from './sessions.js';
 import { recap } from './live.js';
 import { walkHub, walkActions, walkChanges } from './walk.js';
+import { musclesSec, reportActions } from './report.js';
 import { app } from '../app.js';
 
 let ui = { format: 'full', energy: null, activity: { type: 'walk', minutes: 30, intensity: 2, note: '' } };
@@ -63,6 +64,7 @@ async function overview() {
     <section class="sec"><a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a></section>
     ${sec('Ma semaine', weekStrip(workouts))}
     ${gap != null && gap >= 7 ? `<p class="note coral" style="margin-top:22px"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}
+    ${musclesSec(workouts)}
     ${sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
       <p class="hint" style="margin:8px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Les cibles augmentent doucement toutes les 4 séances du même type.</p>`)}
     <div class="split">
@@ -160,7 +162,7 @@ export default {
     return overview();
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions,
+    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions,
     format(el) { ui.format = el.dataset.v; app.refresh(); },
     energy(el) {
       ui.energy = el.dataset.v;

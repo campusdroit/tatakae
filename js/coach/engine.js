@@ -4,19 +4,20 @@
 // aucune charge ni aucun prix n'est inventé, et ce qui manque est dit.
 import { esc, plural, fmtNum } from '../core/ui.js';
 import { state, numbersOn } from '../core/state.js';
-import { today, addDays, diffDays, jsDay, dayName, shortDate, monthKey } from '../core/dates.js';
+import { today, addDays, diffDays, jsDay, dayName, shortDate, monthKey, monthName, weekStart } from '../core/dates.js';
 import { plannedWorkout, workoutsOn } from '../core/stats.js';
 import { exHistory, setsText, fits, allowed, whyNot, alternatives, gearText } from '../core/training.js';
 import { record, smallWins } from '../core/wins.js';
 import { candidates } from '../core/shopping.js';
 import { understand as readCraving, search } from '../core/cravings.js';
+import { musclesOf, monthReport } from '../core/report.js';
 import { limits, nextStep, walksOf } from '../core/walk.js';
 import { weightTrend } from '../core/energy.js';
 import { EX } from '../data/exercises.js';
 import { ING, parts } from '../data/ingredients.js';
 import { R, isAllowed } from '../data/recipes.js';
 import { WK } from '../data/workouts.js';
-import { GROUPS } from '../data/library.js';
+import { GROUPS, MUSCLES } from '../data/library.js';
 import { activeInjuries, injuryName, verdict, loadOf, BODY_BY } from '../data/injuries.js';
 import { understand } from './understand.js';
 
@@ -189,6 +190,15 @@ function progress(c) {
   return `${l.length ? `${p('Voici ce que je lis dans tes notes :')}${list(l.map((x) => `<b>${esc(x.text)}</b> <span class="subtle">(${esc(low(x.sub))})</span>`))}` : p('Je n’ai pas encore de comparaison récente à te montrer. Les changements se voient sur plusieurs semaines, pas d’un jour à l’autre.')}
     ${c.workouts.length ? p(`${plural(month, 'séance ou activité', 'séances et activités')} ce mois-ci, ${c.workouts.length} en tout.`) : ''}${p(link('progres', 'Voir mes progrès'))}`;
 }
+function worked(c) {
+  const m = musclesOf(c.workouts.filter((w) => w.date >= weekStart(today())));
+  return `${m.main.length ? `${p('Cette semaine, tu as travaillé :')}${list(m.main.slice(0, 6).map(([k, n]) => `<b>${MUSCLES[k]}</b>, ${plural(n, 'série', 'séries')}`))}` : p(m.heart ? 'Cette semaine, tu as surtout travaillé ton souffle.' : 'Rien n’est encore noté cette semaine.')}${p(link('sport', 'Voir la silhouette'))}`;
+}
+function monthly(c) {
+  const r = monthReport(monthKey(today()), { days: c.days, workouts: c.workouts, habits: state.habits, profile: state.profile }); const x = r.cur;
+  if (r.empty) return `${p('Le mois commence, il n’y a pas encore grand-chose à raconter.')}${p(link('progres/bilan', 'Ouvrir le bilan du mois'))}`;
+  return `${p(`${monthName(r.mk)}, jusqu’ici :`)}${list([`<b>${x.sessions}</b> ${x.sessions > 1 ? 'séances et activités' : 'séance ou activité'}, ${x.minutes} min en mouvement`, r.prev && `aux mêmes dates le mois d’avant : ${r.prev.sessions}`, r.wins.length && `en progrès : ${esc(r.wins.slice(0, 2).map((g) => EX[g.id].name).join(', '))}`].filter(Boolean))}${p(link('progres/bilan', 'Ouvrir le bilan du mois'))}`;
+}
 function weight(c) {
   if (!numbersOn()) return p(`Tu as choisi de ne pas afficher ces chiffres, je n’en parle donc pas. Ton énergie, ton sommeil et tes séances disent aussi beaucoup. ${link('progres', 'Voir mes progrès')}`);
   const t = weightTrend(c.measurements, today());
@@ -304,7 +314,7 @@ const ANSWERS = {
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
-  zone, craving, sick, otherPain, body, frequency: (u, c) => frequency(c),
+  zone, craving, worked: (u, c) => worked(c), monthly: (u, c) => monthly(c), sick, otherPain, body, frequency: (u, c) => frequency(c),
   create: () => `${p('Tu peux composer tes propres séances, ou m’en laisser proposer une selon le lieu, le temps et ton objectif.')}${p(link('sport/mes-seances', 'Ouvrir Mes séances'))}`,
   warmup: (u, c) => `${p('Cinq minutes suffisent : mouvements amples, sans forcer. Les séances guidées commencent déjà par un échauffement.')}${muscle({ ...u, muscles: { groups: ['mobilite'], label: 't’échauffer' } })}`,
   activity: () => `${p('Ça compte autant qu’une séance. Note-la en quelques secondes après l’avoir faite.')}${p(link('sport/activite', 'Noter une activité'))}`,

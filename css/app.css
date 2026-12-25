@@ -168,7 +168,7 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .fig { display: block; overflow: visible; } .fig * { stroke-linecap: round; stroke-linejoin: round; }
 .rim { opacity: .95; } .rim * { stroke: #FFF6E3; stroke-width: 3.2; } .rim path:not(.ln), .rim circle, .rim ellipse { fill: #FFF6E3; } .rim .dt, .rim .ln { display: none; } .thumb .rim { opacity: .8; }
 .f-band, .f-db, .f-floor, .f-arrow { fill: none; } .f-mus { fill: #FFC64D; stroke: #8A3A12; stroke-width: .7; opacity: .92; } .f-cup { fill: #FFF6E3; stroke: #B5603C; stroke-width: 1.2; } .f-stick { fill: none; stroke: #7A4431; stroke-width: 1; }
-.ghost { opacity: .32; } .f-arrow { stroke: var(--ink); stroke-width: 2.2; } .f-arrow.b { stroke: var(--sunk); stroke-width: 5.5; }
+.ghost:not(.icon-btn) { opacity: .32; } .f-arrow { stroke: var(--ink); stroke-width: 2.2; } .f-arrow.b { stroke: var(--sunk); stroke-width: 5.5; }
 .f-prop { fill: var(--prop); } .f-db { stroke: var(--ink); stroke-width: 4; } .f-band { stroke: var(--coral); stroke-width: 2.6; } .f-floor { stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1.6; } .thumb .f-floor, .ban-art .f-floor { display: none; }
 .rise { width: 100%; display: block; } .r-sun { fill: var(--coral); } .r-ring { fill: none; stroke: var(--coral); stroke-width: 2.4; } .r-line { fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; } .r-ref { fill: var(--coral); } .r-ref.off { fill: color-mix(in srgb, var(--ink) 15%, transparent); }
 .gl { width: 100%; max-width: 34px; display: block; } .gl-o { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1.6; } .gl-w { fill: var(--water); transform: scaleY(0); transform-origin: 50% 90%; transition: transform .5s var(--ease); } .gl.full .gl-w { transform: none; }
@@ -377,3 +377,8 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 /* Cuisine : envies et matériel */
 .here { color: var(--ok); font-weight: 600; } .gear .segmented { width: 150px; flex: none; }
 .more { border-top: 1px solid var(--line); margin-top: 22px; } .more summary { min-height: 48px; padding: 13px 0; font-weight: 600; cursor: pointer; } .more p { margin: 0 0 14px; }
+
+/* ---------- Muscles travaillés, bilan du mois ---------- */
+.mus-sec .sec-h { flex-wrap: wrap; gap: 12px; align-items: center; } .mus-sec .segmented { width: 290px; flex: none; }
+.mus-row.wk { align-items: start; } .mu { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 15px; margin-bottom: 11px; } .mu .bar { grid-column: 1 / -1; height: 6px; }
+.was { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; } .goal .was { margin-top: 6px; }

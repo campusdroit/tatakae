@@ -1,6 +1,6 @@
 // Accueil : le paysage du moment, une phrase qui résume la journée, puis de quoi commencer.
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
-import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, parse, weekday, monthKey, monthName } from '../core/dates.js';
+import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
@@ -113,8 +113,8 @@ export function weekStrip(workouts) {
 }
 
 // Mois en cours : un rond par jour où quelque chose a bougé
-function monthGrid(workouts) {
-  const t = today(); const mk = monthKey(t); const first = `${mk}-01`; const n = new Date(parse(t).getFullYear(), parse(t).getMonth() + 1, 0).getDate();
+export function monthGrid(workouts, mk = monthKey(today())) {
+  const t = today(); const first = `${mk}-01`; const n = new Date(Number(mk.slice(0, 4)), Number(mk.slice(5)), 0).getDate();
   const did = new Set(workouts.filter((w) => monthKey(w.date) === mk).map((w) => w.date));
   return `<div class="month" role="img" aria-label="${esc(monthName(mk))} : ${plural(did.size, 'jour', 'jours')} avec une séance ou une activité">${'<span></span>'.repeat(weekday(first))}${Array.from({ length: n }, (_, i) => { const d = addDays(first, i); return `<i class="${did.has(d) ? 'on' : ''} ${d === t ? 'today' : ''} ${d > t ? 'next' : ''}">${i + 1}</i>`; }).join('')}</div>`;
 }
@@ -130,6 +130,7 @@ function progress(sum, level, days, workouts) {
     <div class="facts">${span === 'mois'
     ? `${fact(inMonth.length, null, inMonth.length > 1 ? 'séances et activités' : 'séance ou activité')}<div><b>${min >= 120 ? fmtNum(min / 60, 1) : min}<small> ${min >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div>${fact(ticks, null, ticks > 1 ? 'habitudes cochées' : 'habitude cochée')}`
     : `${fact(sum.sessions, g.sessions, sum.sessions > 1 ? 'séances' : 'séance')}${fact(sum.checkins, g.checkins, 'check-ins')}${fact(sum.waterDays, g.waterDays, 'jours bien hydratés')}`}</div>
+    ${span === 'mois' ? `<a class="txt-btn" href="#/progres/bilan">Voir le bilan du mois ${icon('right')}</a>` : ''}
     ${wins.length ? `<h3 class="mini-h">Petites victoires</h3>${winList(wins)}` : ''}
     <a class="row stagebar" href="#/progres"><span style="width:52px">${rise(level.index)}</span>
       <span class="grow"><span class="row between small" style="margin-bottom:7px"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}`,
