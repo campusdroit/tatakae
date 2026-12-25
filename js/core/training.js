@@ -7,7 +7,9 @@ import { uid } from './db.js';
 import { EX } from '../data/exercises.js';
 import { MUSCLES, GEAR, PATTERNS, DIFF } from '../data/library.js';
 import { verdict, loadOf, activeInjuries, injuryName } from '../data/injuries.js';
+import { LADDERS } from '../data/moves.js';
 import { fmtNum } from './ui.js';
+import { dedicated, taste } from './coaching.js';
 
 export const pref = (id) => state.exPrefs[id] || {};
 export const isBlocked = (e) => (state.profile.blockedPatterns || []).includes(e.pat);
@@ -43,7 +45,7 @@ export function exHistory(id, workouts) {
   const out = [];
   for (const w of workouts) {
     if (w.kind === 'custom') {
-      for (const i of w.ex || []) if (i.ex === id && (i.sets.length || ['legere', 'importante'].includes(i.fb?.pain))) out.push({ date: w.date, title: w.title, sets: i.sets, plan: i.plan, fb: i.fb || {}, mode: i.mode });
+      for (const i of w.ex || []) if (i.ex === id && (i.sets.length || ['legere', 'importante'].includes(i.fb?.pain))) out.push({ date: w.date, place: w.place, title: w.title, sets: i.sets, plan: i.plan, fb: i.fb || {}, mode: i.mode });
     } else if (w.results) {
       const r = w.results.filter((s) => s.exId === id && !s.skipped);
       const mode = EX[id]?.type === 'time' ? 'time' : 'reps';
@@ -63,18 +65,37 @@ export function setsText(h) {
 export const volume = (sets) => sets.reduce((t, s) => t + (s.kg && s.reps ? s.kg * s.reps : 0), 0);
 
 // ---------- Progression ----------
+// Haltères possédés (poids d'un haltère, en kg) : à la maison, on ne suggère que ce qui existe
+export function ownedKg(p = state.profile) {
+  if (Array.isArray(p.dumbbells)) return p.dumbbells;
+  return [...new Set((String(p.dumbbellKg || '').match(/\d+(?:[.,]\d+)?/g) || []).map((n) => Number(n.replace(',', '.'))).filter((n) => n > 0 && n <= 100))].sort((a, b) => a - b);
+}
+const homeSet = (e, place) => (mainGear(e) === 'haltères' && place !== 'salle' && ownedKg().length ? ownedKg() : null);
+// Charge suivante (sens 1) ou précédente (−1) ; null : rien de plus lourd ou de plus léger sous la main
+export function nudge(e, kg, dir, place = 'maison') {
+  const own = homeSet(e, place); const st = step(e);
+  if (!own) return Math.max(0, (kg || 0) + st * dir) || null;
+  return (dir > 0 ? own.find((k) => k > (kg || 0)) : [...own].reverse().find((k) => k < (kg || 0))) ?? null;
+}
+// Variante du même geste, plus facile ou plus difficile, faisable et autorisée
+export function variant(id, dir, place = 'maison') {
+  for (const l of LADDERS) { const k = l.indexOf(id); if (k < 0) continue; for (let j = k + dir; j >= 0 && j < l.length; j += dir) if (fits(EX[l[j]], place) && allowed(EX[l[j]])) return l[j]; }
+  return null;
+}
 export const step = (e) => (mainGear(e) === 'haltères' ? 1 : 2.5);
 const round = (kg, st) => Math.max(st, Math.round(kg / st) * st);
 const goodSets = (h) => { const want = h.mode === 'reps' ? h.plan?.reps : h.plan?.sec; return h.sets.length >= (h.plan?.sets || 1) && h.sets.every((s) => (h.mode === 'reps' ? s.reps : s.sec) >= (want || 0)); };
 
 // Renvoie { kind: up|keep|down|stop|first, patch?, text, why } — jamais appliqué sans accord.
-export function suggest(item, workouts) {
+// `variant` : exercice à proposer à la place. `place` : lieu de la séance, sinon celui de la dernière fois.
+export function suggest(item, workouts, where = null) {
   const e = EX[item.ex]; if (!e) return null;
   const hist = exHistory(item.ex, workouts); const h = hist[0];
   if (!h) return { kind: 'first', text: isLoaded(e) && item.mode === 'reps' ? 'Première fois : choisis une charge avec laquelle tu ferais facilement 4 à 5 répétitions de plus que prévu.' : 'Première fois : concentre-toi sur le geste, sans chercher la performance.', why: isLoaded(e) && item.mode === 'reps' ? 'Aucune donnée précédente, donc aucune charge proposée.' : '' };
-  const fb = h.fb || {}; const kg = topKg(h); const st = step(e); const gap = diffDays(h.date, today());
+  const fb = h.fb || {}; const kg = topKg(h); const place = where || h.place || 'maison'; const own = homeSet(e, place); const next = kg && own ? own.find((k) => k > kg) ?? null : kg ? kg + step(e) : null; const st = next ? next - kg : step(e); const gap = diffDays(h.date, today());
   const assisted = item.ex === 'assisted-pullup'; const u = (n) => (item.mode === 'reps' ? `${n} répétitions` : item.mode === 'cardio' ? `${fmtNum(n / 60, 1)} min` : `${n} s`);
-  const lighter = kg && !assisted ? { kg: round(kg * 0.9, st) >= kg ? Math.max(0, kg - st) || null : round(kg * 0.9, st) } : null;
+  const less = own && kg ? [...own].reverse().find((k) => k < kg) : null; // rien de plus léger : on garde la charge et on retire une série
+  const lighter = kg && own ? (less ? { kg: less } : null) : kg && !assisted ? { kg: round(kg * 0.9, st) >= kg ? Math.max(0, kg - st) || null : round(kg * 0.9, st) } : null;
   if (fb.pain === 'importante') return { kind: 'stop', text: 'Ne reprends pas cet exercice pour l’instant : remplace-le.', why: `Douleur importante signalée le ${shortDate(h.date)} : demande un avis médical si elle persiste.` };
   if (fb.pain === 'legere') return { kind: 'down', patch: { ...(lighter || {}), sets: Math.max(1, item.sets - 1) }, text: `${lighter?.kg ? `Allège à ${kgText(lighter.kg)}` : 'Garde le même niveau'} avec une série de moins.`, why: `Gêne signalée le ${shortDate(h.date)} : pas de progression tant qu’elle est là.` };
   if (verdict(item.ex, state.profile.injuries) !== 'ok') return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: 'Cette zone est notée dans tes blessures : pas de progression proposée.' };
@@ -83,7 +104,7 @@ export function suggest(item, workouts) {
   const done = goodSets(h); const prev = hist[1];
   if (fb.diff === 'difficile' || !done) {
     const again = prev && (prev.fb?.diff === 'difficile' || !goodSets(prev));
-    if (again) return { kind: 'down', patch: { ...(lighter || {}), sets: Math.max(2, item.sets - (lighter?.kg ? 0 : 1)) }, text: lighter?.kg ? `Descends à ${kgText(lighter.kg)}.` : 'Retire une série.', why: 'Deux séances difficiles de suite.' };
+    if (again) return { kind: 'down', patch: { ...(lighter || {}), sets: Math.max(2, item.sets - (lighter?.kg ? 0 : 1)) }, variant: lighter?.kg ? null : variant(item.ex, -1, place), text: lighter?.kg ? `Descends à ${kgText(lighter.kg)}.` : 'Retire une série.', why: 'Deux séances difficiles de suite.' };
     return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: done ? 'C’était difficile la dernière fois.' : 'Toutes les séries n’étaient pas complètes la dernière fois.' };
   }
   if (fb.tech !== 'bonne' || !fb.diff) return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: fb.diff ? 'Technique encore à améliorer.' : 'Pas de ressenti noté la dernière fois.' };
@@ -96,11 +117,14 @@ export function suggest(item, workouts) {
   const why = `Toutes les séries réussies${twice ? ' deux fois' : ''}, technique bonne, ressenti ${easy ? 'facile' : 'modéré'}.`;
   if (assisted && kg) return { kind: 'up', patch: { kg: Math.max(0, kg - st) }, text: `Tu peux essayer ${kgText(Math.max(0, kg - st))} d’assistance.`, why };
   if (kg && item.mode === 'reps') {
+    if (!next) return item.reps < 20 ? { kind: 'up', patch: { kg, reps: item.reps + 1 }, text: `Garde ${kgText(kg)} et vise ${item.reps + 1} répétitions.`, why: `${why} C’est ton haltère le plus lourd.` } : { kind: 'keep', patch: { kg }, text: `Garde ${kgText(kg)} et ralentis la descente.`, why: `C’est ton haltère le plus lourd. ${e.harder}` };
     if (st / kg > 0.1 && item.reps < (h.plan?.reps || item.reps) + 1 && item.reps < 15) return { kind: 'up', patch: { kg, reps: item.reps + 1 }, text: `Garde ${kgText(kg)} et vise ${item.reps + 1} répétitions.`, why: `${why} Le cran suivant serait trop grand (plus de 10 %).` };
     const back = item.reps > 12; // charge plus lourde : on repart avec moins de répétitions
-    return { kind: 'up', patch: back ? { kg: kg + st, reps: 10 } : { kg: kg + st }, text: `Tu peux essayer ${kgText(kg + st)}${back ? ', en revenant à 10 répétitions' : ''}.`, why };
+    return { kind: 'up', patch: back ? { kg: next, reps: 10 } : { kg: next }, text: `Tu peux essayer ${kgText(next)}${back ? ', en revenant à 10 répétitions' : ''}.`, why };
   }
   const cur = item.mode === 'reps' ? item.reps : item.sec; const max = item.mode === 'reps' ? 20 : item.mode === 'cardio' ? 2700 : 60; const add = item.mode === 'reps' ? 2 : item.mode === 'cardio' ? 120 : 5;
+  const up1 = cur >= Math.min(max, item.mode === 'reps' ? 15 : max) ? variant(item.ex, 1, place) : null;
+  if (up1 && EX[up1].kind !== 'mob') return { kind: 'up', patch: null, variant: up1, text: `Tu peux essayer « ${EX[up1].name} », avec moins de répétitions.`, why };
   if (cur >= max) return { kind: 'keep', text: 'Passe à la version plus difficile plutôt que d’allonger.', why: e.harder || why };
   return { kind: 'up', patch: item.mode === 'reps' ? { reps: cur + add } : { sec: cur + add }, text: `Tu peux viser ${u(cur + add)}.`, why };
 }
@@ -230,7 +254,7 @@ export function alternatives(id, { place = null, filter = 'tout', reason = null,
     list.push({ e: b, tier, ...compare(a, b) });
   }
   const lvl = state.profile.sportLevel || 1;
-  const score = (x) => (x.tier === 'equiv' ? 0 : 100) + x.lost.length * 20 + Math.abs(x.e.int - a.int) * 6 + (x.e.lvl > lvl ? (x.e.lvl - lvl) * 9 : 0) - (pref(x.e.id).fav ? 8 : 0)
+  const score = (x) => (x.tier === 'equiv' ? 0 : 100) + x.lost.length * 20 + Math.abs(x.e.int - a.int) * 6 + (x.e.lvl > lvl ? (x.e.lvl - lvl) * 9 : 0) - (pref(x.e.id).fav ? 8 : 0) + taste(x.e.id) * 3
     + (reason === 'temps' && x.e.gear.some((g) => g !== 'corps' && g !== 'tapis' && g !== 'haltères') ? 10 : 0) + (verdict(x.e.id, state.profile.injuries) === 'light' ? 12 : 0);
   list.sort((x, y) => score(x) - score(y));
   return { list, excluded, none: !list.length, noEquiv: !list.some((x) => x.tier === 'equiv') };
@@ -281,22 +305,23 @@ export function tiredMuscles(items, workouts) {
 
 // ---------- Catégories et proposition ----------
 export const CATS = {
-  pecs: ['Pectoraux', ['push-h', 'fly', 'push-h', 'ext-tri']], dos: ['Dos', ['pull-v', 'pull-h', 'pull-h', 'rear']], epaules: ['Épaules', ['push-v', 'lat-raise', 'rear', 'push-v']],
+  pecs: ['Pectoraux', ['push-h', 'fly', 'push-h', 'ext-tri']], dos: ['Dos', ['pull-v', 'pull-h', 'pull-h', 'rear', 'back-ext']], epaules: ['Épaules', ['push-v', 'lat-raise', 'rear', 'push-v']],
   biceps: ['Biceps', ['curl', 'curl', 'pull-h']], triceps: ['Triceps', ['ext-tri', 'ext-tri', 'push-h']], bras: ['Bras', ['curl', 'ext-tri', 'curl', 'ext-tri', 'lat-raise']],
   jambes: ['Jambes', ['squat', 'hinge', 'knee-flex', 'knee-ext', 'calf']], fessiers: ['Fessiers', ['hip-ext', 'hip-abd', 'hip-kick', 'hip-abd', 'hinge']],
   jambesFessiers: ['Jambes et fessiers', ['hip-ext', 'squat', 'hinge', 'hip-abd', 'knee-flex', 'calf']], abdos: ['Abdominaux', ['plank', 'deadbug', 'side-plank', 'crunch', 'twist']],
   haut: ['Haut du corps', ['push-h', 'pull-v', 'push-v', 'pull-h', 'curl', 'ext-tri']], bas: ['Bas du corps', ['hip-ext', 'squat', 'knee-flex', 'hip-abd', 'calf', 'hinge']],
-  full: ['Full body', ['hip-ext', 'push-h', 'pull-h', 'squat', 'push-v', 'plank', 'curl']], cardio: ['Cardio', ['walk', 'cardio', 'cardio', 'cardio']],
+  full: ['Full body', ['hip-ext', 'push-h', 'pull-h', 'squat', 'push-v', 'plank', 'curl']], stabilite: ['Équilibre et stabilité', ['balance', 'balance', 'deadbug', 'side-plank', 'hip-abd', 'ankle']], cardio: ['Cardio', ['walk', 'cardio', 'cardio', 'cardio']],
   mobilite: ['Mobilité et récupération', ['mob-haut', 'mob-bas', 'mob-bas', 'mob-haut', 'souffle']], perso: ['Personnalisée', []],
 };
 export const catLabel = (c) => CATS[c]?.[0] || 'Personnalisée';
 
 // Séance proposée : { items, notes } selon lieu, durée, objectif, niveau, blessures, préférences, récupération
 export function propose({ cat, place, minutes, goal }, workouts) {
+  if (cat === 'mobilite') return dedicated({ theme: 'mobilite', minutes, place }, workouts);
   const lvl = state.profile.sportLevel || 1; const rec = recovery(workouts); const t = today(); const used = new Set(); const items = []; const notes = [];
   const pick = (pat) => {
     const pool = Object.values(EX).filter((e) => !e.custom && e.pat === pat && !used.has(e.id) && e.lvl <= Math.max(lvl, 1) + (lvl > 1 ? 1 : 0) && fits(e, place) && allowed(e));
-    const s = (e) => (pref(e.id).fav ? -6 : 0) + Math.abs(e.lvl - lvl) * 2 + (verdict(e.id, state.profile.injuries) === 'light' ? 5 : 0) + (place === 'salle' ? (isLoaded(e) || e.gear.includes('cardio') ? -4 : 0) : isLoaded(e) ? -3 : e.gear.includes('élastiques') ? -2 : 0) - e.int + (lastKg(e.id, workouts) ? -2 : 0);
+    const s = (e) => (pref(e.id).fav ? -6 : 0) + taste(e.id) + Math.abs(e.lvl - lvl) * 2 + (verdict(e.id, state.profile.injuries) === 'light' ? 5 : 0) + (place === 'salle' ? (isLoaded(e) || e.gear.includes('cardio') ? -4 : 0) : isLoaded(e) ? -3 : e.gear.includes('élastiques') ? -2 : 0) - e.int + (lastKg(e.id, workouts) ? -2 : 0);
     return pool.sort((a, b) => s(a) - s(b))[0];
   };
   const skippedPat = [];
@@ -309,7 +334,7 @@ export function propose({ cat, place, minutes, goal }, workouts) {
     used.add(e.id); items.push(it);
     if (isCardio(e)) break;
   }
-  const names = [...new Set(skippedPat)].map((p) => PATTERNS[p][0].toLowerCase());
+  const names = [...new Set(skippedPat)].filter((p) => !items.some((i) => EX[i.ex].pat === p)).map((p) => PATTERNS[p][0].toLowerCase());
   if (names.length) notes.push(`Non proposé avec ton matériel, ton niveau ou tes restrictions : ${names.join(' ; ')}.`);
   if (cat === 'jambes' || cat === 'bas' || cat === 'jambesFessiers') { if (activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou')) notes.push('Genoux ménagés : les mouvements qui les chargent fortement sont écartés.'); }
   const tired = tiredMuscles(items, workouts);

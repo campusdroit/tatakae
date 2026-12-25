@@ -105,6 +105,11 @@ const WANT = /\b(exercices?|exos?|muscler|travailler|renforcer|tonifier|tonique|
 const BASIC = new Set(['pâtes', 'fromage', 'viande', 'chocolat', 'curry']); // déjà servis par la règle « cook »
 const craves = (q) => { const u = craving(q); return /\benvie (de|d)\b/.test(q) && !/\b(pas|aucune|plus) envie\b/.test(q) ? u.dishes.length + u.moods.length + u.foods.length > 0 : u.dishes.some((d) => !BASIC.has(d.label)); };
 
+// Apprendre un mouvement ou gagner en souplesse : le parcours concerné (js/data/paths.js)
+const LEARN = /\bappren\w+|\breussir\b|\barriver a\b|\b(ma|une|la) premiere (pompe|traction|vraie)|\b(devenir|etre|plus) souple\b|\b(gagner|ameliorer|travailler)\b.*\b(souplesse|mobilite|equilibre|endurance|stabilite)\b|\bprogresser (en|aux?|sur|a la)\b|\bparcours\b/;
+const PATHS_Q = [['ecart', /\bgrand ecart\b/], ['tractions', /\btractions?\b/], ['pompes', /\bpompes?\b/], ['planche', /\bplanche\b|\bgainage\b|\babdos?\b/], ['hanches', /\b(hanches?|chevilles?)\b/], ['dos', /\bmobilite\b.*\b(dos|epaules?)\b/], ['etirer', /\bsouples?(se)?\b|\betire\w*/], ['hanches', /\bmobilite\b/], ['stabilite', /\bequilibre\b|\bstabilite\b/], ['endurance', /\bendurance\b|\bcardio\b|\bsouffle\b/], ['force', /\b(plus )?forte?\b|\bforce\b|\bsquats?\b/]];
+export const pathIn = (q) => PATHS_Q.find(([, r]) => r.test(q))?.[0] || null;
+
 const RULES = [
   ['crisis', (q) => /\bsuicid\w*|\b(envie|idees?) (de mourir|noires?|d en finir)|\ben finir avec (la|ma) vie\b|\bplus envie de vivre\b|\bme (faire du mal|tuer|mutiler)\b|\bme scarifi\w*/.test(q)],
   ['emergency', (q, p) => (/\b(poitrine|thorax|thoracique|coeur)\b/.test(p) && /\b(mal|douleurs?|serre\w*|oppress\w*|pique\w*|brule)\b/.test(p) && !/courbatur/.test(p)) || /\bmalaise\b|\bevanoui\w*|\bperdu connaissance\b|\b(peux|arrive|arrives) (pas|plus) a respirer\b|\bmal a respirer\b|\bpalpitations?\b/.test(p)],
@@ -121,6 +126,7 @@ const RULES = [
   ['alternative', (q, p, x) => /\bremplac\w+|\balternatives?\b|\ba la place\b|\bautre (exercice|exo|mouvement)\b|\bvariante\b/.test(q) || (x.ex.length && /\baime pas\b|\bdeteste\b|\barrive pas\b|\bpas a faire\b|\btrop dur/.test(q))],
   ['dislike', (q) => /\b(aime|aimes) pas\b|\bdeteste\b/.test(q) && ingredientsIn(q).length > 0],
   ['record', (q, p, x) => /\brecords?\b|\bmeilleure? (perf\w*|serie|charge|score|temps)\b|\bperf(ormances?|s)?\b|\bcombien (je|j ai|est ce que je) (soul\w+|porte\w*|pousse\w*|tir\w+|tien\w*)|\b(quelle|quel|combien) (charge|poids|kg|kilos?)\b.*\b(pour|au|aux|a la|en|sur|dernier|derniere)\b/.test(q) || (x.ex.length > 0 && /\bcombien\b|\bderniere? fois\b/.test(q))],
+  ['learn', (q) => !/\bequilibre\w*\b.*\b(repas|menu|aliment\w*)|\b(repas|menu|manger|alimentation)\b/.test(q) && (/\bgrand ecart\b/.test(q) || (LEARN.test(q) && !!pathIn(q)) || /\bparcours\b.*\b(sport|apprentissage)\b/.test(q))],
   ['howto', (q, p, x) => x.ex.length > 0 && /\bcomment\b|\bbien faire\b|\btechnique\b|\bc est quoi\b|\bexplique\w*|\bmontre\w*|\bbonne position\b|\bexecut\w+/.test(q)],
   ['pause', (q) => /\b(mode|mettre|met|mets|mettez|faire|fais|prendre|prends|besoin d une|en|une) (tout |tatakae |l app(li)? |le sport |mes seances |mes menus )?(en |une )?(petite )?pause\b|\bvacances\b|\bdeplacement\b|\ben voyage\b|\b(pars|partir|part|parti|partie|m absente|absente?)\b.*\b(jours?|semaines?|famille|parents|voyage|week end|chez)\b/.test(q) && !/\brepren\w+|\breprise\b|\b(apres|depuis|series?|exercices?|repos|repas|recettes?|mang\w+|menus? de|par semaine)\b/.test(q)],
   ['budget', (q) => /\d euros?\b|\bbudget\b|\b(pas|moins) chers?\b|\beconomi\w+|\bballes\b/.test(q)],

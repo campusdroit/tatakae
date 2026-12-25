@@ -10,7 +10,7 @@ const ENDURANCE = ['walk', 'dance', 'bike', 'swim', 'team']; // le yoga et « au
 
 // Séries réellement faites, par exercice
 function setsOf(w) {
-  if (w.ex) return w.ex.map((i) => [i.ex, (i.sets || []).filter((s) => !s.skipped).length]);
+  if (w.ex) return w.ex.filter((i) => !i.w).map((i) => [i.ex, (i.sets || []).filter((s) => !s.skipped).length]);
   const n = {}; for (const r of w.results || []) if (!r.skipped && r.done) n[r.exId] = (n[r.exId] || 0) + 1;
   return Object.entries(n);
 }

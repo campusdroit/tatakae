@@ -7,7 +7,7 @@ import { figure } from '../art/figure.js';
 import { weekStrip } from './home.js';
 import { esc, toast, confirmSheet, confetti, plural } from '../core/ui.js';
 import { plannedWorkout, workoutsOn, lastWorkoutGap } from '../core/stats.js';
-import { WORKOUTS, WK, FORMATS, ACTIVITIES, ACT, buildSession, estimateMinutes, levelFor } from '../data/workouts.js';
+import { WORKOUTS, WK, FORMATS, ACTIVITIES, ACT, buildSession, estimateMinutes } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
 import { injuriesView, injuryActions, injuryChanges } from './injuries.js';
@@ -18,6 +18,9 @@ import { pauseNote } from './pause.js';
 import { sessionsView, editorView, shortSheet, sessionActions, liveBanner } from './sessions.js';
 import { recap } from './live.js';
 import { walkHub, walkActions, walkChanges } from './walk.js';
+import { pathsView, pathView, pathActions, dedSheet } from './paths.js';
+import { wkLevel, setLevel, levelAdvice, active, mine } from '../core/coaching.js';
+import { PATH } from '../data/paths.js';
 import { musclesSec, reportActions } from './report.js';
 import { app } from '../app.js';
 
@@ -31,7 +34,7 @@ const hurt = () => activeInjuries(state.profile.injuries);
 const injuryNote = () => (hurt().length ? `<p class="note" style="margin-top:24px">${icon('bandage')}<span><b>Séance adaptée</b> pour : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}. <a class="link" href="#/sport/blessures">Modifier</a></span></p>` : '');
 
 function workoutCard(w, workouts) {
-  const lvl = levelFor(workouts.filter((x) => x.workoutId === w.id).length);
+  const lvl = wkLevel(w.id);
   const est = estimateMinutes(buildSession(w, 'full', { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl }));
   return `<a class="prog ${w.color}" href="#/sport/seance/${w.id}"><span class="t"><span class="eyebrow num">Séance ${w.id}, ${est} min</span>
     <h3>${esc(w.name)}</h3><span class="subtle">Niveau ${lvl + 1} sur 5</span></span>${figure(COVER[w.id])}</a>`;
@@ -59,16 +62,19 @@ async function overview() {
   const t = today();
   const planned = plannedWorkout(t, state.profile);
   const gap = lastWorkoutGap(workouts); const off = paused('seances');
+  const learning = active().find((x) => !mine(x).finished) || null;
   const free = !planned || workoutsOn(t, workouts).length;
   const sub = off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
   return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0].ex : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
     ${liveBanner()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
-    <section class="sec"><a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a></section>
+    <section class="sec"><a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>
+      <a class="prog sage mine" style="margin-top:14px" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>
+      ${learning ? '<a class="txt-btn" href="#/sport/parcours">Tous les parcours et séances dédiées</a>' : ''}</section>
     ${sec('Ma semaine', weekStrip(workouts))}
     ${gap != null && gap >= 7 && !off ? `<p class="note coral" style="margin-top:22px"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}
     ${musclesSec(workouts)}
     ${sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
-      <p class="hint" style="margin:8px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Les cibles augmentent doucement toutes les 4 séances du même type.</p>`)}
+      <p class="hint" style="margin:8px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)}
     <div class="split">
     ${sec('En dehors du programme', `<div class="list">
       <a class="list-item" href="#/sport/marche"><span class="thumb coral">${icon('walk')}</span><span class="grow"><span class="nm">Marcher</span><br><span class="subtle">${state.walk?.startedAt ? 'Une marche est en cours' : 'Marche japonaise guidée, tranquille ou libre'}</span></span>${icon('right', 'chev')}</a>
@@ -83,7 +89,7 @@ async function workoutDetail(id) {
   const w = WK[id];
   if (!w) return overview();
   const n = cache.workouts.filter((x) => x.workoutId === id).length;
-  const lvl = levelFor(n);
+  const lvl = wkLevel(id); const adv = levelAdvice(id, cache.workouts);
   const steps = buildSession(w, ui.format, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl });
   const est = (f) => estimateMinutes(buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl }));
   // regroupe par bloc pour l'affichage
@@ -105,7 +111,9 @@ async function workoutDetail(id) {
       <div class="dur">${Object.values(FORMATS).map((f) => `<button data-a="format" data-v="${f.key}" aria-pressed="${ui.format === f.key}"><b>${est(f.key)}<small> min</small></b>${f.label}</button>`).join('')}</div>
       <button class="btn block" data-a="go" data-w="${w.id}">${icon('play')} Commencer</button>
       <button class="txt-btn" data-a="sesFromWk" data-id="${w.id}">${icon('edit')} Copier et personnaliser</button>
-      ${injuryNote()}</section>
+      ${injuryNote()}
+      ${adv ? `<div class="note ${adv.kind === 'up' ? 'sage' : 'coral'}" style="margin-top:22px"><div>${esc(adv.text)}<br><button class="btn small secondary" style="margin-top:10px" data-a="wkLevel" data-w="${w.id}" data-d="${adv.kind === 'up' ? 1 : -1}">Passer au niveau ${lvl + 1 + (adv.kind === 'up' ? 1 : -1)}</button></div></div>` : ''}
+      <div class="row between" style="margin-top:22px"><span>Niveau de la séance<br><span class="subtle">Tu peux le changer quand tu veux</span></span><div class="stepper"><button data-a="wkLevel" data-w="${w.id}" data-d="-1" ${lvl ? '' : 'disabled'} aria-label="Niveau plus doux">${icon('minus')}</button><span class="val">${lvl + 1}</span><button data-a="wkLevel" data-w="${w.id}" data-d="1" ${lvl < 4 ? '' : 'disabled'} aria-label="Niveau plus exigeant">${icon('plus')}</button></div></div></section>
     <div>${blocks.map((b) => sec(esc(b.label), `<div class="list">${b.items.map((st) => { const ex = EX[st.exId]; return `
       <a class="list-item" href="#/sport/exercice/${ex.id}"><span class="thumb fg ${ZONES[ex.zone].color}">${figure(ex.id)}</span>
         <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle">${ZONES[ex.zone].label}${st.light ? ', <span class="adapt">allégé</span>' : st.instead ? `, <span class="adapt">remplace ${esc(EX[st.instead].name.toLowerCase())}</span>` : ''}</span></span>
@@ -156,6 +164,7 @@ export default {
     if (view === 'ajouter') return libraryView(id);
     if (view === 'mes-seances') return sessionsView();
     if (view === 'modele') return editorView(id, cache.workouts);
+    if (view === 'parcours') return id ? pathView(id, cache.workouts) : pathsView();
     if (view === 'bilan') return recapView(id);
     if (view === 'blessures') return injuriesView();
     if (view === 'marche') return walkHub(cache.workouts);
@@ -163,12 +172,14 @@ export default {
     if (view === 'historique') return historyView();
     return overview();
   },
-  mount(root, [view, id], query) { // lien du Coach : #/sport/modele/…?min=15 ouvre directement la version courte
+  mount(root, [view, id], query) {
+    if (view === 'parcours' && query?.seance) { history.replaceState(null, '', '#/sport/parcours'); dedSheet(query.seance); return; } // lien du Coach : #/sport/modele/…?min=15 ouvre directement la version courte
     if (view !== 'modele' || !query?.min) return;
     history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions,
+    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions,
+    async wkLevel(el) { const { w, d } = el.dataset; await setLevel(w, wkLevel(w) + Number(d)); app.refresh(); },
     format(el) { ui.format = el.dataset.v; app.refresh(); },
     energy(el) {
       ui.energy = el.dataset.v;

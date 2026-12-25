@@ -6,7 +6,7 @@ import { state, allWorkouts, addWorkout, saveGuided } from '../core/state.js';
 import { diffDays, today, shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { esc, plural, openSheet, confirmSheet, confetti, toast } from '../core/ui.js';
-import { WK, FORMATS, buildSession, levelFor } from '../data/workouts.js';
+import { WK, FORMATS, buildSession } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { afterEffort, phrase, companion } from '../core/motivation.js';
 import { edge } from '../core/layout.js';
@@ -18,6 +18,8 @@ import { openReplace } from './replace.js';
 import { uid } from '../core/db.js';
 import { sessionWins } from '../core/wins.js';
 import { winList } from './home.js';
+import { wkLevel } from '../core/coaching.js';
+import { variant } from '../core/training.js';
 import { app } from '../app.js';
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
@@ -54,7 +56,7 @@ async function init(wid, format) {
   const w = WK[wid] || WK.A;
   const f = FORMATS[format] ? format : 'full';
   const past = await allWorkouts();
-  const level = levelFor(past.filter((x) => x.workoutId === w.id).length);
+  const level = wkLevel(w.id);
   const steps = buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level });
   S = {
     before: { gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 },
@@ -302,7 +304,8 @@ const screen = {
     moreRest() { S.endAt = (S.endAt || Date.now()) + 15000; keep(); updateTimerDom(); },
     easier() {
       const ex = curEx();
-      openSheet({ title: 'Version plus facile', body: `<p>${esc(ex.easier)}</p>${ex.kneeNote && activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou') ? `<div class="note coral">${icon('bandage')}<div>${esc(ex.kneeNote)}</div></div>` : ''}<p class="subtle" style="margin-top:12px">Tu ajusteras le nombre de répétitions à la fin de la série.</p>` });
+      const v = variant(ex.id, -1); // variante plus accessible du même geste
+      const sh = openSheet({ title: 'Version plus facile', actions: { use: () => { S.steps.forEach((x, k) => { if (k >= S.i && x.exId === ex.id) Object.assign(x, { exId: v, target: EX[v].target, light: false, instead: ex.id }); }); sh.close(); toast('Variante choisie'); enterStep(S.i); } }, body: `<p>${esc(ex.easier)}</p>${ex.kneeNote && activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou') ? `<div class="note coral">${icon('bandage')}<div>${esc(ex.kneeNote)}</div></div>` : ''}<p class="subtle" style="margin-top:12px">Tu ajusteras le nombre de répétitions à la fin de la série.</p>${v ? `<button class="btn secondary block" style="margin-top:14px" data-a="use">Faire plutôt : ${esc(EX[v].name.toLowerCase())}</button>` : ''}` });
     },
     howto(el, ev) {
       ev.preventDefault();

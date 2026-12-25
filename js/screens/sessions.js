@@ -10,6 +10,8 @@ import { PLACES, DIFF } from '../data/library.js';
 import { WK, buildSession } from '../data/workouts.js';
 import { uid } from '../core/db.js';
 import { CATS, catLabel, GOALS, propose, convert, minutesOf, paramText, defaults, fits, allowed, whyNot, carryOver, suggest, exHistory, setsText, tiredMuscles, muscles, isLoaded, isAvoided, kgText, shorten, shortTimes, shortMin } from '../core/training.js';
+import { ownedKg, pref } from '../core/training.js';
+import { BLOCKS, blockItems } from '../core/coaching.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
 import { guidedPath, guidedName } from './player.js';
@@ -53,10 +55,11 @@ export function editorView(id, workouts) {
     ${bad.length ? `<p class="note coral" style="margin-bottom:18px"><span>${plural(bad.length, 'exercice n’est pas faisable', 'exercices ne sont pas faisables')} ${PLACES[s.place].toLowerCase()} avec ton matériel. <button class="txt-btn" data-a="sesConvert" data-id="${id}" data-v="${s.place}">Adapter</button></span></p>` : ''}
     ${s.items.length ? `<ol class="edit-list">${s.items.map((i, n) => { const e = EX[i.ex]; if (!e) return ''; const no = whyNot(e); return `<li>
       <a class="thumb fg ${ZONES[e.zone].color}" href="#/sport/exercice/${e.id}" aria-label="Voir ${esc(e.name)}">${figure(e.id)}</a>
-      <button class="grow" data-a="itParams" data-id="${id}" data-u="${i.uid}"><span class="nm">${esc(e.name)}</span><span class="num">${paramText(i)}</span><span class="subtle">${i.mode === 'cardio' ? '' : `repos ${i.rest} s`}${i.note ? `, ${esc(i.note)}` : ''}</span>${no ? `<span class="adapt small">${esc(no)}</span>` : ''}</button>
+      <button class="grow" data-a="itParams" data-id="${id}" data-u="${i.uid}"><span class="nm">${esc(e.name)}</span><span class="num">${paramText(i)}</span><span class="subtle">${i.mode === 'cardio' ? '' : `repos ${i.rest} s`}${i.note ? `, ${esc(i.note)}` : ''}</span>${no ? `<span class="adapt small">${esc(no)}</span>` : pref(e.id).vary ? '<span class="adapt small">Tu voulais varier cet exercice</span>' : ''}</button>
       <div class="tools"><button class="icon-btn ghost" data-a="itMove" data-id="${id}" data-u="${i.uid}" data-d="-1" ${n ? '' : 'disabled'} aria-label="Monter">${icon('up')}</button><button class="icon-btn ghost" data-a="itMove" data-id="${id}" data-u="${i.uid}" data-d="1" ${n < s.items.length - 1 ? '' : 'disabled'} aria-label="Descendre">${icon('down')}</button>
       <button class="icon-btn ghost" data-a="itReplace" data-id="${id}" data-u="${i.uid}" aria-label="Remplacer ${esc(e.name)}">${icon('refresh')}</button><button class="icon-btn ghost" data-a="itDel" data-id="${id}" data-u="${i.uid}" aria-label="Retirer ${esc(e.name)}">${icon('trash')}</button></div></li>`; }).join('')}</ol>` : ''}
-    <a class="btn secondary block" style="margin-top:16px" href="#/sport/ajouter/${id}">${icon('plus')} Ajouter des exercices</a></section>
+    <a class="btn secondary block" style="margin-top:16px" href="#/sport/ajouter/${id}">${icon('plus')} Ajouter des exercices</a>
+    <button class="txt-btn" style="margin-top:10px" data-a="sesBlock" data-id="${id}">${icon('stretch')} Ajouter un échauffement, du gainage ou des étirements</button></section>
     ${s.items.length ? `<section class="sec"><div class="list"><button class="list-item" data-a="sesConvert" data-id="${id}"><span class="thumb sky">${icon('home')}</span><span class="grow"><span class="nm">Adapter à un autre lieu</span><br><span class="subtle">Mêmes muscles, autre matériel</span></span>${icon('right', 'chev')}</button>
       <button class="list-item" data-a="sesDup" data-id="${id}"><span class="thumb sun">${icon('plus')}</span><span class="grow nm">Dupliquer</span></button>
       <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>
@@ -104,7 +107,7 @@ export async function paramSheet(item, onSave) {
     ${v.mode === 'reps' ? `${stepRow('reps', 'Répétitions', v.reps, 1)}${stepRow('repsMax', 'Jusqu’à', v.repsMax > v.reps ? v.repsMax : '—', 1)}` : cardio ? stepRow('sec', 'Durée', `${fmtNum(v.sec / 60, 1)} min`, 60) : stepRow('sec', 'Durée', `${v.sec} s`, 5)}
     ${v.mode === 'reps' ? `<div class="row between prow"><label for="p-kg">Charge${e.gear.includes('haltères') ? ' (par haltère)' : ''}</label><span class="row" style="gap:8px"><input id="p-kg" class="input" style="width:104px;text-align:right" inputmode="decimal" value="${v.kg == null ? '' : String(v.kg).replace('.', ',')}" placeholder="${isLoaded(e) ? 'À choisir' : 'Sans'}"> kg</span></div>` : ''}
     ${v.sets > 1 ? stepRow('rest', 'Repos entre séries', `${v.rest} s`, 5) : ''}${stepRow('restNext', 'Repos après l’exercice', `${v.restNext} s`, 15)}
-    ${hist.length ? `<p class="note sage" style="margin:18px 0"><span><b>La dernière fois :</b> ${esc(setsText(hist[0]))}. ${esc(sg.text)} ${esc(sg.why)}${sg.patch && Object.keys(sg.patch).some((k) => sg.patch[k] !== v[k]) ? '<br><button class="txt-btn" data-a="apply">Appliquer</button>' : ''}</span></p>` : v.mode === 'reps' && isLoaded(e) ? `<p class="hint" style="margin:14px 0">Pas de charge conseillée sans séance précédente. Commence léger : tu dois pouvoir faire 4 à 5 répétitions de plus.${e.gear.includes('haltères') && state.profile.dumbbellKg ? ` Tes haltères à la maison : ${esc(String(state.profile.dumbbellKg))} kg.` : ''}</p>` : ''}
+    ${hist.length ? `<p class="note sage" style="margin:18px 0"><span><b>La dernière fois :</b> ${esc(setsText(hist[0]))}. ${esc(sg.text)} ${esc(sg.why)}${sg.patch && Object.keys(sg.patch).some((k) => sg.patch[k] !== v[k]) ? '<br><button class="txt-btn" data-a="apply">Appliquer</button>' : ''}</span></p>` : v.mode === 'reps' && isLoaded(e) ? `<p class="hint" style="margin:14px 0">Pas de charge conseillée sans séance précédente. Commence léger : tu dois pouvoir faire 4 à 5 répétitions de plus.${e.gear.includes('haltères') && ownedKg().length ? ` Tes haltères à la maison : ${ownedKg().map(kgText).join(', ')}.` : ''}</p>` : ''}
     <div class="field" style="margin-top:16px"><label for="p-note">Note</label><input id="p-note" class="input" value="${esc(v.note || '')}" placeholder="Ex. siège au cran 4"></div>
     <button class="btn block" data-a="save">Enregistrer</button>`; };
   const LIM = { sets: [1, 10], reps: [1, 50], repsMax: [1, 60], rest: [0, 300], restNext: [0, 600], sec: cardio ? [60, 7200] : [5, 600] };
@@ -152,7 +155,16 @@ export function shortSheet(id, wanted = null) {
 
 const upd = async (id, fn) => { const s = find(id); await putSession({ ...s, items: fn([...s.items]) }); app.refresh(); };
 
+// Blocs complémentaires : choisis selon la séance, puis modifiables comme le reste
+async function blockSheet(id) {
+  const workouts = await allWorkouts(); const s = find(id);
+  const l = Object.entries(BLOCKS).map(([k, b]) => [k, b, blockItems(k, s, workouts)]);
+  const sh = openSheet({ title: 'Ajouter un bloc', body: `<div class="list">${l.map(([k, b, items]) => `<button class="list-item" data-a="add" data-v="${k}" ${items.length ? '' : 'disabled'}><span class="grow"><span class="nm">${b.name}</span><br><span class="subtle">${items.length ? esc(items.map((i) => EX[i.ex].name.toLowerCase()).join(', ')) : 'Rien à ajouter ici'}</span></span>${icon('plus')}</button>`).join('')}</div>`,
+    actions: { add: async (el) => { const [, b, items] = l.find((x) => x[0] === el.dataset.v); sh.close(); await upd(id, (cur) => (b.first ? [...items, ...cur] : [...cur, ...items])); toast('Bloc ajouté'); } } });
+}
+
 export const sessionActions = {
+  sesBlock: (el) => blockSheet(el.dataset.id),
   sesNew() { infoSheet(); },
   sesInfo(el) { infoSheet(find(el.dataset.id)); },
   sesPropose() { return proposeSheet(); },

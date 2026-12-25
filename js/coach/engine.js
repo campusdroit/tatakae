@@ -20,7 +20,9 @@ import { R, isAllowed } from '../data/recipes.js';
 import { WK } from '../data/workouts.js';
 import { GROUPS, MUSCLES } from '../data/library.js';
 import { activeInjuries, injuryName, verdict, loadOf, BODY_BY } from '../data/injuries.js';
-import { understand } from './understand.js';
+import { understand, pathIn } from './understand.js';
+import { PATH } from '../data/paths.js';
+import { mine } from '../core/coaching.js';
 
 const fmt1 = (n) => (n == null ? '—' : fmtNum(n, 1));
 const p = (t) => `<p>${t}</p>`; const note = (t) => `<p class="subtle">${t}</p>`;
@@ -323,7 +325,15 @@ function energyTalk() {
     <p class="subtle">Ce sont des estimations, pas un avis médical.</p>`;
 }
 
+function learn(u) { // le parcours, l'étape où en est la personne, et rien de promis
+  const id = pathIn(u.q); if (!id) return `${p('Chaque parcours commence tout en bas et avance à ton rythme.')}${p(link('sport/parcours', 'Voir les parcours'))}`;
+  const x = PATH[id]; const m = mine(id); const on = m && !m.stopped && !m.finished; const s = x.steps[on ? m.step : 0];
+  return `${p(on ? `Tu es à l’étape ${m.step + 1} sur ${x.steps.length} : <b>${esc(low(s.name))}</b>.` : `Il y a un parcours pour ça, en ${plural(x.steps.length, 'étape', 'étapes')}. Il commence par <b>${esc(low(EX[s.ex].name))}</b>, et quelques questions trouvent ton point de départ.`)}
+    ${x.need && !(state.profile.equipment || []).includes(x.need) ? p(esc(x.needText)) : ''}${p('Répète chaque étape autant de fois que tu veux. Je ne peux pas te promettre de délai.')}${p(link(`sport/parcours/${id}`, on ? 'Continuer' : `Ouvrir « ${esc(x.name)} »`))}`;
+}
+
 const ANSWERS = {
+  learn,
   crisis, emergency, foodCare, medical, periods, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,

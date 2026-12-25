@@ -206,6 +206,9 @@ function muscleSpots(list, x) {
   if (has.has('moyen')) a += flat ? tr(0.86, 0.72, 3.6, 2.4) + tr(0.86, -0.72, 3.6, 2.4) : tr(0.86, -0.1, 3.6, 3.4);
   if (has.has('quadris')) a += leg2((h, kn) => on(h, kn, 0.52, flat ? 0 : 3, 10, flat ? 4 : 2.9));
   if (!flat && has.has('ischios')) a += on(h1, q.k1, 0.55, -3, 9.5, 2.8);
+  if (has.has('flechisseurs')) a += leg2((h, kn) => on(h, kn, 0.16, flat ? 0 : 3, 5, 3));
+  if (has.has('adducteurs')) a += leg2((h, kn) => on(h, kn, 0.45, flat ? -2 : 0, 9, 2.4));
+  if (!flat && has.has('tibial')) a += on(q.k1, q.f1, 0.45, 2.2, 8, 2.2);
   if (!flat && has.has('mollets')) a += on(q.k1, q.f1, 0.32, -2.4, 7, 2.7);
   if (has.has('deltoides')) b += both((s, e) => on(s, e, 0.1, flat ? 0 : 1, 4.4, 4));
   if (has.has('deltArr')) b += both((s, e) => on(s, e, 0.1, flat ? 0 : -1.6, 4.2, 3));

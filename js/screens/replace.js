@@ -23,7 +23,7 @@ export function altCard(x, action = 'choose', label = 'Choisir') {
 
 export function peek(id) {
   const e = EX[id];
-  openSheet({ title: esc(e.name), body: `${figure(id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${e.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${e.warn ? `<p class="note coral"><span>${esc(e.warn)}</span></p>` : ''}` });
+  openSheet({ title: esc(e.name), body: `${figure(id, { live: true, cls: 'sheet-fig' })}<ol class="steps">${e.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>${e.err.length ? `<h3 class="mini-h">Erreurs fréquentes</h3><ul class="dots">${e.err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${e.easier ? `<p><b>Plus facile.</b> ${esc(e.easier)}</p>` : ''}${e.warn ? `<p class="note coral"><span>${esc(e.warn)}</span></p>` : ''}` });
   animateFigures();
 }
 

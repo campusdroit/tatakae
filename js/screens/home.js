@@ -8,7 +8,7 @@ import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysA
 import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
-import { buildSession, estimateMinutes, levelFor as wLevel, FORMATS, WK } from '../data/workouts.js';
+import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS } from '../data/recipes.js';
 import { landscape, moment, glass, rise } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
@@ -21,6 +21,7 @@ import { backup, backupDue, snoozeBackup } from '../core/backup.js';
 import { outsideSheet } from './planning.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
+import { wkLevel } from '../core/coaching.js';
 import { pauseCard, pauseActions } from './pause.js';
 import { app } from '../app.js';
 
@@ -68,7 +69,7 @@ function session(planned, done, away) {
       <button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button><div class="row wrap" style="gap:0 22px;margin-top:4px">${shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
-  const lvl = wLevel(ctx.workouts.filter((x) => x.workoutId === w.id).length);
+  const lvl = wkLevel(w.id);
   const est = (f) => estimateMinutes(buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl }));
   const f = format || (soft ? 'mini' : 'full');
   return `<section class="sec act"><h2>${esc(w.name)}</h2>

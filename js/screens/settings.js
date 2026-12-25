@@ -1,6 +1,6 @@
 // Réglages : profil, sport, nutrition, objectifs, apparence, données, intégrations.
 import { JA } from '../core/motivation.js';
-import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWaterGoals } from '../core/state.js';
+import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWaterGoals, allWorkouts } from '../core/state.js';
 import { importAll, wipeAll } from '../core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
 import { icon } from '../core/icons.js';
@@ -18,11 +18,13 @@ import { backup, lastBackup } from '../core/backup.js';
 import { gearSummary } from './kitchen.js';
 import { askRegen } from './planning.js';
 import { pauseView, pauseActions, pauseChanges, pauseSummary } from './pause.js';
+import { ownedKg, kgText } from '../core/training.js';
+import { keepLevels } from '../core/coaching.js';
 import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
   { v: 'tapis', l: 'Tapis' }, { v: 'élastiques', l: 'Élastiques' }, { v: 'haltères', l: 'Haltères' },
-  { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
+  { v: 'traction', l: 'Barre de traction' }, { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
 ];
 
 const field = (label, k, value, { type = 'text', hint = '', ph = '', kind = 'p', step } = {}) => `
@@ -88,7 +90,10 @@ export default {
           <div class="label" style="margin-bottom:8px">Mon matériel</div>
           <div class="chips wrap" style="margin-bottom:14px">${EQUIPMENT.map((e) =>
             `<button class="chip" data-a="equip" data-v="${e.v}" aria-pressed="${(p.equipment || []).includes(e.v)}">${e.l}</button>`).join('')}</div>
-          ${field('Poids des haltères', 'dumbbellKg', p.dumbbellKg, { ph: 'Ex. 2,5 à 3 kg' })}
+          ${(p.equipment || []).includes('haltères') || ownedKg(p).length ? `<div class="field"><label for="f-db">Poids de mes haltères</label>
+            ${ownedKg(p).length ? `<div class="chips wrap">${ownedKg(p).map((k) => `<button class="chip" data-a="dbDel" data-v="${k}" aria-label="Retirer ${kgText(k)}">${kgText(k)} ${icon('x')}</button>`).join('')}</div>` : ''}
+            <div class="row" style="gap:10px"><input id="f-db" class="input" inputmode="decimal" placeholder="Ex. 2,5" style="width:120px"><button class="btn secondary small" data-a="dbAdd">Ajouter</button></div>
+            <span class="hint">Le poids d’un seul haltère, en kg. À la maison, l’app ne te suggère que ceux-là.</span></div>` : ''}
           <a class="list-item" href="#/sport/blessures"><span class="thumb coral">${icon('bandage')}</span><span class="grow"><span class="nm">Blessures</span><br><span class="subtle">${activeInjuries(p.injuries).map(injuryName).map(esc).join(', ') || 'Aucune notée'}</span></span>${icon('right', 'chev')}</a>
         </section>
 
@@ -197,7 +202,7 @@ export default {
         openSheet({ title: 'Sauvegarde non restaurée', body: `<p>${esc(err.message)}</p><p class="muted">Rien n’a été modifié : tes données actuelles sont intactes. Essaie avec une autre sauvegarde.</p>` });
         return;
       }
-      await loadState(); applyTheme();
+      await loadState(); await keepLevels(await allWorkouts()); applyTheme();
       toast('Sauvegarde restaurée');
       app.refresh();
     },
@@ -215,6 +220,12 @@ export default {
       cur.has(v) ? cur.delete(v) : cur.add(v);
       await saveProfile({ equipment: [...cur] }); app.refresh();
     },
+    async dbAdd() {
+      const n = Number(document.getElementById('f-db').value.trim().replace(',', '.'));
+      if (!Number.isFinite(n) || n <= 0 || n > 100) { toast('Écris un poids en kg, par exemple 2,5', 'info'); return; }
+      await saveProfile({ dumbbells: [...new Set([...ownedKg(), n])].sort((a, b) => a - b) }); app.refresh();
+    },
+    async dbDel(el) { await saveProfile({ dumbbells: ownedKg().filter((k) => k !== Number(el.dataset.v)) }); app.refresh(); },
     async batch(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.settings.menuBatchDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);

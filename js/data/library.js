@@ -1,6 +1,7 @@
 // Bibliothèque : classement, muscles, erreurs fréquentes et exercices ajoutés
 // (salle, poulie, barre, élastiques…). Fusionnée dans EX par exercises.js.
 // Pour ajouter un exercice : une ligne x(...) ici + ses deux poses dans js/art/figure.js.
+// Les exercices d'apprentissage, de souplesse et d'équilibre sont dans moves.js.
 // `pat` (famille de mouvement) est la clé des alternatives : même geste, même rôle.
 
 export const GROUPS = {
@@ -10,11 +11,12 @@ export const GROUPS = {
 export const MUSCLES = {
   pecs: 'Pectoraux', dorsaux: 'Grand dorsal', trapezes: 'Milieu du dos', deltoides: 'Épaules', deltArr: 'Arrière d’épaule',
   biceps: 'Biceps', triceps: 'Triceps', avantbras: 'Avant-bras', abdos: 'Abdominaux', obliques: 'Obliques', lombaires: 'Bas du dos',
-  fessiers: 'Grand fessier', moyen: 'Moyen fessier', quadris: 'Quadriceps', ischios: 'Ischio-jambiers', mollets: 'Mollets', coeur: 'Cœur et souffle',
+  fessiers: 'Grand fessier', moyen: 'Moyen fessier', quadris: 'Quadriceps', ischios: 'Ischio-jambiers', mollets: 'Mollets',
+  adducteurs: 'Intérieur des cuisses', flechisseurs: 'Avant de la hanche', tibial: 'Avant de la jambe', coeur: 'Cœur et souffle',
 };
 export const GEAR = {
   corps: 'Poids du corps', tapis: 'Tapis', 'haltères': 'Haltères', 'élastiques': 'Élastiques', banc: 'Banc', barre: 'Barre et disques',
-  poulie: 'Câbles', machine: 'Machine', cardio: 'Appareil cardio',
+  poulie: 'Câbles', machine: 'Machine', cardio: 'Appareil cardio', traction: 'Barre de traction',
 };
 export const KINDS = { poly: 'Polyarticulaire', iso: 'Isolation', gainage: 'Gainage', cardio: 'Cardio', mob: 'Mobilité' };
 export const DIFF = ['', 'Débutante', 'Intermédiaire', 'Avancée'];
@@ -39,6 +41,9 @@ export const PATTERNS = {
   'hip-kick': ['Extension d’une jambe', 'Expire en reculant la jambe, inspire au retour.', ['hip-ext']],
   'hip-abd': ['Écart de la jambe', 'Expire en écartant, inspire en revenant.', []],
   calf: ['Extension de cheville', 'Expire en montant, inspire en descendant.', []],
+  ankle: ['Contrôle de la cheville', 'Respire normalement.', ['calf']],
+  balance: ['Équilibre', 'Respire calmement, regard sur un point fixe.', []],
+  'back-ext': ['Extension du dos', 'Expire en t’allongeant, inspire en relâchant.', ['hinge']],
   plank: ['Gainage de face', 'Respire calmement, sans bloquer l’air.', ['deadbug']],
   'side-plank': ['Gainage de côté', 'Respire calmement, sans bloquer l’air.', ['twist']],
   deadbug: ['Contrôle du tronc au sol', 'Expire en allongeant, inspire en revenant.', ['plank']],
@@ -93,7 +98,7 @@ export const META = {
 
 const ZONE = { pecs: 'pecs', dos: 'dos', epaules: 'epaules', biceps: 'bras', triceps: 'bras', jambes: 'jambes', fessiers: 'fessiers', abdos: 'centre', cardio: 'cardio', mobilite: 'mobilite' };
 export const MORE = [];
-const x = (id, name, group, pat, prim, sec, gear, kind, lvl, int, target, load, steps, cues, err, easier, harder, warn = '') => {
+export const x = (id, name, group, pat, prim, sec, gear, kind, lvl, int, target, load, steps, cues, err, easier, harder, warn = '') => {
   const time = typeof target === 'string';
   MORE.push({ lib: true, id, name, group, pat, prim, sec, gear, kind, lvl, int, zone: ZONE[group], type: time ? 'time' : 'reps', target: parseInt(target, 10), load, steps, cues, err, easier, harder, warn, equipment: gear.filter((g) => g !== 'corps') });
 };

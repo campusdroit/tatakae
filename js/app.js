@@ -5,6 +5,8 @@ import { APP_NAME, APP_JA, mark, wordmark } from './core/brand.js';
 import { icon } from './core/icons.js';
 import { topSheet, openSheet, esc, toast, closeAllSheets } from './core/ui.js';
 import { today } from './core/dates.js';
+import { allWorkouts } from './core/state.js';
+import { keepLevels } from './core/coaching.js';
 import { bindCharts } from './core/charts.js';
 import { animateFigures } from './art/figure.js';
 
@@ -199,6 +201,7 @@ async function boot() {
   try { await loadState(); } catch (err) { // base locale illisible : on l'explique au lieu de rester sur l'écran de lancement
     console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return;
   }
+  await keepLevels(await allWorkouts());
   applyTheme();
   await render();
   const splash = document.getElementById('splash');

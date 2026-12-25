@@ -14,7 +14,8 @@ export const DEFAULT_PROFILE = {
   milestone: { label: '', date: '' },
   sportsLiked: [],
   equipment: ['tapis'],
-  dumbbellKg: '',
+  dumbbellKg: '',          // ancienne note libre, lue si dumbbells n'existe pas
+  dumbbells: null,         // poids possédés (un haltère, en kg), dans l'ordre
   trainingDays: [1, 3, 6],
   sessionsPerWeek: 2,
   injuries: [],            // { id, zone, side, level: menager|eviter, note, active }

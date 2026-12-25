@@ -5,6 +5,7 @@
 // Repère : 200 × 150, sol à y = 140.
 
 import { body, cleanAvatar } from './avatar.js';
+import { movePoses, MOVE_SETS } from './moves.js';
 
 const SIDE = { h: [103, 25], n: [100, 42], p: [98, 84], e1: [98, 66], a1: [104, 86], e2: [101, 66], a2: [108, 85], k1: [101, 111], f1: [98, 137], k2: [99, 111], f2: [93, 137], b: 0, t: [10, 1], face: 0 };
 const mir = ([x, y]) => [200 - x, y];
@@ -120,6 +121,9 @@ Object.assign(P, {
   'glute-stretch': two({ ...L90, k1: [108, 99], f1: [118, 112], k2: [106, 100], f2: [131, 101] }, arms([80, 118], [100, 108]), { p: [100, 126], k1: [94, 99], f1: [106, 108], k2: [92, 99], f2: [116, 92], ...arms([74, 116], [92, 106]) }),
 });
 
+// ---------- Apprentissage, souplesse, équilibre (js/art/moves.js) ----------
+Object.assign(P, movePoses({ SIDE, LIE, BENT, PLANK, LSIDE, LONG, DOWN, front, up, arms, legs, two, P }));
+
 // ---------- Compagnon : postures hors exercice (préfixe @) ----------
 const SEAT = { ...SIDE, p: [84, 126], n: [87, 84], h: [91, 67], ...legs([113, 107], [127, 136], -4) };
 const LOTUS = { ...front([117, 100], [124, 117], [129, 124], [86, 132]), n: [100, 76], h: [100, 58], p: [100, 117], t: [-9, 2] };
@@ -137,6 +141,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const pl = (cls, ...pts) => `<polyline class="${cls}" points="${pts.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}"/>`;
 
 const SETS = {
+  ...MOVE_SETS,
   wall: '<path class="f-prop" d="M161 -4h8v144h-8z"/>',
   table: '<path class="f-prop" d="M130 93h52v6h-6v41h-6V99h-28v41h-6V99h-6z"/>',
   counter: '<path class="f-prop" d="M130 76h48v6h-5v58h-6V82h-26v58h-6V82h-5z"/>',

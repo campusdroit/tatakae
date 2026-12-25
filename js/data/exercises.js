@@ -4,6 +4,7 @@
 // Rien ici ne remplace l'avis d'un kiné ou d'un coach.
 
 import { META, MORE } from './library.js';
+import './moves.js'; // complète MORE
 
 export const ZONES = {
   pecs: { label: 'Pectoraux', color: 'coral' },

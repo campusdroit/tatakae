@@ -13,6 +13,7 @@ import { GROUPS, GEAR, KINDS, DIFF, PLACES, PATTERNS } from '../data/library.js'
 import { BODY } from '../data/injuries.js';
 import { uid } from '../core/db.js';
 import { pref, allowed, whyNot, fits, gearText, muscles, defaults, exHistory, setsText, topKg, kgText, alternatives, suggest, isCardio } from '../core/training.js';
+import { variant } from '../core/training.js';
 import { altCard, peek } from './replace.js';
 import { app } from '../app.js';
 
@@ -90,8 +91,10 @@ async function add(sid, id) {
   await putSession({ ...s, items: [...s.items, defaults(id, s.goal)] });
 }
 
-const PREFS = [['fav', 'Favori', 'star'], ['avoid', 'À éviter', 'x'], ['nogear', 'Pas dans mon équipement', 'dumbbell'], ['unable', 'Pas pour moi en ce moment', 'pause']];
+const PREFS = [['fav', 'Favori', 'star'], ['avoid', 'À éviter', 'x'], ['nogear', 'Pas dans mon équipement', 'dumbbell'], ['unable', 'Pas pour moi en ce moment', 'pause'], ['keep', 'À garder dans mes séances', 'check'], ['vary', 'À varier', 'refresh'], ['meh', 'Je l’aime moins', 'minus']];
 
+// Variantes du même geste, avec leur fiche : la plus proche qui soit faisable et autorisée
+const ladder = (id) => [[-1, 'Variante plus accessible'], [1, 'Variante plus exigeante']].map(([d, l]) => { const v = variant(id, d); return v ? `<a class="list-item" href="#/sport/exercice/${v}"><span class="thumb fg ${ZONES[EX[v].zone].color}">${figure(v)}</span><span class="grow"><span class="subtle">${l}</span><br><span class="nm">${esc(EX[v].name)}</span></span>${icon('right', 'chev')}</a>` : ''; }).join('');
 export function exerciseView(id, workouts) {
   const e = EX[id]; if (!e) return libraryView();
   const all = exHistory(id, workouts); const hist = all.filter((h) => h.sets.length); const no = whyNot(e); const p = pref(id);
@@ -111,7 +114,7 @@ export function exerciseView(id, workouts) {
       ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:14px"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:14px"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
     </div><div>
       ${sec('Muscles', `<div class="mus-row">${muscleMap(e.prim, e.sec)}<div><p><span class="key k1"></span><b>Principaux</b><br>${esc(muscles(e.prim))}</p>${e.sec.length ? `<p><span class="key k2"></span><b>Secondaires</b><br>${esc(muscles(e.sec))}</p>` : ''}</div></div>`)}
-      ${e.easier ? sec('Adapter', `<p><b>Plus facile.</b> ${esc(e.easier)}</p><p><b>Plus difficile.</b> ${esc(e.harder)}</p>`) : ''}
+      ${e.easier ? sec('Adapter', `<p><b>Plus facile.</b> ${esc(e.easier)}</p><p><b>Plus difficile.</b> ${esc(e.harder)}</p>${ladder(id)}`) : ''}
       ${sec('Mes performances', hist.length ? `${lineChart(asc.map((h) => ({ x: h.date, y: loaded ? topKg(h) || 0 : val(h) })), { color: 'var(--coral)', unit: loaded ? ' kg' : unit, label: 'Évolution' })}${loaded && id === 'assisted-pullup' ? '<p class="subtle">Ici, la charge est une aide : quand la courbe descend, tu progresses.</p>' : ''}
         ${loaded ? `<h3 class="mini-h">Meilleure série</h3>${lineChart(asc.map((h) => ({ x: h.date, y: val(h) })), { color: 'var(--dusk)', unit, decimals: 0, label: 'Répétitions' })}` : ''}
         <div class="list">${hist.slice(0, 6).map((h) => `<div class="list-item"><span class="grow"><span class="nm num">${setsText(h)}</span><br><span class="subtle">${esc(shortDate(h.date))}, ${esc(h.title)}</span></span></div>`).join('')}</div>
@@ -134,6 +137,7 @@ export const libActions = {
   },
   async libPref(el) {
     const { id, k } = el.dataset; const cur = { ...pref(id) }; cur[k] = !cur[k]; if (k === 'fav' && cur.fav) cur.avoid = false; if (k === 'avoid' && cur.avoid) cur.fav = false;
+    if (k === 'keep' && cur.keep) cur.vary = false; if (k === 'vary' && cur.vary) cur.keep = false; if (k === 'meh' && cur.meh) cur.liked = false;
     await saveExPrefs({ ...state.exPrefs, [id]: cur }); app.refresh();
   },
   async libDel(el) {
