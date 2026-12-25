@@ -11,7 +11,7 @@ import { figure } from '../art/figure.js';
 import { avatarView, avatarActions } from './avatar.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
 import { app, applyTheme } from '../app.js';
-import { HEALTH_INTEGRATION_NOTES } from '../integrations/health.js';
+import { healthView, healthActions } from './health.js';
 import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
@@ -53,6 +53,7 @@ export default {
   title: 'Réglages',
   async render([sub] = []) {
     if (sub === 'avatar') return avatarView();
+    if (sub === 'sante') return healthView();
     const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
     let usage = '';
     try {
@@ -129,10 +130,10 @@ export default {
 
         <section class="sec"><h2 style="margin-bottom:16px">Intégrations</h2>
           <div class="list">
-            <button class="list-item" data-a="info" data-k="health">
+            <a class="list-item" href="#/reglages/sante">
               <div class="thumb coral">${icon('love')}</div>
-              <div class="grow"><div style="font-weight:600">Apple Santé</div><div class="subtle">Pas encore connecté, voir pourquoi</div></div>${icon('right', 'chev')}
-            </button>
+              <div class="grow"><div style="font-weight:600">Pas et sommeil</div><div class="subtle">Depuis Santé, avec un raccourci iPhone</div></div>${icon('right', 'chev')}
+            </a>
             <button class="list-item" data-a="info" data-k="clue">
               <div class="thumb plum">${icon('cycle')}</div>
               <div class="grow"><div style="font-weight:600">Cycle (${esc(p.cycleApp || 'Clue')})</div><div class="subtle">Saisie manuelle et facultative dans Bien-être</div></div>${icon('right', 'chev')}
@@ -189,7 +190,7 @@ export default {
   },
 
   actions: {
-    ...avatarActions,
+    ...avatarActions, ...healthActions,
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);
@@ -232,7 +233,6 @@ export default {
     info(el) {
       const k = el.dataset.k;
       const content = {
-        health: { title: 'Apple Santé', body: HEALTH_INTEGRATION_NOTES },
         clue: { title: 'Cycle menstruel', body: `<p>${APP_NAME} ne lit pas les données de Clue (Clue ne propose pas d’accès pour une app web).</p><p>Dans <b>Bien-être</b>, tu peux simplement noter tes jours de règles et ta phase si tu le souhaites, pour que l’app t’aide à repérer des tendances (énergie, humeur). C’est entièrement facultatif.</p>` },
         coach: { title: 'Coach', body: providerStatus().details },
       }[k];

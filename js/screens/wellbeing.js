@@ -1,4 +1,5 @@
 // Bien-être : check-in rapide et facultatif, tendances, observations prudentes.
+import { sleepOf } from '../integrations/health.js';
 import { figure } from '../art/figure.js';
 import { phrase } from '../core/motivation.js';
 import { state, getDay, updateDay, allDays, allWorkouts } from '../core/state.js';
@@ -31,7 +32,7 @@ export default {
     const from = addDays(t, -range);
     const insights = wellbeingInsights(days, workouts);
     const h = (n) => `${String(n).replace('.', ',')} h`;
-    const sleep = c.sleepHours ?? state.profile.sleepGoalHours ?? 7;
+    const sleep = sleepOf(day) ?? state.profile.sleepGoalHours ?? 7;
     const chart = (title, k, color) => sec(title, lineChart(series(days, k, from), { color, unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: title }));
     return page(banner({ tone: 'dusk', title: 'Bien-être', sub: c.mood ? `${date === t ? 'Aujourd’hui' : 'Ce jour-là'}, humeur ${MOODS[c.mood - 1].l.toLowerCase()}.` : 'Note ce que tu veux, laisse le reste.', art: figure(!c.mood || c.mood === 3 ? '@zen' : c.mood > 3 ? '@salut' : '@the', { live: true, box: '34 14 132 128', mood: c.mood && c.mood < 3 ? 'doux' : undefined }) }), `
       <div class="cols"><div><section class="sec">
@@ -43,7 +44,7 @@ export default {
         ${q('Énergie', 'de à plat à en forme', pick('energy', c.energy, LEVEL5, 'num'))}
         ${q('Motivation', 'de faible à forte', pick('motivation', c.motivation, LEVEL5, 'num'))}
         ${q('Stress', 'de calme à tendu', pick('stress', c.stress, LEVEL5, 'num'))}
-        ${q('Sommeil', '', `<div class="row between"><b class="h1 num" id="sleep-val" style="font-weight:500">${h(sleep)}</b><span class="hint">Objectif ${h(state.profile.sleepGoalHours)}${c.sleepHours == null ? '<br>Pas encore noté' : ''}</span></div>
+        ${q('Sommeil', '', `<div class="row between"><b class="h1 num" id="sleep-val" style="font-weight:500">${h(sleep)}</b><span class="hint">Objectif ${h(state.profile.sleepGoalHours)}${c.sleepHours == null ? (day.health?.sleepHours != null ? '<br>Depuis Santé' : '<br>Pas encore noté') : ''}</span></div>
           <input type="range" min="3" max="12" step="0.5" value="${sleep}" data-c="sleep" data-live aria-label="Heures de sommeil">
           <div style="margin-top:12px">${pick('sleepQuality', c.sleepQuality, [{ v: 1, l: 'Mauvais' }, { v: 2, l: 'Bof' }, { v: 3, l: 'Correct' }, { v: 4, l: 'Bon' }].map((x) => ({ ...x, e: ' ' })), 'words')}</div>`)}
         ${q('Eau', '', `<div class="row between"><span>${day.water || 0} sur ${state.profile.waterGoalGlasses} verres<br><span class="subtle">de ${state.settings.glassMl} ml</span></span><div class="stepper">

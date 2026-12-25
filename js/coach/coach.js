@@ -1,5 +1,6 @@
 // Interface du coach (feuille de discussion). Rien n'est envoyé automatiquement :
 // une réponse n'est produite que lorsque tu poses une question.
+import { sleepOf } from '../integrations/health.js';
 import { state, allDays, allWorkouts, getDay, getWeekPlan } from '../core/state.js';
 import { today, addDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -17,7 +18,7 @@ export async function buildContext() {
   const t = today();
   const [days, workouts, day, plan] = await Promise.all([allDays(), allWorkouts(), getDay(t), getWeekPlan(t)]);
   const recent = days.filter((d) => d.id >= addDays(t, -14) && d.checkin);
-  const avg = (k) => { const v = recent.map((d) => d.checkin[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const avg = (k) => { const v = recent.map((d) => k === 'sleepHours' ? sleepOf(d) : d.checkin[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const p = state.profile;
   return {
     profile: { age: p.age, goals: p.goals, priorities: p.priorities, injuries: activeInjuries(p.injuries).map(({ zone, level }) => ({ zone, level })), equipment: p.equipment, dislikes: p.dislikes },

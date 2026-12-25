@@ -1,5 +1,6 @@
 // Calculs : planning sportif, bilans hebdo, points cumulés (jamais remis à zéro),
 // étapes de progression, badges, tendances bien-être.
+import { sleepOf } from '../integrations/health.js';
 import { WORKOUTS } from '../data/workouts.js';
 import { state } from './state.js';
 import { weekDays, weekStart, diffDays, jsDay, today, addDays } from './dates.js';
@@ -159,8 +160,8 @@ export function wellbeingInsights(days, workouts) {
   const sportDates = new Set(workouts.map((w) => w.date));
 
   // Sommeil → énergie
-  const goodSleep = withC.filter((d) => d.checkin.sleepHours >= 7 && d.checkin.energy);
-  const lowSleep = withC.filter((d) => d.checkin.sleepHours && d.checkin.sleepHours < 7 && d.checkin.energy);
+  const goodSleep = withC.filter((d) => sleepOf(d) >= 7 && d.checkin.energy);
+  const lowSleep = withC.filter((d) => sleepOf(d) && sleepOf(d) < 7 && d.checkin.energy);
   if (goodSleep.length >= MIN && lowSleep.length >= MIN) {
     const a = avg(goodSleep.map((d) => d.checkin.energy)); const b = avg(lowSleep.map((d) => d.checkin.energy));
     if (Math.abs(a - b) >= 0.4) out.push({ icon: 'moon', emoji: '🌙', color: 'plum', text: `Les jours qui suivent une nuit de 7 h ou plus, ton énergie moyenne est de ${a.toFixed(1)}/5, contre ${b.toFixed(1)}/5 après une nuit plus courte.` });
@@ -190,7 +191,8 @@ export function wellbeingInsights(days, workouts) {
 
 export function series(days, field, fromKey) {
   return days
-    .filter((d) => d.id >= fromKey && d.checkin && d.checkin[field] != null && d.checkin[field] !== '')
+    .map((d) => ({ id: d.id, v: field === 'sleepHours' ? sleepOf(d) : d.checkin?.[field] }))
+    .filter((d) => d.id >= fromKey && d.v != null && d.v !== '')
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((d) => ({ x: d.id, y: Number(d.checkin[field]) }));
+    .map((d) => ({ x: d.id, y: Number(d.v) }));
 }

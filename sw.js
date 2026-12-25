@@ -1,7 +1,7 @@
 // Service worker TATAKAE : « réseau d'abord, cache en secours ».
 // En ligne → toujours la dernière version. Hors ligne → la version en cache.
 // Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-v8';
+const CACHE = 'elan-v9';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -14,7 +14,7 @@ const SHELL = [
   './js/screens/home.js', './js/screens/sport.js', './js/screens/player.js', './js/screens/nutrition.js',
   './js/screens/progress.js', './js/screens/weight.js', './js/screens/injuries.js', './js/screens/wellbeing.js', './js/screens/settings.js',
   './js/coach/coach.js', './js/coach/engine.js', './js/coach/providers.js',
-  './js/integrations/health.js',
+  './js/integrations/health.js', './js/screens/health.js',
 ];
 
 self.addEventListener('install', (e) => {

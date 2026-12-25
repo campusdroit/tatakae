@@ -5,6 +5,7 @@ import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, MOODS, scale, toast, plural } from '../core/ui.js';
 import { topbar, sec } from '../core/layout.js';
 import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway } from '../core/stats.js';
+import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
 import { buildSession, estimateMinutes, levelFor as wLevel, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS } from '../data/recipes.js';
@@ -155,7 +156,7 @@ export default {
         <div>
           <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
             ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>
-          <div class="wrap">${water(day)}${habits(day)}${week(sum, level)}${milestone()}</div>
+          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${week(sum, level)}${milestone()}</div>
         </div>
       </div>`;
   },
