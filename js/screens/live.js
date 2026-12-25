@@ -12,7 +12,7 @@ import { figure, hasFigure } from '../art/figure.js';
 import { EX, ZONES } from '../data/exercises.js';
 import { BODY, BODY_BY, loadOf } from '../data/injuries.js';
 import { uid } from '../core/db.js';
-import { muscles, paramText, isLoaded, isCardio, exHistory, setsText, topKg, kgText, volume, suggest, step, lastKg, carryOver } from '../core/training.js';
+import { muscles, paramText, isLoaded, isCardio, exHistory, setsText, topKg, kgText, volume, suggest, step, lastKg, carryOver, shortMin } from '../core/training.js';
 import { openReplace, peek } from './replace.js';
 import { paramSheet, convertSheet } from './sessions.js';
 import { endWins } from './player.js';
@@ -26,14 +26,15 @@ const save = () => { if (L()) L().lastAt = Date.now(); return saveLive(L()); };
 const commit = async () => { await save(); app.refresh(); };
 const mmss = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}`);
 
-export async function startLive(s) {
+// `short` : minutes choisies pour une version courte (les exercices sont déjà réduits par shorten())
+export async function startLive(s, { short = null } = {}) {
   if (!s?.items.length) return;
   if (L()) {
     const ok = await confirmSheet({ title: 'Une séance est déjà en cours', message: `« ${esc(L().name)} » n’est pas terminée. La remplacer effacera ce qui n’a pas été enregistré.`, confirm: 'Remplacer', cancel: 'Reprendre l’autre', danger: true });
     if (!ok) { app.go('live'); return; }
   }
   const items = s.items.filter((i) => EX[i.ex]).map((i) => ({ ...i, uid: uid(), src: i.uid, log: [] }));
-  await saveLive({ id: uid(), sessionId: s.id, name: s.name, cat: s.cat, place: s.place, goal: s.goal, phase: 'ready', i: 0, items, date: today(), startedAt: null, pausedMs: 0, pausedAt: null, restEnd: null, run: null, pain: [], lastAt: Date.now() });
+  await saveLive({ id: uid(), sessionId: s.id, name: s.name, cat: s.cat, place: s.place, goal: s.goal, short, phase: 'ready', i: 0, items, date: today(), startedAt: null, pausedMs: 0, pausedAt: null, restEnd: null, run: null, pain: [], lastAt: Date.now() });
   app.go('live');
 }
 
@@ -85,7 +86,7 @@ async function advance(withRest = true) {
 
 // Remplacement pendant la séance : les séries déjà faites restent attachées à l'exercice d'origine
 async function replaceWith(id, { reason, zone } = {}) {
-  const it = cur(); const next = { ...carryOver(it, id, past, reason), src: it.src, log: [], from: it.from || it.ex, tplSets: it.tplSets || it.sets, reason: reason || null };
+  const it = cur(); const next = { ...carryOver(it, id, past, reason), src: it.src, log: [], from: it.from || it.ex, tplSets: it.tplSets || it.sets, ...(it.cut ? { cut: true } : {}), reason: reason || null };
   next.uid = uid();
   if (reason === 'douleur') { it.fb = { diff: null, energy: null, tech: null, pain: 'legere', zone, note: '' }; if (zone) L().pain.push({ zone: BODY_BY[zone].label, zoneId: zone, level: 'léger', exId: it.ex, at: Date.now() }); }
   if (it.log.length || reason === 'douleur') {
@@ -107,7 +108,7 @@ const setDots = (it) => (it.sets > 1 ? `<div class="setdots" aria-hidden="true">
 function readyView() {
   const l = L();
   return `<div class="player"><div class="stage ${ZONES[EX[l.items[0].ex].zone].color}">${top(0, '')}${figure(l.items[0].ex, { live: true })}${edge}</div>
-    <div class="player-main"><h1>${esc(l.name)}</h1><p class="muted">${plural(l.items.length, 'exercice', 'exercices')}</p>
+    <div class="player-main"><h1>${esc(l.name)}</h1><p class="muted">${plural(l.items.length, 'exercice', 'exercices')}${l.short ? `, version courte, environ ${shortMin(l.items)} min` : ''}</p>
       <div class="list" style="text-align:left">${l.items.map((i) => `<div class="list-item" style="min-height:50px"><span class="grow nm">${esc(EX[i.ex].name)}</span><span class="subtle num">${paramText(i)}</span></div>`).join('')}</div>
       <p class="hint" style="margin-top:14px">Échauffe-toi 5 minutes, et commence chaque exercice chargé par une série légère. Une douleur ? Arrête et touche « Remplacer ».</p></div>
     <div class="player-actions"><button class="btn block" data-a="lvBegin">${icon('play')} Commencer</button></div></div>`;
@@ -166,7 +167,7 @@ const REPDIFF = { facile: 'facile', moderee: 'modéré', difficile: 'difficile' 
 export const workoutVolume = (w) => (w.ex || []).filter((i) => i.ex !== 'assisted-pullup').reduce((t, i) => t + volume(i.sets), 0);
 export function recap(w, before) {
   const sets = w.ex.reduce((t, i) => t + i.sets.length, 0); const reps = w.ex.reduce((t, i) => t + i.sets.reduce((a, s) => a + (s.reps || 0), 0), 0); const vol = workoutVolume(w);
-  const prev = before.find((x) => x.kind === 'custom' && x.sessionId === w.sessionId && x.id !== w.id); const pv = prev ? workoutVolume(prev) : 0; const ps = prev ? prev.ex.reduce((t, i) => t + i.sets.length, 0) : 0;
+  const prev = !w.short && before.find((x) => !x.short && x.kind === 'custom' && x.sessionId === w.sessionId && x.id !== w.id); const pv = prev ? workoutVolume(prev) : 0; const ps = prev ? prev.ex.reduce((t, i) => t + i.sets.length, 0) : 0;
   const hist = before.filter((x) => x.id !== w.id); const d = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n), 0)}`;
   return `<div class="facts" style="margin-top:0"><div><b>${w.minutes}<small> min</small></b><span>durée</span></div><div><b>${sets}</b><span>${sets > 1 ? 'séries' : 'série'}</span></div><div><b>${reps}</b><span>répétitions</span></div></div>
     ${vol ? `<p style="margin:20px 0 0"><b class="num">${fmtNum(vol, 0)} kg</b> soulevés au total <span class="subtle">(charge notée × répétitions)</span></p>` : ''}
@@ -177,12 +178,12 @@ export function recap(w, before) {
       ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>`;
 }
 const asWorkout = () => { const l = L(); const m = l.minutes || activeMin(); return {
-  id: l.id, kind: 'custom', sessionId: l.sessionId, title: l.name, cat: l.cat, place: l.place, date: l.date, minutes: m, format: m < 15 ? 'mini' : m < 25 ? 'short' : 'full', feeling: l.feeling || null, note: l.note || '', pain: l.pain,
-  ex: l.items.filter((i) => i.log.length || i.partial).map((i) => ({ ex: i.ex, name: EX[i.ex]?.name, mode: i.mode, plan: { sets: i.partial ? i.log.length : i.sets, reps: i.reps, kg: i.kg, sec: i.sec }, sets: i.log, fb: i.fb || null, from: i.from || null, reason: i.reason || null })),
+  id: l.id, kind: 'custom', sessionId: l.sessionId, title: l.name, cat: l.cat, place: l.place, date: l.date, minutes: m, format: m < 15 ? 'mini' : m < 25 ? 'short' : 'full', feeling: l.feeling || null, note: l.note || '', pain: l.pain, ...(l.short ? { short: true } : {}),
+  ex: l.items.filter((i) => i.log.length || i.partial).map((i) => ({ ex: i.ex, name: EX[i.ex]?.name, mode: i.mode, plan: { sets: i.partial ? i.log.length : i.sets, reps: i.reps, kg: i.kg, sec: i.sec, ...(i.cut ? { short: true } : {}) }, sets: i.log, fb: i.fb || null, from: i.from || null, reason: i.reason || null })),
 }; };
 // Ce qui a changé par rapport au modèle : charges utilisées, remplacements
 const template = () => state.sessions.find((s) => s.id === L().sessionId);
-const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, from, reason, partial, skipped, kgFrom, tplSets, ...rest } = i; return { ...rest, sets: tplSets || i.sets, uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
+const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, from, reason, partial, skipped, kgFrom, tplSets, tplSec, cut, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
 const changed = () => { const t = template(); return !!t && newItems().some((n, k) => ['ex', 'kg', 'sets', 'reps', 'sec', 'rest'].some((f) => (n[f] ?? null) !== (t.items[k][f] ?? null))); };
 
 function doneView() {

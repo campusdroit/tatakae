@@ -6,7 +6,7 @@ import { esc, plural, fmtNum } from '../core/ui.js';
 import { state, numbersOn } from '../core/state.js';
 import { today, addDays, diffDays, jsDay, dayName, shortDate, monthKey, monthName, weekStart } from '../core/dates.js';
 import { plannedWorkout, workoutsOn } from '../core/stats.js';
-import { exHistory, setsText, fits, allowed, whyNot, alternatives, gearText } from '../core/training.js';
+import { exHistory, setsText, fits, allowed, whyNot, alternatives, gearText, minutesOf, shortTimes } from '../core/training.js';
 import { record, smallWins } from '../core/wins.js';
 import { candidates } from '../core/shopping.js';
 import { understand as readCraving, search } from '../core/cravings.js';
@@ -232,6 +232,11 @@ function comeback(c) {
     <p>${link('seance/A/mini', 'Commencer par une séance minimale')} · ${link('reglages', 'Baisser mon objectif cette semaine')}</p>`;
 }
 function shortTime(u, c) {
+  const pw = plannedWorkout(today(), state.profile); const need = pw?.custom && !workoutsOn(today(), c.workouts).length ? minutesOf(pw.session.items) : 0;
+  if (need) {
+    const n = u.min || 10; const least = shortTimes(pw.session.items)[0]; const cut = least && n < need - 3; const tight = cut && n < least;
+    return `${p(`${n} minutes, ça compte. Aujourd’hui, tu as prévu <b>${esc(pw.name)}</b>, environ ${need} min.`)}${p(tight ? `En ${n} minutes, une petite marche convient mieux. Si tu trouves ${least} min, je peux garder ses exercices principaux, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${least}`, 'Voir la version courte')}` : cut ? `Je peux garder ses exercices principaux dans ton temps, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${n}`, 'Voir la version courte')}` : link(`sport/modele/${pw.id}`, 'Voir la séance'))}${tight ? p(link('sport/marche', 'Choisir une marche')) : note(`Autre option : une marche. ${link('sport/marche', 'Choisir une marche')}`)}`;
+  }
   const m = u.min || 10; const size = m < 15 ? 'mini' : m < 30 ? 'short' : 'full'; const wk = WK[c.plannedToday] || WK.C;
   const name = { mini: 'séance minimale', short: 'séance courte', full: 'séance complète' }[size];
   return `${p(`${m} minutes, ${m < 15 ? 'c’est suffisant pour que ça compte' : 'c’est un bon créneau'}.`)}${p(`Je te propose la <b>${name} « ${esc(wk.name)} »</b>.`)}${p(link(`seance/${wk.id}/${size}`, 'Voir la séance'))}${note(`Autre option : ${m < 60 ? `${m} min de` : 'une'} marche. ${link('sport/marche', 'Choisir une marche')}`)}`;

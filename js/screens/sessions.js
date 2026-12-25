@@ -9,7 +9,7 @@ import { EX, ZONES } from '../data/exercises.js';
 import { PLACES, DIFF } from '../data/library.js';
 import { WK, buildSession } from '../data/workouts.js';
 import { uid } from '../core/db.js';
-import { CATS, catLabel, GOALS, propose, convert, minutesOf, paramText, defaults, fits, allowed, whyNot, carryOver, suggest, exHistory, setsText, tiredMuscles, muscles, isLoaded, isAvoided, kgText } from '../core/training.js';
+import { CATS, catLabel, GOALS, propose, convert, minutesOf, paramText, defaults, fits, allowed, whyNot, carryOver, suggest, exHistory, setsText, tiredMuscles, muscles, isLoaded, isAvoided, kgText, shorten, shortTimes, shortMin } from '../core/training.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
 import { guidedPath, guidedName } from './player.js';
@@ -60,7 +60,7 @@ export function editorView(id, workouts) {
     ${s.items.length ? `<section class="sec"><div class="list"><button class="list-item" data-a="sesConvert" data-id="${id}"><span class="thumb sky">${icon('home')}</span><span class="grow"><span class="nm">Adapter à un autre lieu</span><br><span class="subtle">Mêmes muscles, autre matériel</span></span>${icon('right', 'chev')}</button>
       <button class="list-item" data-a="sesDup" data-id="${id}"><span class="thumb sun">${icon('plus')}</span><span class="grow nm">Dupliquer</span></button>
       <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>
-    <div class="dock"><button class="btn block" data-a="sesGo" data-id="${id}">${icon('play')} Commencer</button></div>` : `<section class="sec"><button class="txt-btn" data-a="sesDel" data-id="${id}">${icon('trash')} Supprimer la séance</button></section>`}</div>`);
+    <div class="dock"><button class="btn block" data-a="sesGo" data-id="${id}">${icon('play')} Commencer</button>${shortTimes(s.items).length ? `<button class="txt-btn dock-alt" data-a="sesShort" data-id="${id}">J’ai moins de temps</button>` : ''}</div>` : `<section class="sec"><button class="txt-btn" data-a="sesDel" data-id="${id}">${icon('trash')} Supprimer la séance</button></section>`}</div>`);
 }
 
 // ---------- Feuilles ----------
@@ -137,6 +137,19 @@ function programSheet(cur) {
     del: async () => { if (!(await confirmSheet({ title: 'Supprimer ce programme ?', message: 'Tes séances sont conservées.', confirm: 'Supprimer', danger: true }))) return; await savePrograms(state.programs.filter((p) => p.id !== v.id)); s.close(); app.refresh(); } } });
 }
 
+// « J'ai moins de temps » : aperçu de la version courte, puis départ. Le modèle reste tel quel.
+export function shortSheet(id, wanted = null) {
+  const s = find(id); const times = s ? shortTimes(s.items) : []; if (!times.length) return false;
+  let min = wanted ? [...times].reverse().find((m) => m <= wanted) || times[0] : times.includes(20) ? 20 : times.at(-1); let r;
+  const body = () => { r = shorten(s.items, min, s.cat); return `${seg('min', times.map((m) => [m, `${m} min`]), min)}
+    ${r.items.length ? `<div class="list" style="margin-top:14px">${r.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${figure(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.cut ? ` <span class="adapt">${i.mode === 'cardio' ? `au lieu de ${fmtNum(i.tplSec / 60, 1)} min` : `au lieu de ${plural(i.tplSets, 'série', 'séries')}`}</span>` : ''}</span></span></div>`).join('')}</div>` : '<p class="empty">Aucun exercice ne tient dans ce temps. Essaie un peu plus long, ou une marche.</p>'}
+    ${r.left.length ? `<p class="small muted" style="margin:14px 0 0">Pour une autre fois : ${esc(r.left.map((i) => EX[i.ex].name.toLowerCase()).join(', '))}.</p>` : ''}
+    <p class="hint" style="margin:12px 0 0">Mêmes charges et mêmes repos, environ ${shortMin(r.items)} min sans l’échauffement. Ta séance d’origine ne change pas.</p>
+    <button class="btn block" style="margin-top:20px" data-a="start" ${r.items.length ? '' : 'disabled'}>${icon('play')} Commencer</button>`; };
+  const sh = openSheet({ title: 'J’ai moins de temps', body, actions: { min: (el) => { min = Number(el.dataset.v); sh.update(body); }, start: async () => { sh.close(); await startLive({ ...s, items: r.items }, { short: min }); } } });
+  return true;
+}
+
 const upd = async (id, fn) => { const s = find(id); await putSession({ ...s, items: fn([...s.items]) }); app.refresh(); };
 
 export const sessionActions = {
@@ -145,6 +158,7 @@ export const sessionActions = {
   sesPropose() { return proposeSheet(); },
   async sesFav(el) { const s = find(el.dataset.id); await saveSessions(state.sessions.map((x) => (x.id === s.id ? { ...s, fav: !s.fav } : x))); app.refresh(); },
   async sesGo(el) { await startLive(find(el.dataset.id)); },
+  sesShort(el) { shortSheet(el.dataset.id); },
   async sesDup(el) { const s = find(el.dataset.id); const rec = await putSession({ ...s, id: uid(), name: `${s.name} (copie)`, fav: false, createdAt: Date.now(), items: s.items.map((i) => ({ ...i, uid: uid() })) }); toast('Séance dupliquée'); app.go(`sport/modele/${rec.id}`); },
   async sesDel(el) {
     if (!(await confirmSheet({ title: 'Supprimer cette séance ?', message: 'Les entraînements déjà faits restent dans ton historique.', confirm: 'Supprimer', danger: true }))) return;

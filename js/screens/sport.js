@@ -13,7 +13,7 @@ import { activeInjuries, injuryName } from '../data/injuries.js';
 import { injuriesView, injuryActions, injuryChanges } from './injuries.js';
 import { isAvoided } from '../core/training.js';
 import { libraryView, exerciseView, libActions, libChanges } from './library.js';
-import { sessionsView, editorView, sessionActions, liveBanner } from './sessions.js';
+import { sessionsView, editorView, shortSheet, sessionActions, liveBanner } from './sessions.js';
 import { recap } from './live.js';
 import { walkHub, walkActions, walkChanges } from './walk.js';
 import { musclesSec, reportActions } from './report.js';
@@ -160,6 +160,10 @@ export default {
     if (view === 'activite') return activityForm();
     if (view === 'historique') return historyView();
     return overview();
+  },
+  mount(root, [view, id], query) { // lien du Coach : #/sport/modele/…?min=15 ouvre directement la version courte
+    if (view !== 'modele' || !query?.min) return;
+    history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
     ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions,

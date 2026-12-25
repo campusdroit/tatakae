@@ -4,7 +4,7 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20261225195958';
+const CACHE = 'elan-20261225200505';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

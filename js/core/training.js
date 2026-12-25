@@ -87,10 +87,11 @@ export function suggest(item, workouts) {
     return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: done ? 'C’était difficile la dernière fois.' : 'Toutes les séries n’étaient pas complètes la dernière fois.' };
   }
   if (fb.tech !== 'bonne' || !fb.diff) return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: fb.diff ? 'Technique encore à améliorer.' : 'Pas de ressenti noté la dernière fois.' };
+  if (h.plan?.short) return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: 'La dernière fois était une version courte : on attend une séance complète avant de progresser.' };
   if (gap < 2) return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}.`, why: 'Moins de 48 h depuis la dernière fois : le muscle récupère encore.' };
   // Progression : tout est réussi, technique bonne, sans douleur
   const beginner = (state.profile.sportLevel || 1) === 1;
-  const easy = fb.diff === 'facile'; const twice = prev && goodSets(prev) && prev.fb?.tech === 'bonne' && prev.fb?.pain === 'aucune' && topKg(prev) === kg;
+  const easy = fb.diff === 'facile'; const twice = prev && !prev.plan?.short && goodSets(prev) && prev.fb?.tech === 'bonne' && prev.fb?.pain === 'aucune' && topKg(prev) === kg;
   if (!(easy && (!beginner || twice)) && !(fb.diff === 'moderee' && twice)) return { kind: 'keep', patch: kg ? { kg } : null, text: `Garde ${kg ? kgText(kg) : 'le même niveau'}, puis on augmentera.`, why: 'Une deuxième séance réussie avec une bonne technique, et tu pourras progresser.' };
   const why = `Toutes les séries réussies${twice ? ' deux fois' : ''}, technique bonne, ressenti ${easy ? 'facile' : 'modéré'}.`;
   if (assisted && kg) return { kind: 'up', patch: { kg: Math.max(0, kg - st) }, text: `Tu peux essayer ${kgText(Math.max(0, kg - st))} d’assistance.`, why };
@@ -132,6 +133,43 @@ export function paramText(i) {
 export function minutesOf(items) {
   const s = items.reduce((t, i) => t + i.sets * (i.mode === 'reps' ? i.reps * 3.5 + 10 : i.sec + 8) + (i.sets - 1) * i.rest + (i.restNext || 0), 0);
   return Math.max(1, Math.round(s / 60));
+}
+
+// ---------- Version courte ----------
+// Durée proposée : seulement ce qui fait vraiment gagner du temps
+export const shortTimes = (items) => [10, 15, 20, 30, 45].filter((m) => m <= minutesOf(items) - 4);
+// Durée affichée : sans le repos qui suit le dernier exercice
+export const shortMin = (items) => minutesOf(items.map((i, k) => (k === items.length - 1 ? { ...i, restNext: 0 } : i)));
+// Garde les exercices principaux (polyarticulaires, puis un muscle pas encore couvert) dans leur ordre.
+// On retire des séries et des exercices ; jamais le repos, les répétitions ni la charge. Le modèle n'est pas modifié.
+export function shorten(items, minutes, cat = null) {
+  const all = items.filter((i) => EX[i.ex]); const fits = (l) => l.reduce((t, i) => t + raw(i), 0) - (l.at(-1)?.restNext || 0) <= minutes * 60;
+  const raw = (i) => i.sets * (i.mode === 'reps' ? i.reps * 3.5 + 10 : i.sec + 8) + (i.sets - 1) * i.rest + (i.restNext || 0);
+  const base = (e) => (cat === 'mobilite' || cat === 'cardio' ? (e.group === cat ? 4 : 1) : { poly: 3, gainage: 2, iso: 1, cardio: 1, mob: 0 }[e.kind] ?? 1);
+  const inOrder = (m) => all.filter((i) => m.has(i.uid)).map((i) => m.get(i.uid));
+  const least = (i) => { // le minimum utile : deux séries, ou cinq minutes de cardio
+    if (i.mode === 'cardio') return { ...i, sets: 1, sec: Math.min(i.sec, 300) };
+    return { ...i, sets: Math.min(i.sets, 2) };
+  };
+  const kept = new Map(); const rank = []; const seen = new Set(); const todo = [...all];
+  while (todo.length) {
+    const score = (i) => base(EX[i.ex]) + (EX[i.ex].prim.some((m) => !seen.has(m)) ? 1.5 : 0) - all.indexOf(i) * 0.01;
+    const i = todo.reduce((a, b) => (score(b) > score(a) ? b : a)); todo.splice(todo.indexOf(i), 1);
+    for (const v of [least(i), ...(rank.length ? [] : [{ ...i, sets: 1 }])]) { // le premier choisi passe même avec une seule série
+      const next = new Map(kept).set(i.uid, v); if (!fits(inOrder(next))) continue;
+      kept.set(i.uid, v); rank.push(i); EX[i.ex].prim.forEach((m) => seen.add(m)); break;
+    }
+  }
+  // Temps restant : on rend d'abord leurs séries aux exercices principaux
+  for (let more = true; more;) {
+    more = false;
+    for (const i of rank) {
+      const v = kept.get(i.uid); const up = v.sets < i.sets ? { ...v, sets: v.sets + 1 } : v.mode === 'cardio' && v.sec < i.sec ? { ...v, sec: Math.min(i.sec, v.sec + 60) } : null;
+      if (up && fits(inOrder(new Map(kept).set(i.uid, up)))) { kept.set(i.uid, up); more = true; }
+    }
+  }
+  const out = inOrder(kept).map((v) => { const i = all.find((x) => x.uid === v.uid); return v.sets < i.sets || v.sec < i.sec ? { ...v, cut: true, tplSets: i.sets, tplSec: i.sec } : v; });
+  return { items: out, left: all.filter((i) => !kept.has(i.uid)) };
 }
 
 // ---------- Alternatives ----------

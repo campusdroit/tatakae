@@ -382,3 +382,6 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .mus-sec .sec-h { flex-wrap: wrap; gap: 12px; align-items: center; } .mus-sec .segmented { width: 290px; flex: none; }
 .mus-row.wk { align-items: start; } .mu { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 15px; margin-bottom: 11px; } .mu .bar { grid-column: 1 / -1; height: 6px; }
 .was { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; } .goal .was { margin-top: 6px; }
+
+/* Version courte */
+.dock-alt { display: flex; justify-content: center; width: 100%; min-height: 44px; background: var(--paper); border-radius: var(--r); }

@@ -13,8 +13,9 @@ import { R, SLOTS } from '../data/recipes.js';
 import { landscape, moment, glass, rise } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
-import { isAvoided, minutesOf } from '../core/training.js';
+import { isAvoided, minutesOf, shortTimes } from '../core/training.js';
 import { startLive } from './live.js';
+import { shortSheet } from './sessions.js';
 import { guidedPath, guidedName } from './player.js';
 import { backup, backupDue, snoozeBackup } from '../core/backup.js';
 import { outsideSheet } from './planning.js';
@@ -60,7 +61,7 @@ function session(planned, done, away) {
   if (planned?.custom) {
     const s = planned.session;
     return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min</p>
-      <button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button><a class="txt-btn" href="#/sport/modele/${s.id}" style="margin-top:4px">Voir les exercices ${icon('right')}</a></section>`;
+      <button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button><div class="row wrap" style="gap:0 22px;margin-top:4px">${shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
   const lvl = wLevel(ctx.workouts.filter((x) => x.workoutId === w.id).length);
@@ -185,6 +186,7 @@ export default {
   },
 
   actions: {
+    sesShort: (el) => shortSheet(el.dataset.id),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
     span(el) { span = el.dataset.v; app.refresh(); },
     format(el) { format = el.dataset.v; app.refresh(); },
