@@ -3,6 +3,15 @@ import { mark, wordmark } from './brand.js';
 import { bust } from '../art/figure.js';
 import { icon } from './icons.js';
 
+// Grille des tableaux de bord : `d` colonnes sur 12 sur ordinateur, `t` sur tablette, `m` sur téléphone.
+// Une case vide disparaît et ses voisines prennent la place : jamais de trou dans la page.
+export const dash = (...cells) => `<div class="dash">${cells.join('')}</div>`;
+export const cell = (d, t, html, m = 12) => { const h = Array.isArray(html) ? html.join('') : html; return h ? `<div class="c" style="--d:${d};--t:${t};--m:${m}">${h}</div>` : ''; };
+// Raccourcis d'un espace : [adresse, icône, teinte, nom, précision]
+export const hub = (items) => `<div class="hub">${items.map(([href, ic, tone, name, sub]) => `<a href="#/${href}"><span class="thumb ${tone}">${icon(ic)}</span><span class="grow"><span class="nm">${name}</span>${sub ? `<span class="subtle">${sub}</span>` : ''}</span></a>`).join('')}</div>`;
+// Chiffres clés, posés sur le fond : [valeur, unité, libellé]
+export const kpis = (rows) => `<div class="kpis">${rows.map(([v, u, l]) => `<div><b class="num">${v}${u ? `<small> ${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>`;
+
 export const topbar = ({ back, backBtn } = {}) => `<div class="topbar">
   ${back ? `<a class="tb" href="#/${back}" aria-label="Retour">${icon('left')}</a>`
     : backBtn ? `<button class="tb" data-a="__back" data-fallback="${backBtn}" aria-label="Retour">${icon('left')}</button>`

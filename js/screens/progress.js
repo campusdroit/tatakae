@@ -6,12 +6,12 @@ import {
 } from '../core/state.js';
 import { today, addDays, weekDays, weekStart, dayShort, shortDate, monthKey, monthName, parse, longDate } from '../core/dates.js';
 import { icon, habitIcon, HABIT_ICONS } from '../core/icons.js';
-import { banner, page, sec } from '../core/layout.js';
+import { banner, page, sec, dash, cell, kpis } from '../core/layout.js';
 import { forWeek, phrase } from '../core/motivation.js';
 import { rise, medal } from '../art/scenes.js';
 import { exo } from '../art/figure.js';
 import { esc, toast, openSheet, confirmSheet, bar, plural, fmtNum, confetti } from '../core/ui.js';
-import { lineChart } from '../core/charts.js';
+import { lineChart, curves } from '../core/charts.js';
 import { weekSummary, computePoints, levelFor, badges, activeWeeks, series } from '../core/stats.js';
 import { EX } from '../data/exercises.js';
 import { isCardio } from '../core/training.js';
@@ -94,19 +94,18 @@ function overview() {
   const from = addDays(today(), -30);
   const sleep = series(days, 'sleepHours', from); const energy = series(days, 'energy', from);
   const aw = activeWeeks(workouts);
-  return `${sec('', phrase(...forWeek(sum.sessions, g.sessions, workouts.length), { who: true }))}<div class="split say-next"><div>
-      ${sec('Depuis le début', `<div class="facts" style="margin-top:0"><div><b>${workouts.length}</b><span>${workouts.length > 1 ? 'séances et activités' : 'séance ou activité'}</span></div>
-        <div><b>${aw}</b><span>${aw > 1 ? 'semaines actives' : 'semaine active'}</span></div><div><b>${minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes}<small> ${minutes >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div></div>`)}
-      ${sec('12 dernières semaines', heatmap(days, workouts))}
-      ${sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
-        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })}
-    </div><div>
-      ${sec('Badges', `<div class="badges">${bs.map((b, i) => `<div class="badge ${b.won ? '' : 'off'}">${medal(icon(b.icon), i)}${esc(b.label)}${b.won ? '' : '<span class="sr-only"> (à venir)</span>'}</div>`).join('')}</div>`, { link: `<span class="subtle num">${bs.filter((b) => b.won).length} sur ${bs.length}</span>` })}
-      ${sec('Records', performances(workouts))}
-    </div></div>
-    <div class="split" style="border-top:1px solid var(--line);margin-top:28px">
-      ${sec('Sommeil, 30 jours', lineChart(sleep, { color: 'var(--dusk)', unit: ' h', yMin: 3, yMax: 11, label: 'Heures de sommeil' }), { link: '<a class="link" href="#/bien-etre">Saisir</a>' })}
-      ${sec('Énergie, 30 jours', lineChart(energy, { color: 'var(--apricot)', unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: 'Énergie déclarée' }))}</div>`;
+  const won = bs.filter((b) => b.won).length;
+  return `${kpis([[workouts.length, '', workouts.length > 1 ? 'séances et activités' : 'séance ou activité'], [aw, '', aw > 1 ? 'semaines actives' : 'semaine active'],
+    [minutes >= 120 ? fmtNum(minutes / 60, 1) : minutes, minutes >= 120 ? 'h' : 'min', 'en mouvement'], [won, `sur ${bs.length}`, won > 1 ? 'badges obtenus' : 'badge obtenu']])}
+    ${dash(
+    cell(6, 6, sec('Objectifs de la semaine', [['sessions', 'Séances ou activités', sum.sessions, 'var(--coral)'], ['checkins', 'Check-ins', sum.checkins, 'var(--sage)'], ['waterDays', 'Jours bien hydratés', sum.waterDays, 'var(--water)']].map(([k, l, v, c]) => `
+        <div class="goal" style="--c:${c}"><div class="row between"><span>${l}</span><span class="num">${g[k] == null ? `${v}, en pause` : `${v} sur ${g[k]}`}</span></div>${g[k] == null ? '' : bar(v / g[k])}</div>`).join(''), { link: '<a class="link" href="#/reglages">Ajuster</a>' })),
+    cell(6, 6, sec('', phrase(...forWeek(sum.sessions, g.sessions, workouts.length), { who: true }), { cls: 'say' })),
+    cell(5, 6, sec('12 dernières semaines', heatmap(days, workouts))),
+    cell(7, 6, sec('Records', performances(workouts))),
+    cell(12, 12, sec('Sommeil et énergie, 30 jours', curves([['Sommeil', sleep, { color: 'var(--dusk)', unit: ' h', yMin: 3, yMax: 11, label: 'Heures de sommeil' }], ['Énergie', energy, { color: 'var(--apricot)', unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: 'Énergie déclarée' }]]), { link: '<a class="link" href="#/bien-etre">Saisir</a>' })),
+    cell(12, 12, sec('Badges', `<div class="badges">${bs.map((b, i) => `<div class="badge ${b.won ? '' : 'off'}">${medal(icon(b.icon), i)}${esc(b.label)}${b.won ? '' : '<span class="sr-only"> (à venir)</span>'}</div>`).join('')}</div>`, { link: `<span class="subtle num">${won} sur ${bs.length}</span>` })),
+  )}`;
 }
 
 // ---------------- Mensurations ----------------
@@ -227,7 +226,8 @@ export default {
     const tabs = [['vue', 'Aperçu'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
     const body = tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
-    return page(banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
+    // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
+    return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
       extra: `<div style="max-width:240px;margin-top:16px;--c:var(--ink)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
       <div class="tabs" role="tablist" style="margin-top:6px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>

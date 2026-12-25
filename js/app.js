@@ -3,6 +3,7 @@ import { loadState, state, saveProfile } from './core/state.js';
 import { kvSet, requestPersistence } from './core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from './core/brand.js';
 import { icon } from './core/icons.js';
+import { subNav } from './core/nav.js';
 import { topSheet, openSheet, esc, toast, closeAllSheets } from './core/ui.js';
 import { today } from './core/dates.js';
 import { allWorkouts } from './core/state.js';
@@ -80,11 +81,12 @@ function parseHash() {
   return { name: parts[0], params: parts.slice(1), query: q, path: raw };
 }
 
-function renderTabbar(active, hidden) {
+function renderTabbar(active, hidden, path = '') {
+  const subs = subNav(active).map(([to, l]) => `<a href="#/${to}" ${path.split('?')[0].startsWith(to) ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   tabbar.classList.toggle('hidden', !!hidden);
   tabbar.innerHTML = '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
-    `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>`).join('') +
-    `<button class="tab side-foot" data-a="__coach">${icon('chat')}<span>Coach</span></button>`;
+    `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>${t.id === active && subs ? `<div class="subnav">${subs}</div>` : ''}`).join('') +
+    `<button class="tab side-foot" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
 }
 
 let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .topbar > a.tb:first-child'); }, true);
@@ -111,7 +113,7 @@ async function render(keepScroll = false) {
   }
   view.innerHTML = html;
   showUpdate();
-  renderTabbar(name, screen.fullscreen);
+  renderTabbar(name, screen.fullscreen, path);
   bindCharts(view);
   tintChrome();
   animateFigures();

@@ -2,7 +2,7 @@
 import { state, allWorkouts, addWorkout, deleteWorkout } from '../core/state.js';
 import { today, shortDate, monthName } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
-import { banner, page, sec } from '../core/layout.js';
+import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
 import { figure, exo } from '../art/figure.js';
 import { weekStrip } from './home.js';
 import { esc, toast, confirmSheet, confetti, plural } from '../core/ui.js';
@@ -67,22 +67,21 @@ async function overview() {
   const sub = off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
   return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0].ex : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
     ${liveBanner()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
-    <section class="sec"><a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>
-      <a class="prog sage mine" style="margin-top:14px" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>
-      ${learning ? '<a class="txt-btn" href="#/sport/parcours">Tous les parcours et séances dédiées</a>' : ''}</section>
-    ${sec('Ma semaine', weekStrip(workouts))}
-    ${gap != null && gap >= 7 && !off ? `<p class="note coral" style="margin-top:22px"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}
-    ${musclesSec(workouts)}
-    ${sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
-      <p class="hint" style="margin:8px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)}
-    <div class="split">
-    ${sec('En dehors du programme', `<div class="list">
-      <a class="list-item" href="#/sport/marche"><span class="thumb coral">${icon('walk')}</span><span class="grow"><span class="nm">Marcher</span><br><span class="subtle">${state.walk?.startedAt ? 'Une marche est en cours' : 'Marche japonaise guidée, tranquille ou libre'}</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/sport/activite"><span class="thumb sky">${icon('edit')}</span><span class="grow"><span class="nm">Noter une activité</span><br><span class="subtle">Marche, danse, vélo, sport collectif…</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/sport/exercices"><span class="thumb sun">${icon('stretch')}</span><span class="grow"><span class="nm">Tous les exercices</span><br><span class="subtle">${Object.values(EX).filter((e) => !e.custom).length} mouvements animés</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/sport/blessures"><span class="thumb coral">${icon('bandage')}</span><span class="grow"><span class="nm">Blessures</span><br><span class="subtle">${hurt().length ? `Séances adaptées : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}` : 'Une douleur ? Les exercices s’adaptent'}</span></span>${icon('right', 'chev')}</a></div>`)}
-    ${sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : '<p class="empty">Tes séances et activités s’afficheront ici.</p>', { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
-    </div>`);
+    ${dash(cell(6, 6, `<a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>`, 6),
+    cell(6, 6, `<a class="prog sage mine" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>`, 6),
+    cell(5, 12, [sec('Ma semaine', weekStrip(workouts)), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
+      sec('Raccourcis', hub([
+      ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
+      ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Danse, vélo, sport collectif…'],
+      ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
+      ['sport/parcours', 'spark', 'sage', 'Parcours', 'Et séances dédiées'],
+      ['sport/blessures', 'bandage', 'coral', 'Blessures', hurt().length ? `Adapté : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}` : 'Les exercices s’adaptent'],
+      ['sport/historique', 'calendar', 'plum', 'Historique', plural(workouts.length, 'séance ou activité', 'séances et activités')],
+    ]))]),
+    cell(7, 12, musclesSec(workouts)),
+    cell(12, 12, sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
+      <p class="hint" style="margin:10px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
+    cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : '<p class="empty">Tes séances et activités s’afficheront ici.</p>', { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
 }
 
 async function workoutDetail(id) {

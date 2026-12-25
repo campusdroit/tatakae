@@ -4,7 +4,7 @@ import { phrase } from '../core/motivation.js';
 import { state, getWeekPlan, savePlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
 import { today, addDays, weekDays, dayShort, longDate, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { banner, page, sec, topbar, edge } from '../core/layout.js';
+import { banner, page, sec, topbar, edge, dash, cell, hub } from '../core/layout.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
@@ -40,10 +40,10 @@ function mealLine(date, slot, m, dayRec) {
     ${r ? `<a href="#/nutrition/recette/${r.id}" tabindex="-1" aria-hidden="true">${plate(r.id)}</a>` : emptyPlate()}
     <div><span class="eyebrow">${SLOTS[slot].long}</span>
       <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(mealName(m))}</h3>
-      <div style="margin-bottom:4px">${tag(m, log)}</div>
+      ${tag(m, log)}
       ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : `${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}${m.n ? `, ${m.n} portion${m.n > 1 ? 's' : ''}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
-      </div><div class="meal-acts">
-        <button class="txt-btn ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}">${status === 'eaten' ? `${icon('check')} Mangé` : 'Mangé'}</button>
+      </div><button class="check ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}" aria-label="${esc(SLOTS[slot].long)} mangé" title="Mangé">${icon('check')}</button>
+      <div class="meal-acts">
         ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'À l’extérieur'}</button>`}
         <button class="txt-btn" data-a="swap" ${attrs}>Changer</button></div></article>`;
 }
@@ -67,24 +67,23 @@ async function weekView() {
   const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
   return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et ton planning.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
-    <section class="sec"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></section>
-    <div class="cols"><div>
-      <section class="sec"><div class="who-h" style="margin-top:0"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
+    <div class="daybar"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></div>
+    ${dash(cell(8, 12, [`<section class="sec"><div class="who-h" style="margin-top:0"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
       ${off ? `<p class="note sage" style="margin-bottom:10px">${icon('pause')}<span><b>Menus en pause ce jour-là.</b> Rien à préparer. Tu peux noter un repas si tu en as envie. <a href="#/reglages/pause">Gérer</a></span></p>` : ''}
-      ${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}
-      ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>
-      ${dayFood(dp, target)}</div>
-    <div>${sec('Pour t’aider', `<div class="list">
-      <a class="list-item" href="#/nutrition/envies"><span class="thumb coral">${icon('love')}</span><span class="grow"><span class="nm">J’ai envie de…</span><br><span class="subtle">Une recette selon ton envie et ta cuisine</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/planning"><span class="thumb plum">${icon('calendar')}</span><span class="grow"><span class="nm">Planning de la semaine</span><br><span class="subtle">CROUS, repas dehors, changements</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/courses"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Liste de courses</span><br><span class="subtle">Sans doublons, avec ton budget</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/planb"><span class="thumb sun">${icon('clock')}</span><span class="grow"><span class="nm">Plan B</span><br><span class="subtle">Manger en moins de 10 minutes</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/recettes"><span class="thumb coral">${icon('book')}</span><span class="grow"><span class="nm">Recettes</span><br><span class="subtle">${RECIPES.filter((r) => isFor(r, state.profile)).length} idées</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/depenses"><span class="thumb sun">${icon('scale')}</span><span class="grow"><span class="nm">Mes dépenses</span><br><span class="subtle">Courses, CROUS, restaurants, commandes</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/besoins"><span class="thumb coral">${icon('flame')}</span><span class="grow"><span class="nm">Mes besoins</span><br><span class="subtle">${target ? `Repère : ${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal par jour` : 'Comprendre ta dépense et ton objectif'}</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/portions"><span class="thumb sage">${icon('bowl')}</span><span class="grow"><span class="nm">Portions</span><br><span class="subtle">Les reconnaître, avec ou sans balance</span></span>${icon('right', 'chev')}</a>
-      <a class="list-item" href="#/nutrition/journal"><span class="thumb sky">${icon('list')}</span><span class="grow"><span class="nm">Journal</span><br><span class="subtle">Facultatif</span></span>${icon('right', 'chev')}</a></div>
-      <button class="btn secondary block" style="margin-top:18px" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`)}</div></div>`);
+      <div class="meals">${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}</div>
+      ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>`, dayFood(dp, target)]),
+    cell(4, 12, [sec('Préparer', `${hub([
+      ['nutrition/envies', 'love', 'coral', 'J’ai envie de…', 'Selon ton envie et ta cuisine'],
+      ['nutrition/planning', 'calendar', 'plum', 'Planning', 'CROUS, repas dehors, changements'],
+      ['nutrition/recettes', 'book', 'coral', 'Recettes', `${RECIPES.filter((r) => isFor(r, state.profile)).length} idées`],
+      ['nutrition/courses', 'cart', 'sage', 'Courses', 'Sans doublons, avec ton budget'],
+      ['nutrition/planb', 'clock', 'sun', 'Plan B', 'En moins de 10 minutes'],
+    ])}<button class="txt-btn" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`), sec('Comprendre et suivre', hub([
+      ['nutrition/besoins', 'flame', 'coral', 'Mes besoins', target ? `${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal par jour` : 'Ta dépense et ton objectif'],
+      ['nutrition/portions', 'bowl', 'sage', 'Portions', 'Avec ou sans balance'],
+      ['nutrition/journal', 'list', 'sky', 'Journal', 'Facultatif'],
+      ['nutrition/depenses', 'scale', 'sun', 'Dépenses', 'Courses, CROUS, restaurants'],
+    ]))]))}`);
 }
 
 async function recipeView(id, query = {}) {

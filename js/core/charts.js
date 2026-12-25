@@ -48,12 +48,19 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
       ${goal == null ? '' : `<line class="goal-line" x1="${padL}" x2="${W - padR}" y1="${sy(goal)}" y2="${sy(goal)}"/><text class="goal-txt" x="${padL + 4}" y="${sy(goal) + (goal > ys[0] ? 13 : -6)}">Objectif ${fmt(goal)}${esc(unit)}</text>`}
       ${area ? `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.24"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs><path class="area" d="${area}" fill="url(#${g})"/>` : ''}
       <path class="series" pathLength="1" d="${d}" stroke="${color}"/>
-      ${showDots ? pts.slice(0, -1).map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="4" fill="${color}"/>`).join('') : ''}<circle class="now-dot" cx="${end.X}" cy="${end.Y}" r="6" fill="${color}"/>
+      ${showDots ? pts.slice(0, -1).map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="4" fill="${color}"/>`).join('') : ''}<circle class="halo" cx="${end.X}" cy="${end.Y}" r="13" fill="${color}"/><circle class="now-dot" cx="${end.X}" cy="${end.Y}" r="6" fill="${color}"/>
       <line class="cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" style="display:none"/>
       ${bands}
     </svg>
     <div class="chart-tip"></div>
   </div>`;
+}
+
+// Plusieurs courbes sur une même surface : [titre, points, options]. Celles qui n'ont rien à montrer tiennent en une phrase.
+export function curves(rows) {
+  const has = rows.filter(([, p]) => p.length); const none = rows.filter(([, p]) => !p.length).map(([l]) => l);
+  const names = none.map((l, i) => (i ? l.toLowerCase() : l)); const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0];
+  return `${has.length ? `<div class="curves">${has.map(([l, p, o]) => `<div><h3>${l}</h3>${lineChart(p, { label: l, ...o })}</div>`).join('')}</div>` : ''}${none.length ? `<p class="empty">${list} : rien à afficher pour l’instant. ${none.length > 1 ? 'Les courbes commencent' : 'La courbe commence'} dès ta première saisie.</p>` : ''}`;
 }
 
 // Journée face à son repère : la bande est la fourchette, le trait plein ce qui est noté.

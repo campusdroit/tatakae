@@ -3,7 +3,7 @@ import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasure
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, rings, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
-import { topbar, sec } from '../core/layout.js';
+import { topbar, sec, dash, cell } from '../core/layout.js';
 import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
@@ -100,13 +100,13 @@ function meals(dayPlan, day, slot) {
       <span class="t"><span class="eyebrow">${SLOTS[slot].long}</span><h3>${esc(r ? r.name : m.text || 'Libre')}</h3>
       ${r ? `<span class="subtle num">${m.leftover ? 'Restes à réchauffer' : `${r.time} min de préparation`}</span>` : ''}</span>${r ? plate(r.id) : emptyPlate()}</a>
       <button class="ate" data-a="meal" data-slot="${slot}" aria-label="${esc(SLOTS[slot].long)} mangé">${icon('check')} Mangé</button></div>` : '';
-  return sec('À table', `${lead}
+  return sec('À table', `<div class="table ${lead ? '' : 'solo'}">${lead}<div class="lines">
     ${slots.filter((s) => s !== slot).map((s) => { const x = dayPlan[s]; const rr = R[x.r]; const on = day.meals?.[s]?.status; return `<div class="line ${on ? 'done' : ''}">
       ${rr ? plate(rr.id) : emptyPlate()}
       <a class="grow" href="#/nutrition${rr ? `/recette/${rr.id}` : ''}"><div class="subtle">${SLOTS[s].long}</div><div class="nm">${esc(rr ? rr.name : x.text || 'Libre')}</div></a>
-      <button class="check ${on ? 'on' : ''}" data-a="meal" data-slot="${s}" aria-pressed="${!!on}" aria-label="${esc(SLOTS[s].long)} mangé">${icon('check')}</button></div>`; }).join('')}
-    ${r ? `<button class="txt-btn" data-a="outside" data-s="${slot}" style="margin-right:20px">Finalement, je mange à l’extérieur</button>` : ''}
-    <a class="txt-btn" href="#/nutrition/planb">Pas envie de cuisiner ? Le plan B ${icon('right')}</a>`, { link: '<a class="link" href="#/nutrition">La semaine</a>' });
+      <button class="check ${on ? 'on' : ''}" data-a="meal" data-slot="${s}" aria-pressed="${!!on}" aria-label="${esc(SLOTS[s].long)} mangé">${icon('check')}</button></div>`; }).join('')}</div></div>
+    <div class="row wrap acts">${r ? `<button class="txt-btn" data-a="outside" data-s="${slot}" >Finalement, je mange à l’extérieur</button>` : ''}
+    <a class="txt-btn" href="#/nutrition/planb">Pas envie de cuisiner ? Le plan B ${icon('right')}</a></div>`, { link: '<a class="link" href="#/nutrition">La semaine</a>' });
 }
 
 function water(day) {
@@ -185,7 +185,7 @@ export default {
     const low = (day.checkin?.mood && day.checkin.mood <= 2) || (day.checkin?.energy && day.checkin.energy <= 2);
     const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
     return `
-      <header class="home-top ${moment()}">
+      <div class="home-hero"><header class="home-top ${moment()}">
         ${landscape()}
         <div class="home-fig" aria-hidden="true">${figure(pose, { live: true, box: '58 -4 92 150', bare: true, dark: moment() === 'nuit' })}</div>
         ${topbar()}
@@ -193,14 +193,15 @@ export default {
           <h1>${greeting()}${p.firstName ? `,<br>${esc(p.firstName)}` : ''}</h1>
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
-      <div class="cols home-cols">
-        <div><div class="wrap">${pauseCard({ gap: lastWorkoutGap(workouts) })}${daySummary(planned, done, day, dp)}${session(planned, done, away)}${progress(sum, level, days, workouts)}${meals(dp, day, slot)}${sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })}</div></div>
-        <div>
-          <div class="band"><div class="wrap"><div class="sec-h"><h2>Comment tu te sens ?</h2><a class="link" href="#/bien-etre">Détailler</a></div>
-            ${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div></div>
-          <div class="wrap">${water(day)}${stepsCard(days)}${habits(day)}${saveNote(days, workouts)}</div>
-        </div>
-      </div>`;
+      <div class="home-side">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned, done, day, dp)}</div></div>
+      <div class="wrap">${dash(
+    cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
+    cell(4, 6, water(day)),
+    cell(3, 12, stepsCard(days)),
+    cell(12, 12, meals(dp, day, slot)),
+    cell(7, 12, progress(sum, level, days, workouts)),
+    cell(5, 12, [habits(day), saveNote(days, workouts), sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })]),
+  )}</div>`;
   },
 
   actions: {
