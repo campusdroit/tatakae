@@ -140,7 +140,7 @@ export async function getWeekPlan(k) {
 export async function regenerateWeekPlan(k) {
   const ws = weekStart(k);
   const old = await db.get('plans', ws);
-  const plan = generateWeekPlan(ws, state.profile, state.settings, String(Date.now()));
+  const plan = generateWeekPlan(ws, state.profile, state.settings, String(Date.now()), old);
   // conserve la liste de courses cochée
   if (old && old.shopping) plan.shopping = old.shopping;
   await db.put('plans', plan);

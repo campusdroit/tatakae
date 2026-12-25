@@ -57,7 +57,7 @@ export function demand(plan, dates, cx) {
   for (const date of dates) for (const slot of SLOTS) {
     const m = plan.days[date]?.[slot]; const rec = m && !m.leftover && !m.custom && R[m.r];
     if (!rec || cx.away?.has(`${date}|${slot}`)) continue;
-    const k = m.p ? m.p / rec.servings : cx.people || 1;
+    const k = m.p ? m.p / rec.servings : ((m.n || rec.servings) / rec.servings) * (cx.people || 1); // n : portions réellement utiles
     for (const x of parts(rec)) {
       const cur = map.get(x.key) || { key: x.key, id: x.id, name: x.name, u: x.u, aisle: x.aisle, uses: [] };
       cur.uses.push({ date, slot, r: rec.id, q: x.q * k, eaten: !!cx.eaten?.has(`${date}|${slot}`) });
@@ -204,7 +204,7 @@ export function sourceOf(plan, date, slot) {
   for (let i = 0; i <= 6; i++) { const d = addDays(date, -i); for (const s of ['dinner', 'lunch']) { if (i === 0 && !(slot === 'dinner' && s === 'lunch')) continue; const x = plan.days[d]?.[s]; if (x && !x.leftover && x.r === m.r) return { date: d, slot: s }; } }
   return null;
 }
-function leftoversOf(plan, date, slot) {
+export function leftoversOf(plan, date, slot) {
   const out = []; const r = plan.days[date]?.[slot]?.r;
   for (const d of Object.keys(plan.days).sort()) for (const s of ['lunch', 'dinner']) { const m = plan.days[d][s]; if (m?.leftover && m.r === r) { const src = sourceOf(plan, d, s); if (src?.date === date && src.slot === slot) out.push([d, s]); } }
   return out;
@@ -260,14 +260,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   const singles = pools.lunch.filter((r) => r.servings === 1 && r.time <= 25); const filler = () => any(singles.length ? singles : pools.lunch);
   if (!pools.lunch.length) return null;
 
-  for (const d of dates) { // repas pris ailleurs, puis cases vides
-    p0.days[d] ||= {};
-    for (const s of ['lunch', 'dinner']) {
-      const out = (profile.eatOut?.[s] || []).includes(jsDay(d)); const m = p0.days[d][s];
-      if (out && free(d, s) && !m?.custom) setMeal(p0, d, s, { custom: true, out: true, text: 'Repas pris ailleurs' }, { filler });
-      else if (!out && m?.out && free(d, s)) delete p0.days[d][s];
-    }
-  }
+  for (const d of dates) p0.days[d] ||= {}; // les repas au CROUS ou dehors sont déjà dans les menus : on n'y touche pas
   // Cases à recomposer : tout en mode « fresh », sinon seulement les restes dont le plat n'existe plus
   const clear = dates.flatMap((d) => SLOTS.filter((s) => {
     const m = p0.days[d][s]; if (!m || m.custom || !free(d, s)) return false; if (!m.leftover) return mode === 'fresh';
@@ -292,7 +285,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
       if (main) {
         if (!r.balance.includes('legumes') || !r.balance.includes('proteines')) x += 1.2;
         const wd = jsDay(d); if (r.time > 25 && wd && wd !== 6 && !batchDays.includes(wd)) x += 0.7;
-        const wasted = r.servings - 1 - leftoversOf(p, d, s).length; if (wasted > 0 && !m.p) x += wasted * 0.9; // portions cuisinées sans jour prévu
+        const wasted = (m.n || r.servings) - 1 - leftoversOf(p, d, s).length; if (wasted > 0 && !m.p) x += wasted * 0.9; // portions cuisinées sans jour prévu
       }
       if (seen[r.id] > 1) x += main ? 2.4 * (seen[r.id] - 1) : (seen[r.id] > 3 ? 0.6 : 0.12) * (seen[r.id] - 1);
       if (favs.has(r.id)) x -= seen[r.id] === 1 ? 1 : 0; if (liked[r.id]) x -= 0.15;

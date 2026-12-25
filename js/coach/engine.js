@@ -114,9 +114,15 @@ function budget(q) {
     <p class="subtle">Les prix sont des estimations à partir de relevés réels, pas les prix du jour.</p>`;
 }
 
+function outside() {
+  return `<p>Aucun souci, ton planning s’adapte. Touche le repas concerné et choisis CROUS, restaurant, commande… Les ingrédients devenus inutiles quittent la liste de courses, tes autres repas ne bougent pas.</p>
+    <p><a href="#/nutrition/planning">Ouvrir le planning</a></p>`;
+}
+
 export function localAnswer(question, c) {
   const q = norm(question);
   if (/\d ?(€|euros?)/.test(q) || has(q, ['budget', 'pas cher', 'moins cher', 'economique'])) return budget(q);
+  if (has(q, ['crous', 'resto', 'restaurant', 'fast-food', 'fast food', 'dehors', 'exterieur', 'je commande', 'livraison'])) return outside();
   if (has(q, ['genou', 'douleur', 'mal ', 'mal au', 'blessure', 'blesse', 'epaule', 'cheville', 'poignet', 'ligament'])) return pain();
   if (has(q, ['bilan', 'semaine', 'resume', 'progres', 'ou j en suis', 'stat'])) return weekly(c);
   if (has(q, ['reprendre', 'reprise', 'pause', 'arrete', 'abandonne', 'longtemps'])) return comeback(c);

@@ -1,7 +1,7 @@
 // Courses : liste sans doublons, budget, menus selon le budget, placards et enseignes.
 // Tous les calculs sont dans js/core/shopping.js ; ici, seulement l'affichage et les gestes.
 import { state, getWeekPlan, savePlan, getDay, saveProfile, saveSettings, savePantry, savePrices, allPlans } from '../core/state.js';
-import { today, addDays, weekDays, dayShort, dayName, shortDate, parse, diffDays, DAY_LABELS } from '../core/dates.js';
+import { today, addDays, weekDays, dayName, shortDate, parse, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { figure } from '../art/figure.js';
@@ -22,7 +22,7 @@ let cur = {};             // dernier calcul affiché
 
 export const money = (n) => (n == null ? '' : `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`);
 const about = (n) => (n == null ? '' : `env. ${money(n)}`);
-const num = (v) => { const n = Number(String(v ?? '').trim().replace(/\s|€/g, '').replace(',', '.')); return String(v ?? '').trim() && Number.isFinite(n) && n >= 0 ? n : null; };
+export const num = (v) => { const n = Number(String(v ?? '').trim().replace(/\s|€/g, '').replace(',', '.')); return String(v ?? '').trim() && Number.isFinite(n) && n >= 0 ? n : null; };
 const many = (n, one, plur = `${one}s`) => `${n} ${n > 1 ? plur : one}`;
 const store = (id) => esc(S.storeName(id, state.profile));
 
@@ -249,13 +249,13 @@ export async function composeView(query = {}) {
   if (!draft) draft = { amount: null, eco: state.settings.shopEco ?? true, tier: state.settings.priceTier ?? 'eco' };
   if (query.montant && draft.asked !== query.montant) { draft.asked = query.montant; draft.amount = num(query.montant); offer = null; }
   if (draft.amount == null && b.left > 0) draft.amount = b.mode === 'week' ? Math.round(b.left * 100) / 100 : Math.round(Math.min(b.left, (b.amount * c.dates.length) / Math.max(c.dates.length, diffDays(b.from, b.to) + 1))); // part de la période
-  if (offer && offer.scope !== c.scope) offer = null;
-  const p = state.profile; const outChips = (s) => DAY_LABELS.map((d) => `<button class="chip" data-a="coOut" data-s="${s}" data-v="${d.js}" aria-pressed="${!!p.eatOut?.[s]?.includes(d.js)}">${d.label}</button>`).join('');
+  if (offer && (offer.scope !== c.scope || offer.stamp !== c.plan.updatedAt)) offer = null; // planning changé entre-temps
+  const p = state.profile; const outs = c.dates.reduce((n, d) => n + Object.values(c.plan.days[d] || {}).filter((m) => m.custom).length, 0);
   return page(banner({ tone: 'butter', backBtn: 'nutrition/courses', title: 'Composer selon mon budget', sub: 'Des menus variés et la liste qui va avec, sans réduire les portions.' }), `<div class="split"><div>
     <section class="sec"><div class="segmented" style="margin-bottom:20px">${[['rest', 'D’ici dimanche'], ['next', 'Semaine prochaine']].map(([k, l]) => `<button data-a="shScope" data-v="${k}" aria-pressed="${c.scope === k}">${l}</button>`).join('')}</div>
       <div class="field"><label for="co-a">J’ai pour ces courses (€)</label><input id="co-a" class="input" inputmode="decimal" placeholder="Ex. 20" data-c="coAmount" value="${draft.amount == null ? '' : esc(String(draft.amount).replace('.', ','))}"></div>
       <div class="row between"><b>Nombre de personnes</b><div class="stepper"><button data-a="coPeople" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${p.people || 1}</span><button data-a="coPeople" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div></section>
-    ${sec('Repas pris ailleurs', `<p class="hint" style="margin:-6px 0 12px">Restaurant universitaire, famille… Rien à acheter pour ceux-là.</p><div class="label" style="margin-bottom:8px">Déjeuners</div><div class="chips wrap" style="margin-bottom:14px">${outChips('lunch')}</div><div class="label" style="margin-bottom:8px">Dîners</div><div class="chips wrap">${outChips('dinner')}</div>`)}
+    ${sec('Repas hors de chez toi', `<p class="muted">${outs ? `${many(outs, 'repas', 'repas')} au CROUS, à l’extérieur ou libre${outs > 1 ? 's' : ''} : rien à acheter pour ${outs > 1 ? 'eux' : 'lui'}.` : 'CROUS, restaurant, famille… Indique-les pour ne rien acheter en trop.'}</p><a class="txt-btn" href="#/nutrition/planning">Modifier dans le planning${icon('right')}</a>`)}
     ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations et desserts', '', p.snacks], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco'], ['coEco', 'Regrouper les produits proches', 'Un seul type de pâtes ou de riz, par exemple.', draft.eco]].map(([k, l, s, on]) => `<div class="row between" style="padding:8px 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
       <a class="txt-btn" href="#/nutrition/placards">Mes placards : ${many(Object.keys(state.pantry).length, 'aliment')}${icon('right')}</a>`)}
     <button class="btn block" style="margin-top:14px" data-a="coGo" data-m="adapt">Partir de mes menus prévus</button><button class="btn block secondary" style="margin-top:10px" data-a="coGo" data-m="fresh">Partir de zéro</button></div>
@@ -288,7 +288,7 @@ function pickSheet(title, slot, exclude, cx, onPick) {
 }
 // Un repas simple pour une case libérée par un plat qui donnait des restes
 export function fillerFor(plan) {
-  const used = new Set(Object.values(plan.days).flatMap((d) => Object.values(d).map((m) => m.r)));
+  const used = new Set(Object.values(plan.days).flatMap((d) => Object.values(d).map((m) => m.r)).filter(Boolean));
   return () => { const l = S.candidates('lunch', state.profile).filter((r) => r.servings === 1 && r.time <= 25); const r = l.find((x) => !used.has(x.id)) || l[0]; if (r) used.add(r.id); return r; };
 }
 
@@ -338,7 +338,6 @@ export const shoppingActions = {
     const key = id || `x:${norm(p.name)}|`; await savePantry({ ...state.pantry, [key]: { name: id ? ING[id].n : p.name, qty: p.q ? (id ? toBase(id, p.q, p.unit) : p.unit ? null : p.q) : null, at: Date.now() } }); app.refresh();
   },
   async coPeople(el) { await saveProfile({ people: Math.max(1, Math.min(8, (state.profile.people || 1) + Number(el.dataset.d))) }); offer = null; app.refresh(); },
-  async coOut(el) { const { s, v } = el.dataset; const e = { lunch: [], dinner: [], ...(state.profile.eatOut || {}) }; const n = Number(v); e[s] = e[s].includes(n) ? e[s].filter((x) => x !== n) : [...e[s], n]; await saveProfile({ eatOut: e }); offer = null; app.refresh(); },
   async coGo(el) {
     const a = num(document.getElementById('co-a').value); if (!a) { toast('Indique ton budget', 'alert'); document.getElementById('co-a').focus(); return; }
     draft.amount = a; const { m } = el.dataset; const c = cur; el.textContent = 'Je cherche…'; el.disabled = true;
@@ -347,7 +346,7 @@ export const shoppingActions = {
     const start = S.clone(c.plan); if (offer) for (const k of locked) { const [d, s] = k.split('|'); if (offer.plan.days[d]?.[s]) { const src = S.sourceOf(offer.plan, d, s); if (src) start.days[src.date][src.slot] = { ...offer.plan.days[src.date][src.slot] }; start.days[d][s] = { ...offer.plan.days[d][s] }; } }
     const res = S.propose({ plan: start, dates: c.dates, weekDates: c.weekDates, budget: a, cx: draftCx(c), profile: state.profile, settings: state.settings, mode: m, locked });
     if (!res) { toast('Aucune recette possible avec les aliments exclus', 'alert'); app.refresh(); return; }
-    offer = { ...res, budget: a, mode: m, scope: c.scope }; await app.refresh();
+    offer = { ...res, budget: a, mode: m, scope: c.scope, stamp: c.plan.updatedAt }; await app.refresh();
     document.getElementById('offer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   coLock(el) { const k = el.dataset.k; locked.has(k) ? locked.delete(k) : locked.add(k); app.refresh(); },

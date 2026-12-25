@@ -12,6 +12,7 @@ import { RECIPES, R, SLOTS, BALANCE, fmtQty, isAllowed } from '../data/recipes.j
 import { suggestionsFor, SLOT_ORDER } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { shoppingView, composeView, pantryView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
+import { planningView, spendingView, planningActions, planningChanges, outsideSheet, mealName, tag } from './planning.js';
 import { app } from '../app.js';
 
 let sel = null;                 // jour sélectionné
@@ -30,11 +31,12 @@ function mealLine(date, slot, m, dayRec) {
   return `<article class="meal">
     ${r ? `<a href="#/nutrition/recette/${r.id}" tabindex="-1" aria-hidden="true">${plate(r.id)}</a>` : emptyPlate()}
     <div><span class="eyebrow">${SLOTS[slot].long}</span>
-      <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(m?.text || 'Libre')}</h3>
-      ${r ? `<div class="subtle num">${m.leftover ? 'Restes, 2 min à réchauffer' : `${r.time} min, ${esc(r.level)}`}</div>` : ''}
+      <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(mealName(m))}</h3>
+      <div style="margin-bottom:4px">${tag(m, log)}</div>
+      ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : `${r.time} min, ${esc(r.level)}${m.n ? `, ${m.n} portion${m.n > 1 ? 's' : ''}` : ''}`}</div>` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
       <div class="meal-acts">
         <button class="txt-btn ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}">${status === 'eaten' ? `${icon('check')} Mangé` : 'Mangé'}</button>
-        <button class="txt-btn ${status === 'other' ? 'on' : ''}" data-a="other" ${attrs} aria-pressed="${status === 'other'}">${status === 'other' ? `${icon('check')} ${esc(log.text || 'Autre chose')}` : 'Autre chose'}</button>
+        ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'Je mange à l’extérieur'}</button>`}
         <button class="txt-btn" data-a="swap" ${attrs}>Changer</button></div></div></article>`;
 }
 
@@ -43,7 +45,7 @@ async function weekView() {
   if (!sel || !days.includes(sel)) sel = ahead ? days[0] : t;
   const dayRec = await getDay(sel); const dp = plan.days[sel] || {};
   const slots = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => dp[s] || s === 'lunch' || s === 'dinner');
-  const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && R[m.r].servings > 1)[0];
+  const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
   return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, sans compter les calories.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
     <section class="sec"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></section>
@@ -52,9 +54,11 @@ async function weekView() {
       ${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}
       ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</div>
     <div>${sec('Pour t’aider', `<div class="list">
+      <a class="list-item" href="#/nutrition/planning"><span class="thumb plum">${icon('calendar')}</span><span class="grow"><span class="nm">Planning de la semaine</span><br><span class="subtle">CROUS, repas dehors, changements</span></span>${icon('right', 'chev')}</a>
       <a class="list-item" href="#/nutrition/courses"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Liste de courses</span><br><span class="subtle">Sans doublons, avec ton budget</span></span>${icon('right', 'chev')}</a>
       <a class="list-item" href="#/nutrition/planb"><span class="thumb sun">${icon('clock')}</span><span class="grow"><span class="nm">Plan B</span><br><span class="subtle">Manger en moins de 10 minutes</span></span>${icon('right', 'chev')}</a>
       <a class="list-item" href="#/nutrition/recettes"><span class="thumb coral">${icon('book')}</span><span class="grow"><span class="nm">Recettes</span><br><span class="subtle">${RECIPES.length} idées</span></span>${icon('right', 'chev')}</a>
+      <a class="list-item" href="#/nutrition/depenses"><span class="thumb sun">${icon('scale')}</span><span class="grow"><span class="nm">Mes dépenses</span><br><span class="subtle">Courses, CROUS, restaurants, commandes</span></span>${icon('right', 'chev')}</a>
       <a class="list-item" href="#/nutrition/journal"><span class="thumb sky">${icon('list')}</span><span class="grow"><span class="nm">Journal</span><br><span class="subtle">Facultatif</span></span>${icon('right', 'chev')}</a></div>
       <button class="btn secondary block" style="margin-top:18px" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`)}</div></div>`);
 }
@@ -117,7 +121,7 @@ async function journalView() {
   const days = (await allDays()).filter((d) => d.meals && Object.keys(d.meals).length).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 30);
   return page(banner({ tone: 'sage', back: 'nutrition', title: 'Journal', sub: 'Facultatif. Il aide à voir ce qui te convient.' }), `<div class="narrow">
     ${days.length ? days.map((d) => sec(esc(longDate(d.id)), SLOT_ORDER.filter((s) => d.meals[s]).map((s) => { const m = d.meals[s]; const r = R[m.r]; return `<div class="line">${r && m.status !== 'other' ? plate(r.id) : emptyPlate()}
-      <div class="grow"><div class="subtle">${SLOTS[s].long}</div><div class="nm">${m.status === 'other' ? esc(m.text || 'Autre chose') : r ? esc(r.name) : 'Mangé'}</div></div></div>`; }).join(''))).join('')
+      <div class="grow"><div class="subtle">${SLOTS[s].long}</div><div class="nm">${m.status === 'other' ? esc(m.text || 'Autre chose') : r ? esc(r.name) : esc(m.text || 'Mangé')}</div></div></div>`; }).join(''))).join('')
       : '<section class="sec"><p class="empty">Ton journal est vide. Touche « Mangé » sur un repas pour commencer, si tu en as envie.</p></section>'}</div>`);
 }
 
@@ -139,9 +143,7 @@ async function swapSheet(date, slot) {
         `<button class="chip ${f === k ? 'on' : ''}" data-a="f" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, env. ${money(cost[r.id].cost)}${cost[r.id].unknown ? ' (incomplet)' : ''}`)}</button>`).join('') || '<p class="empty">Aucune recette pour ce filtre.</p>'}</div>
       <div class="divider"></div>
-      <div class="label" style="margin-bottom:8px">Je ne mange pas ici</div><div class="chips wrap" style="margin-bottom:18px">${['Restaurant universitaire', 'Restaurant', 'Chez des proches'].map((x) => `<button class="chip" data-a="away" data-v="${x}">${x}</button>`).join('')}</div>
-      <div class="field"><label for="free">Ou autre chose (restaurant, repas chez des amis…)</label>
-        <div class="row"><input id="free" class="input grow" placeholder="Ex. resto avec les copines"><button class="btn small" data-a="free">OK</button></div></div>`;
+      <button class="btn secondary block" data-a="away">Je mange à l’extérieur</button>`;
   };
   const sheet = openSheet({
     title: `Changer : ${SLOTS[slot].long.toLowerCase()}`,
@@ -152,12 +154,7 @@ async function swapSheet(date, slot) {
         const n = put({ r: el.dataset.id });
         await savePlan(ctx.plan); sheet.close(); toast(n ? 'Repas remplacé, restes ajustés' : 'Repas remplacé'); app.refresh();
       },
-      away: async (el) => { put({ custom: true, text: el.dataset.v }); await savePlan(ctx.plan); sheet.close(); toast('Noté, rien à acheter pour ce repas'); app.refresh(); },
-      free: async () => {
-        const text = document.getElementById('free').value.trim(); if (!text) return;
-        put({ custom: true, text });
-        await savePlan(ctx.plan); sheet.close(); toast('Noté'); app.refresh();
-      },
+      away: () => { sheet.close(); outsideSheet(date, slot); },
     },
   });
 }
@@ -195,6 +192,8 @@ export default {
     if (view === 'recette') return recipeView(id);
     if (view === 'recettes') return libraryView();
     if (view === 'courses') return shoppingView();
+    if (view === 'planning') return planningView();
+    if (view === 'depenses') return spendingView();
     if (view === 'budget') return composeView(query);
     if (view === 'placards') return pantryView();
     if (view === 'planb') return planBView();
@@ -205,33 +204,15 @@ export default {
     day(el) { sel = el.dataset.d; app.refresh(); },
     async eat(el) {
       const { d, s } = el.dataset;
-      const r = ctx.plan.days[d]?.[s]?.r;
+      const m = ctx.plan.days[d]?.[s]; const r = m?.r; const text = m?.custom ? [m.text, m.note].filter(Boolean).join(' : ') : undefined;
       await updateDay(d, (x) => {
         x.meals = { ...(x.meals || {}) };
-        if (x.meals[s]?.status === 'eaten') delete x.meals[s]; else x.meals[s] = { status: 'eaten', r, at: Date.now() };
+        if (x.meals[s]?.status === 'eaten') delete x.meals[s]; else x.meals[s] = { status: 'eaten', r, ...(text ? { text } : {}), at: Date.now() };
       });
       app.refresh();
     },
-    async other(el) {
-      const { d, s } = el.dataset;
-      const day = await getDay(d);
-      if (day.meals?.[s]?.status === 'other') {
-        await updateDay(d, (x) => { delete x.meals[s]; }); app.refresh(); return;
-      }
-      const sheet = openSheet({
-        title: 'Autre chose',
-        body: `<p class="muted">Aucun souci, c’est juste pour mémoire.</p>
-          <input id="oth" class="input" placeholder="Ex. sandwich, sushi, repas de famille…" autofocus>
-          <button class="btn block" style="margin-top:14px" data-a="ok">Noter</button>`,
-        actions: {
-          ok: async () => {
-            const text = document.getElementById('oth').value.trim();
-            await updateDay(d, (x) => { x.meals = { ...(x.meals || {}), [s]: { status: 'other', text, at: Date.now() } }; });
-            sheet.close(); app.refresh();
-          },
-        },
-      });
-    },
+    async undoOther(el) { const { d, s } = el.dataset; await updateDay(d, (x) => { delete x.meals[s]; }); app.refresh(); },
+    outside: (el) => outsideSheet(el.dataset.d, el.dataset.s, { swap: swapSheet }),
     swap(el) { swapSheet(el.dataset.d, el.dataset.s); },
     async regen() { ctx.plan = await regenerateWeekPlan(ahead ? addDays(today(), 7) : today()); toast('Nouveaux menus prêts'); app.refresh(); },
     filter(el) { filter = el.dataset.v; app.refresh(); },
@@ -239,8 +220,8 @@ export default {
     week() { ahead = !ahead; sel = null; app.refresh(); },
     async fav(el) { const f = state.profile.favRecipes || []; const id = el.dataset.id; await saveProfile({ favRecipes: f.includes(id) ? f.filter((x) => x !== id) : [...f, id] }); app.refresh(); },
     portions(el) { portions = Math.max(1, Math.min(12, portions + Number(el.dataset.d))); app.refresh(); },
-    ...shoppingActions,
+    ...shoppingActions, ...planningActions,
   },
-  changes: shoppingChanges,
+  changes: { ...shoppingChanges, ...planningChanges },
   mount: shoppingMount,
 };

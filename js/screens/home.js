@@ -14,6 +14,7 @@ import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { isAvoided, minutesOf } from '../core/training.js';
 import { startLive } from './live.js';
+import { outsideSheet } from './planning.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -80,6 +81,7 @@ function meals(dayPlan, day, slot) {
       ${rr ? plate(rr.id) : emptyPlate()}
       <a class="grow" href="#/nutrition${rr ? `/recette/${rr.id}` : ''}"><div class="subtle">${SLOTS[s].long}</div><div class="nm">${esc(rr ? rr.name : x.text || 'Libre')}</div></a>
       <button class="check ${on ? 'on' : ''}" data-a="meal" data-slot="${s}" aria-pressed="${!!on}" aria-label="${esc(SLOTS[s].long)} mangé">${icon('check')}</button></div>`; }).join('')}
+    ${r ? `<button class="txt-btn" data-a="outside" data-s="${slot}" style="margin-right:20px">Finalement, je mange à l’extérieur</button>` : ''}
     <a class="txt-btn" href="#/nutrition/planb">Pas envie de cuisiner ? Le plan B ${icon('right')}</a>`, { link: '<a class="link" href="#/nutrition">La semaine</a>' });
 }
 
@@ -182,13 +184,14 @@ export default {
       await updateDay(today(), (x) => { x.habits = { ...(x.habits || {}), [id]: !x.habits?.[id] }; });
       app.refresh();
     },
+    outside: (el) => outsideSheet(today(), el.dataset.s),
     async meal(el) {
       const slot = el.dataset.slot;
-      const r = ctx.plan.days[today()]?.[slot]?.r;
+      const m = ctx.plan.days[today()]?.[slot]; const r = m?.r; const text = m?.custom ? [m.text, m.note].filter(Boolean).join(' : ') : undefined;
       await updateDay(today(), (x) => {
         x.meals = { ...(x.meals || {}) };
         if (x.meals[slot]?.status) delete x.meals[slot];
-        else x.meals[slot] = { status: 'eaten', r, at: Date.now() };
+        else x.meals[slot] = { status: 'eaten', r, ...(text ? { text } : {}), at: Date.now() };
       });
       app.refresh();
     },

@@ -13,7 +13,8 @@ function pick(rng, list, used, avoid = new Set()) {
   return final[Math.floor(rng() * final.length)];
 }
 
-export function generateWeekPlan(weekStartKey, profile, settings, salt = '') {
+// `old` : menus remplacés ; les repas au CROUS ou à l'extérieur y sont gardés
+export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old = null) {
   const rng = seeded('elan-' + weekStartKey + '-' + (profile.dislikes || []).join(',') + salt);
   const ok = (r) => isAllowed(r, profile.dislikes);
   const meals = RECIPES.filter((r) => r.kind.includes('meal') && ok(r));
@@ -29,7 +30,10 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '') {
   days.forEach((d) => { plan.days[d] = {}; });
   const used = new Set();
   // Repas pris ailleurs (restaurant universitaire…) : rien à cuisiner ni à acheter
-  days.forEach((d) => { for (const s of ['lunch', 'dinner']) if (profile.eatOut?.[s]?.includes(jsDay(d))) plan.days[d][s] = { custom: true, out: true, text: 'Repas pris ailleurs' }; });
+  days.forEach((d) => { for (const s of SLOT_ORDER) {
+    const m = old?.days?.[d]?.[s];
+    if (m?.custom) { plan.days[d][s] = { ...m }; delete plan.days[d][s].prev; } else if (!old && profile.eatOut?.[s]?.includes(jsDay(d))) plan.days[d][s] = { custom: true, place: 'crous', text: 'Au CROUS' };
+  } });
 
   const addLeftovers = (fromIdx, recipe, count) => {
     let left = count;
@@ -72,11 +76,11 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '') {
     const slot = plan.days[d];
     if (profile.breakfast && breakfasts.length) {
       const b = pick(rng, breakfasts, new Set(), new Set(prevB ? [prevB] : []));
-      slot.breakfast = { r: b.id }; prevB = b.id;
+      slot.breakfast ||= { r: b.id }; prevB = b.id;
     }
     if (profile.snacks && snacks.length) {
       const s = pick(rng, snacks, new Set(), new Set(prevS ? [prevS] : []));
-      slot.snack = { r: s.id }; prevS = s.id;
+      slot.snack ||= { r: s.id }; prevS = s.id;
     }
   });
   return plan;
