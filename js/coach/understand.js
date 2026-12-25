@@ -4,6 +4,7 @@
 // L'ordre des règles compte : la sécurité passe toujours avant le reste.
 import { EX } from '../data/exercises.js';
 import { ING, resolve, norm as ingNorm } from '../data/ingredients.js';
+import { understand as craving } from '../core/cravings.js';
 
 // Minuscules, sans accents ni ponctuation ; « ajd », « g mal » et consorts remis d'aplomb
 const SHORT = { auj: 'aujourd hui', ajd: 'aujourd hui', aujourdhui: 'aujourd hui', g: 'j ai', jai: 'j ai', ya: 'y a', jsuis: 'je suis', chui: 'je suis', chuis: 'je suis', jveux: 'je veux', jpeux: 'je peux', qd: 'quand', bcp: 'beaucoup', tjr: 'toujours', tjrs: 'toujours', pq: 'pourquoi', mn: 'min', mns: 'min', minutes: 'min', minute: 'min', entrainements: 'entrainement', seances: 'seance' };
@@ -100,6 +101,10 @@ const HURTS = /\b(mal (au|aux|a la|a l|a mon|a ma|a mes|partout|quelque part|qua
 const EATING = /\b(manger|mange|mangeons|repas|menu|plat|diner|dejeuner|resto|cuisin\w+|bouffe|bouffer)\b/;
 const WANT = /\b(exercices?|exos?|muscler|travailler|renforcer|tonifier|tonique|bosser|affiner|dessiner|sculpter|gainer|galber|raffermir|seance|faire (les|des|du|mes)|etirer|etirements?|assouplir|mobilite|souplesse)\b/;
 
+// « j'ai envie de cookies », « recette de brownie » : un plat ou une humeur, laissés à cravings.js
+const BASIC = new Set(['pâtes', 'fromage', 'viande', 'chocolat', 'curry']); // déjà servis par la règle « cook »
+const craves = (q) => { const u = craving(q); return /\benvie (de|d)\b/.test(q) && !/\b(pas|aucune|plus) envie\b/.test(q) ? u.dishes.length + u.moods.length + u.foods.length > 0 : u.dishes.some((d) => !BASIC.has(d.label)); };
+
 const RULES = [
   ['crisis', (q) => /\bsuicid\w*|\b(envie|idees?) (de mourir|noires?|d en finir)|\ben finir avec (la|ma) vie\b|\bplus envie de vivre\b|\bme (faire du mal|tuer|mutiler)\b|\bme scarifi\w*/.test(q)],
   ['emergency', (q, p) => (/\b(poitrine|thorax|thoracique|coeur)\b/.test(p) && /\b(mal|douleurs?|serre\w*|oppress\w*|pique\w*|brule)\b/.test(p) && !/courbatur/.test(p)) || /\bmalaise\b|\bevanoui\w*|\bperdu connaissance\b|\b(peux|arrive|arrives) (pas|plus) a respirer\b|\bmal a respirer\b|\bpalpitations?\b/.test(p)],
@@ -132,6 +137,7 @@ const RULES = [
   ['belly', (q) => /\b(ventre|abdos?|silhouette|taille|poignees d amour|cuisses|bras|hanches|fesses)\b/.test(q) && /\b(plat|tonique|plus|perdre|affin\w+|maigrir|gras|graisse|avoir|mince\w*|secher|bruler)\b/.test(q)],
   ['weight', (q) => /\b(mon|de) poids\b(?! du corps)|\bbalance\b|\bpese\w*|\bpesees?\b|\bperdu\b.*\b(kg|kilos?)\b|\bpris\b.*\b(kg|kilos?|poids)\b|\bstagn\w+/.test(q) && !/\bperdre\b/.test(q)],
   ['energy', (q) => /\bcalories?\b|\bkcal\b|\bdeficit\b|\bregime\b|\bgrossir\b|\bmange (assez|trop peu)\b|\bportions?\b|\bmetabolisme\b|\b(assez|combien|trop|besoin) de (proteines?|glucides?|lipides?)\b|\bmaigrir\b|\bmincir\b|\bperdre (du|le|de la|des|\d+)|\bbesoins?\b(?! d(e|un|une|aide))/.test(q)],
+  ['craving', (q) => craves(q)],
   ['cook', (q, p, x) => /\bcuisin\w+|\brecettes?\b|\bmenus?\b|\bquoi (manger|bouffer|grignoter)\b|\b(que|on|je) mange\w*\b|\bmanger\b|\brepas\b|\b(petit )?dej(euner)?\b|\bdiner\b|\bgouter\b|\bcollation\b|\bdessert\b|\bencas\b|\bj ai (tres |trop |super )?faim\b|\bfringale\b|\bgrignoter\b|\bfrigo\b|\bplacards?\b/.test(q) || (/\b(avec|reste|restes|j ai|faire|sans)\b/.test(q) && ingredientsIn(q).length > 0 && !x.ex.length && !/\bverres?\b/.test(q))],
   ['water', (q) => /\b(eau|boire|bois|bu|hydrat\w+|verres?|soif)\b/.test(q)],
   ['comeback', (q) => /\brepren\w+|\breprise\b|\bpause\b|\babandonn\w*|\blongtemps\b|\barrete (le sport|depuis|tout)\b|\bm y remettre\b|\bremettre au sport\b|\brecommenc\w+|\bpas fait (ma|mes|la|de) (seance|sport)|\b(rate|loupe|manque|saute) (une|ma|mes|des|la|plusieurs) seance/.test(q)],

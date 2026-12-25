@@ -9,6 +9,7 @@ import { plannedWorkout, workoutsOn } from '../core/stats.js';
 import { exHistory, setsText, fits, allowed, whyNot, alternatives, gearText } from '../core/training.js';
 import { record, smallWins } from '../core/wins.js';
 import { candidates } from '../core/shopping.js';
+import { understand as readCraving, search } from '../core/cravings.js';
 import { limits, nextStep, walksOf } from '../core/walk.js';
 import { weightTrend } from '../core/energy.js';
 import { EX } from '../data/exercises.js';
@@ -156,6 +157,13 @@ function cook(u, c) {
   else if (!Object.keys(pantry).length && !u.with.length) out.push(note(`Remplis ${link('nutrition/placards', 'Mes placards')} et je partirai de ce que tu as déjà.`));
   return out.join('');
 }
+function craving(u) { // même moteur que la page « J'ai envie de… » : goûts et matériel respectés
+  const cx = { today: today(), pantry: state.pantry || {}, prices: state.prices, tier: state.settings.priceTier, store: state.profile.stores?.[0] || null, memo: new Map() };
+  const { list: found, near, blocked } = search(readCraving(u.said), { profile: state.profile, cx });
+  const more = p(link(`nutrition/envies?q=${encodeURIComponent(u.said)}`, 'Voir plus et affiner'));
+  if (!found.length) return `${p(blocked.length ? 'J’ai une recette pour ça, mais pas avec le matériel que tu as noté.' : 'Je n’ai pas de recette qui corresponde à cette envie.')}${more}`;
+  return `${p(near ? 'Rien ne réunit tout ce que tu as cité. Les plus proches :' : 'Bonne idée. Voici de quoi te faire plaisir :')}${list(found.slice(0, 3).map((x) => `${link(`nutrition/recette/${x.r.id}`, esc(x.r.name))}, ${x.time} min`))}${more}`;
+}
 function dislike(u) {
   const known = (state.profile.dislikes || []).length;
   return `${p(`Ajoute <b>${esc(u.with.map((g) => g.said).join(', '))}</b> dans « Je n’aime pas » et les recettes qui en contiennent seront écartées.`)}${known ? note(`Déjà écarté : ${esc(state.profile.dislikes.join(', '))}.`) : ''}${p(link('reglages', 'Ouvrir les réglages'))}`;
@@ -296,7 +304,7 @@ const ANSWERS = {
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
-  zone, sick, otherPain, body, frequency: (u, c) => frequency(c),
+  zone, craving, sick, otherPain, body, frequency: (u, c) => frequency(c),
   create: () => `${p('Tu peux composer tes propres séances, ou m’en laisser proposer une selon le lieu, le temps et ton objectif.')}${p(link('sport/mes-seances', 'Ouvrir Mes séances'))}`,
   warmup: (u, c) => `${p('Cinq minutes suffisent : mouvements amples, sans forcer. Les séances guidées commencent déjà par un échauffement.')}${muscle({ ...u, muscles: { groups: ['mobilite'], label: 't’échauffer' } })}`,
   activity: () => `${p('Ça compte autant qu’une séance. Note-la en quelques secondes après l’avoir faite.')}${p(link('sport/activite', 'Noter une activité'))}`,
@@ -309,6 +317,6 @@ const ANSWERS = {
 
 // `memory` : { intent } de la question précédente, pour « et demain ? »
 export function localAnswer(question, c, memory = {}) {
-  const u = understand(question, memory); memory.intent = u.intent; memory.muscles = u.muscles;
+  const u = understand(question, memory); u.said = String(question).trim().slice(0, 120); memory.intent = u.intent; memory.muscles = u.muscles;
   return ANSWERS[u.intent](u, c);
 }
