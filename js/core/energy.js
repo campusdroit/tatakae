@@ -34,6 +34,7 @@ export const FLAGS = [
   ['ed', 'Relation difficile avec l’alimentation, aujourd’hui ou par le passé'],
 ];
 const FLOOR = { femme: 1500, homme: 1800, '': 1650 };
+export const floorOf = (sex, bmr) => Math.max(bmr, FLOOR[sex] ?? FLOOR['']); // jamais moins, quel que soit le but
 const r50 = (n) => Math.round(n / 50) * 50;
 const bmiOf = (kg, cm) => kg / (cm / 100) ** 2;
 const ok = (v, a, b) => Number.isFinite(Number(v)) && v !== null && v !== '' && Number(v) >= a && Number(v) <= b;
@@ -84,17 +85,18 @@ export function expenditure({ sex, age, heightCm, kg, activity, sport }) {
 
 // ---------- Objectif ----------
 // n : réglages nutrition { goal, pace, activity, sport, flags, paused }. Renvoie toujours pourquoi.
-export function assess({ profile: p, nutri: n, kg, workouts, today, skip }) {
+// measured : programme suivi depuis deux semaines. Le sport noté remplace alors celui prévu, même s'il y en a peu.
+export function assess({ profile: p, nutri: n, kg, workouts, today, skip, measured = false }) {
   const flags = n.flags || []; const missing = missingInfo(p, kg);
   if (flags.includes('ed')) return { status: 'none', why: 'ed' };
   if (flags.includes('pregnant')) return { status: 'none', why: 'pregnant' };
   if (ok(p.age, 0, 17)) return { status: 'none', why: 'minor' };
   if (missing.length) return { status: 'missing', missing };
   if (!n.goal) return { status: 'todo' };
-  const log = loggedSport(workouts, kg, today, skip); const auto = n.sport?.mode !== 'manual' && log.enough;
+  const log = loggedSport(workouts, kg, today, skip); const auto = n.sport?.mode !== 'manual' && (log.enough || measured);
   const sport = auto ? log.perDay : declaredSport(n.sport, kg);
   const e = expenditure({ sex: p.sex, age: Number(p.age), heightCm: Number(p.heightCm), kg: Number(kg), activity: n.activity || 1.4, sport });
-  const bmi = bmiOf(kg, p.heightCm); const T = e.total; const floor = Math.max(e.bmr, FLOOR[p.sex] ?? FLOOR['']);
+  const bmi = bmiOf(kg, p.heightCm); const T = e.total; const floor = floorOf(p.sex, e.bmr);
   let goal = n.goal; const notes = [];
   if (n.paused && goal === 'loss') { goal = 'keep'; notes.push('paused'); }
   if (flags.includes('condition') && goal !== 'keep') { goal = 'keep'; notes.push('condition'); }

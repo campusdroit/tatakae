@@ -5,6 +5,7 @@ import { sleepOf } from '../integrations/health.js';
 import { WORKOUTS } from '../data/workouts.js';
 import { state } from './state.js';
 import { paused, pausedDays } from './pause.js';
+import { on as progOn, slotOn, TYPES } from './program.js';
 import { weekDays, weekStart, diffDays, jsDay, today, addDays } from './dates.js';
 
 const EPOCH = '2024-01-01'; // un lundi
@@ -16,11 +17,13 @@ const orderMonFirst = (d) => (d === 0 ? 7 : d);
 // Une séance déplacée (state.coach.moves) quitte son jour et s'ajoute à un jour libre ; un jour déjà pris garde la sienne.
 export function plannedWorkout(dateKey, profile) {
   if (paused('seances', dateKey)) return null; // en pause : rien de prévu, donc rien à rattraper
+  if (progOn(state.prog) && dateKey >= state.prog.start) return plannedBase(dateKey, profile); // ses déplacements sont dans ses semaines
   const moves = state.coach?.moves || []; const base = moves.some((m) => m.from === dateKey) ? null : plannedBase(dateKey, profile); if (base) return base;
   const m = moves.find((x) => x.to === dateKey); const w = m && plannedBase(m.from, profile); return w ? { ...w, moved: m.from } : null;
 }
 export function plannedBase(dateKey, profile) {
   if (paused('seances', dateKey)) return null;
+  if (progOn(state.prog) && dateKey >= state.prog.start) return fromProgram(dateKey);
   const r = state.run; if (r?.solo && runOn(r) && !r.finished && !runLimits({ injuries: profile.injuries, flags: state.nutri?.flags, restricted: state.walkPrefs?.restricted, cleared: r.cleared }).stop) return null; // programme 100 % course
   const prog = state.programs.find((p) => p.active);
   if (prog) {
@@ -35,6 +38,12 @@ export function plannedBase(dateKey, profile) {
   return WORKOUTS[(weekIndex * days.length + idx) % WORKOUTS.length];
 }
 
+// « Mon programme » : la séance du jour, avec ses exercices s'il y en a (une vidéo ou une marche n'en a pas)
+function fromProgram(date) {
+  const s = slotOn(state.prog, date); if (!s || s.off) return null; const own = s.fmt === 'own' ? state.sessions.find((x) => x.id === s.own) : null;
+  const cat = { renfo: 'full', cardio: 'cardio' }[s.type] || 'mobilite';
+  return { custom: true, prog: true, id: s.id, short: '', name: s.name, tagline: 'Mon programme', date, slot: s, minutes: s.min, session: own ? { ...own, id: s.id } : { id: s.id, name: s.name, cat, place: s.place || 'maison', goal: s.goal, items: s.items || [] }, type: TYPES[s.type] };
+}
 export const workoutsOn = (dateKey, workouts) => workouts.filter((w) => w.date === dateKey);
 
 const CHECK_KEYS = ['mood', 'energy', 'sleepHours', 'sleepQuality', 'motivation', 'stress', 'fatigue', 'soreness', 'hunger'];

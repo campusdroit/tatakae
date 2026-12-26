@@ -29,6 +29,7 @@ import { paused } from '../core/pause.js';
 import { pauseNote } from './pause.js';
 import { FILTER, REFINE, SORTS, COST_NAME, browse, costOf, costLines } from '../core/library.js';
 import { ASIA, onlyAsia } from '../data/asia.js';
+import { supplementsView, supChanges } from './supplements.js';
 import { app } from '../app.js';
 
 let sel = null;                 // jour sélectionné
@@ -100,6 +101,7 @@ async function weekView() {
       ['nutrition/plats', 'plate', 'sun', 'Mes plats', 'Créer mes recettes'],
       ['nutrition/besoins', 'flame', 'coral', 'Mes besoins', target ? `${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal par jour` : 'Ta dépense et ton objectif'],
       ['nutrition/portions', 'bowl', 'sage', 'Portions', 'Avec ou sans balance'],
+      ['nutrition/complements', 'dumbbell', 'plum', 'Protéines et compléments', 'Utile ou pas, en clair'],
       ['nutrition/depenses', 'wallet', 'water', 'Dépenses', 'Courses, CROUS, restaurants'],
     ]))]))}`);
 }
@@ -314,6 +316,7 @@ export default {
     if (view === 'plat') return dishView(id, query);
     if (view === 'besoins') return needsView();
     if (view === 'portions') return portionsView();
+    if (view === 'complements') return supplementsView(id);
     return weekView();
   },
   actions: {
@@ -344,6 +347,6 @@ export default {
     portions(el) { portions = Math.max(1, Math.min(12, portions + Number(el.dataset.d))); app.refresh(); },
     ...shoppingActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
   },
-  changes: { ...shoppingChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges },
+  changes: { ...shoppingChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
   mount: shoppingMount,
 };

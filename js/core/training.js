@@ -316,7 +316,8 @@ export const CATS = {
 export const catLabel = (c) => CATS[c]?.[0] || 'Personnalisée';
 
 // Séance proposée : { items, notes } selon lieu, durée, objectif, niveau, blessures, préférences, récupération
-export function propose({ cat, place, minutes, goal }, workouts) {
+// `pats` : familles de gestes à couvrir, sinon celles de la catégorie
+export function propose({ cat, place, minutes, goal, pats = null }, workouts) {
   if (cat === 'mobilite') return dedicated({ theme: 'mobilite', minutes, place }, workouts);
   const lvl = state.profile.sportLevel || 1; const rec = recovery(workouts); const t = today(); const used = new Set(); const items = []; const notes = [];
   const pick = (pat) => {
@@ -325,7 +326,7 @@ export function propose({ cat, place, minutes, goal }, workouts) {
     return pool.sort((a, b) => s(a) - s(b))[0];
   };
   const skippedPat = [];
-  for (const pat of CATS[cat]?.[1] || []) {
+  for (const pat of pats || CATS[cat]?.[1] || []) {
     const e = pick(pat); if (!e) { skippedPat.push(pat); continue; }
     const it = defaults(e.id, goal); const known = lastKg(e.id, workouts); if (known && it.mode === 'reps') it.kg = known.kg;
     if (verdict(e.id, state.profile.injuries) === 'light') { it.sets = Math.max(2, it.sets - 1); if (it.reps) it.repsMax = it.reps; }

@@ -18,6 +18,8 @@ import { candidates } from './shopping.js';
 import { traits } from './library.js';
 import { timeOf } from '../data/gear.js';
 import { buildSession, estimateMinutes } from '../data/workouts.js';
+import { slotState } from './program.js';
+import { prog, moveSlot, slot } from './programday.js';
 import * as run from './run.js';
 import * as walk from './walk.js';
 
@@ -32,7 +34,8 @@ export function guidedMin(w, format = 'full') { return estimateMinutes(buildSess
 const CAT = { A: 'haut', B: 'abdos', C: 'jambesFessiers' };
 export function plannedItems(date, workouts) {
   const out = []; const w = plannedWorkout(date, state.profile); const on = workouts.filter((x) => x.date === date);
-  if (w) { const min = w.custom ? minutesOf(w.session.items) : guidedMin(w); out.push({ kind: 'lift', id: w.id, custom: !!w.custom, name: w.name, minutes: min, hard: liftHard(w, min, workouts), place: w.custom ? w.session.place : 'maison', cat: w.custom ? w.session.cat : CAT[w.id] || 'full', done: on.some((x) => x.kind !== 'activity' || (x.instead && x.instead === String(w.id))), moved: w.moved || null }); }
+  if (w?.prog) out.push({ kind: 'lift', id: w.id, custom: true, prog: true, date, name: w.name, minutes: w.minutes, hard: w.slot.hard === 3 || (w.slot.type === 'renfo' && w.minutes >= 40), soft: w.slot.type !== 'renfo' && w.slot.type !== 'cardio', place: w.slot.fmt === 'act' ? 'dehors' : w.session.place, cat: w.session.cat, type: w.slot.type, done: slotState(w.slot, on) === 'done', moved: null });
+  else if (w) { const min = w.custom ? minutesOf(w.session.items) : guidedMin(w); out.push({ kind: 'lift', id: w.id, custom: !!w.custom, name: w.name, minutes: min, hard: liftHard(w, min, workouts), place: w.custom ? w.session.place : 'maison', cat: w.custom ? w.session.cat : CAT[w.id] || 'full', done: on.some((x) => x.kind !== 'activity' || (x.instead && x.instead === String(w.id))), moved: w.moved || null }); }
   if (run.on(state.run) && !runStop()) {
     const r = run.plannedOn(state.run, date, workouts, now(), offRun);
     if (r) out.push({ kind: 'run', id: `${r.entry.i}-${r.slot}`, name: r.s.name, minutes: Math.round(run.totalSec(r.s.blocks) / 60), meters: run.metersOf(r.s.blocks, run.kmRef(state.run, workouts)), hard: !!r.s.hard, place: 'dehors', done: !!r.done || on.some((x) => x.activity === 'run') });
@@ -64,10 +67,11 @@ export const keepPlan = (on) => updateDay(now(), (x) => { x.coach = { ...(x.coac
 
 // Déplacer une séance de renforcement : seule trace gardée, { from, to }. La séance elle-même ne change pas.
 export async function moveSession(from, to) {
+  if (prog() && slot(from)) { await moveSlot(from, to); return; }
   const l = (state.coach.moves || []).filter((m) => m.from > addDays(now(), -60) && m.from !== from); const src = l.find((m) => m.to === from); // déjà déplacée : on repart du jour d'origine
   await saveCoach({ moves: [...l.filter((m) => m !== src), { from: src ? src.from : from, to }].filter((m) => m.from !== m.to) });
 }
-export const undoMove = (to) => saveCoach({ moves: (state.coach.moves || []).filter((m) => m.to !== to) });
+export const undoMove = (to, from = null) => (prog() && slot(to) ? (from ? moveSlot(to, from) : null) : saveCoach({ moves: (state.coach.moves || []).filter((m) => m.to !== to) }));
 
 // Les sept jours de la semaine, tous sports réunis
 export function coachWeek(dec, date = now()) {

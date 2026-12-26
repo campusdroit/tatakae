@@ -7,7 +7,7 @@ import { DEFAULT_PROFILE, DEFAULT_SETTINGS, DEFAULT_HABITS, DEFAULT_WEEKLY_GOALS
 import { adaptedWeekPlan, keptMeals } from '../data/planner.js';
 import { keepPortions } from './meals.js';
 import { registerCustom } from '../data/exercises.js';
-import { weekStart, today } from './dates.js';
+import { weekStart, today, diffDays } from './dates.js';
 import { assess } from './energy.js';
 import { paused, anyPaused } from './pause.js';
 import { registerDishes } from './dishes.js';
@@ -38,6 +38,7 @@ export const state = {
   run: {},          // course à pied : { id, goal, level, days, weeks…, vmas, cleared, prefs } (js/core/run.js)
   runLive: null,    // course guidée en cours
   videos: {},       // vidéos YouTube : { fav, seen, rate, mine, aims, blocked } (js/core/videos.js)
+  prog: {},         // « Mon programme » : { status, start, a (réponses), stage, weeks: { lundi: { days } }, changes… } (js/core/program.js)
   coach: {},        // coach central : { moves: [{ from, to }] }, séances de renforcement déplacées (js/core/coachday.js)
 };
 
@@ -58,7 +59,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -89,6 +90,7 @@ export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
 export const saveRun = (patch) => saveKey('run', { ...state.run, ...patch });
 export const saveCoach = (patch) => saveKey('coach', { ...state.coach, ...patch });
+export const saveProg = (patch) => saveKey('prog', { ...state.prog, ...patch });
 export const saveVideos = (v) => saveKey('videos', v);
 export const saveRunLive = (v) => saveKey('runLive', v);
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
@@ -168,7 +170,7 @@ export const deletePhoto = (id) => db.del('photos', id);
 export const currentKg = (ms, p = state.profile) => { const l = ms.filter((m) => m.weight != null && m.weight !== '').pop(); return l ? { kg: Number(l.weight), date: l.date } : { kg: p.weightKg, date: p.weightStartDate || null }; };
 export async function needsNow() {
   const [ms, workouts] = await Promise.all([allMeasurements(), allWorkouts()]); const w = currentKg(ms);
-  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip: (d) => anyPaused(['seances', 'activite'], d) }), held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
+  return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip: (d) => anyPaused(['seances', 'activite'], d), measured: state.prog.status === 'on' && diffDays(state.prog.start, today()) >= 14 }), held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
 }
 // Chiffres affichés partout, sauf si la personne les masque ou si sa situation l'impose
 // (relation difficile à l'alimentation, grossesse, moins de 18 ans : règles de js/core/energy.js)

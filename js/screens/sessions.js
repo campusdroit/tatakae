@@ -19,9 +19,10 @@ import { guidedPath, guidedName } from './player.js';
 import { on as runOn, weekCount, GOALS as RUN_GOALS } from '../core/run.js';
 import { resumeRun } from './run.js';
 import { sessionVideos } from './videos.js';
+import { slotSession } from '../core/programday.js';
 import { app } from '../app.js';
 
-const find = (id) => state.sessions.find((s) => s.id === id);
+const find = (id) => state.sessions.find((s) => s.id === id) || slotSession(id); // ou la séance du jour de « Mon programme »
 const chip = (a, v, l, on) => `<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
 const seg = (a, o, cur) => `<div class="segmented">${o.map(([v, l]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
 const placesSeg = (cur) => seg('place', Object.entries(PLACES).map(([k, l]) => [k, l.replace('À la ', '').replace('En ', '').replace(/^./, (c) => c.toUpperCase())]), cur);

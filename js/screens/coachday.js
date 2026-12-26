@@ -18,6 +18,7 @@ import { setMeal, clone } from '../core/shopping.js';
 import { fillerFor } from './shopping.js';
 import { proposeSheet } from './sessions.js';
 import { videoSec, videoActions } from './videos.js';
+import { prog as myProg } from '../core/programday.js';
 import { app } from '../app.js';
 
 const pday = (d) => shortDate(d).replace(/\.$/, ''); const five = [1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) })); const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -102,7 +103,7 @@ const medicalNote = (d) => (d.medical.length ? `<div class="note coral" style="m
 
 async function dayView() {
   const d = await coachNow(); const x = d.train; const plans = await allPlans(); const slot = slotPick || mealNow(d.day); const meals = coachMeals(d, slot, plans); const kept = d.choice === 'plan'; const p = d.planned.filter((i) => !i.done);
-  const go = p.map((i) => `<a class="list-item" href="#/${i.kind === 'run' ? `sport/course/seance/${i.id}` : i.custom ? `sport/modele/${i.id}` : `sport/seance/${i.id}`}"><span class="thumb coral">${icon(i.kind === 'run' ? 'sport' : 'dumbbell')}</span><span class="grow"><span class="nm">${esc(i.name)}</span><br><span class="subtle">Programme prévu, ${i.minutes} min${i.meters ? `, environ ${fmtNum(i.meters / 1000, 1)} km` : ''}${i.hard ? ', intense' : ''}</span></span>${icon('right', 'chev')}</a>`).join('');
+  const go = p.map((i) => `<a class="list-item" href="#/${i.kind === 'run' ? `sport/course/seance/${i.id}` : i.prog ? `programme/seance/${i.date}` : i.custom ? `sport/modele/${i.id}` : `sport/seance/${i.id}`}"><span class="thumb coral">${icon(i.kind === 'run' ? 'sport' : 'dumbbell')}</span><span class="grow"><span class="nm">${esc(i.name)}</span><br><span class="subtle">Programme prévu, ${i.minutes} min${i.meters ? `, environ ${fmtNum(i.meters / 1000, 1)} km` : ''}${i.hard ? ', intense' : ''}</span></span>${icon('right', 'chev')}</a>`).join('');
   const w = d.walk; const prog = coachProgress(d); const st = d.st;
   return page(banner({ tone: 'dusk', back: 'accueil', over: esc(longDate(d.today)), title: esc(d.line), sub: d.stage?.early ? 'J’apprends encore à te connaître.' : 'Des propositions, jamais des obligations.', art: figure(x.action === 'rest' || x.action === 'swap' ? '@the' : x.good ? '@salut' : '@allez', { live: true, box: '34 14 132 128' }) }), `<div class="split"><div>
     <section class="sec act"><h2>${esc(kept ? 'Programme gardé' : x.title)}</h2><p class="tagline">${esc(kept ? `Tu as choisi de garder ta séance. Mon conseil restait : ${low(x.title)}.` : x.text)}</p>${reasonsHtml(x.reasons)}
@@ -117,7 +118,7 @@ async function dayView() {
     ${st.on ? sec(st.natural ? 'Ton cycle' : 'Ton corps', `<p style="margin:0">${d.phase ? `<b>${esc(d.phase)}</b>${st.day ? `, jour ${st.day}` : ''}<br>` : st.natural && st.day ? `<b>Jour ${st.day}</b><br>` : ''}<span class="muted">${esc(st.why || '')}</span></p>${orient(d)}${more('coach/cycle', st.natural ? 'Mon cycle' : 'Mes saignements')}`) : ''}
     ${sec('Récupération', `<ul class="dots">${d.rest.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`)}
     ${sec('Ta progression', `<div class="why">${prog.map((r) => `<p>${src(r.k)}${esc(r.t)}</p>`).join('')}</div>${more('progres', 'Mes progrès')}`)}
-    ${sec('Aller plus loin', hub([['coach/semaine', 'calendar', 'coral', 'Ma semaine', 'Tous mes sports réunis'], ['coach/tendances', 'progress', 'sage', 'Ce que j’ai appris de toi', 'Tes tendances personnelles'], ['coach/reglage', 'settings', 'sky', 'Régler mon coach', 'Profil, cycle, salle ou maison'], ['coach/methode', 'book', 'sun', 'Comment je décide', 'Ce qui est sûr, ce qui l’est moins']]))}
+    ${sec('Aller plus loin', hub([['programme', 'target', 'coral', 'Mon programme', myProg() ? 'Ton cap et tes étapes' : 'À créer en trois minutes'], ['coach/semaine', 'calendar', 'coral', 'Ma semaine', 'Tous mes sports réunis'], ['coach/tendances', 'progress', 'sage', 'Ce que j’ai appris de toi', 'Tes tendances personnelles'], ['coach/reglage', 'settings', 'sky', 'Régler mon coach', 'Profil, cycle, salle ou maison'], ['coach/methode', 'book', 'sun', 'Comment je décide', 'Ce qui est sûr, ce qui l’est moins']]))}
     <p class="hint">Conseils généraux, qui ne remplacent pas un avis médical.</p></div></div>`);
 }
 // Une phase est un point de départ, pas une consigne : c'est dit à chaque fois
@@ -128,14 +129,14 @@ const orient = (d) => (d.st.phase ? `<p class="hint" style="margin:10px 0 0">${O
 async function weekView() {
   const d = await coachNow(); const w = coachWeek(d); const gym = !!state.profile.gym; const nx = d.st.next;
   const row = (e) => { const now = e.date === d.today; const did = e.did.map((x) => `<div class="wk-it done">${icon('check')}<span>${esc(x.title || 'Séance')}, ${x.minutes || '—'} min</span></div>`).join('');
-    const plan = e.items.filter((i) => !i.done).map((i) => `<div class="wk-it">${icon(i.kind === 'run' ? 'sport' : 'dumbbell')}<span>${esc(i.name)}, ${i.minutes} min${i.meters ? `, ${fmtNum(i.meters / 1000, 1)} km` : ''}${i.hard ? ' <span class="tag">Intense</span>' : ''}${gym && !e.past && i.kind === 'lift' && i.place !== 'salle' ? ` <button class="txt-btn mini" data-a="coSalle" data-cat="${i.cat}" data-m="${i.minutes}">Version en salle</button>` : ''}${i.moved ? ` <button class="txt-btn mini" data-a="coUndo" data-to="${e.date}">Remettre ${low(dayName(i.moved))}</button>` : ''}</span></div>`).join('');
+    const plan = e.items.filter((i) => !i.done).map((i) => `<div class="wk-it">${icon(i.kind === 'run' ? 'sport' : 'dumbbell')}<span>${esc(i.name)}, ${i.minutes} min${i.meters ? `, ${fmtNum(i.meters / 1000, 1)} km` : ''}${i.hard ? ' <span class="tag">Intense</span>' : ''}${gym && !e.past && i.kind === 'lift' && !i.prog && i.place !== 'salle' ? ` <button class="txt-btn mini" data-a="coSalle" data-cat="${i.cat}" data-m="${i.minutes}">Version en salle</button>` : ''}${i.moved ? ` <button class="txt-btn mini" data-a="coUndo" data-to="${e.date}">Remettre ${low(dayName(i.moved))}</button>` : ''}</span></div>`).join('');
     const period = nx && e.date >= nx.from && e.date <= nx.to && e.date >= d.today ? '<span class="hint">Règles possibles autour de ce jour</span>' : '';
     return `<div class="wk ${now ? 'now' : ''} ${e.past ? 'past' : ''}"><div class="wk-d"><b>${dayShort(e.date)}</b><span class="num">${parse(e.date).getDate()}</span></div><div class="grow">${did}${plan}${!did && !plan ? `<span class="muted">${e.past ? 'Repos' : esc(e.idea || 'Repos')}</span>` : ''}${e.advice ? `<p class="hint">Conseil du jour : ${esc(low(e.advice))}</p>` : ''}${e.notes.map((n) => `<p class="hint">${esc(n)}</p>`).join('')}${e.move ? `<button class="txt-btn" data-a="coMove" data-from="${e.move.from}" data-to="${e.move.to}">Déplacer à ${low(dayName(e.move.to))}</button>` : ''}${period}</div></div>`; };
   const gauge = d.load.usual ? `${d.load.up ? 'Plus que d’habitude' : d.load.down ? 'Moins que d’habitude' : 'Proche de ton habitude'}` : 'L’habitude se calcule après trois semaines de notes';
   return page(banner({ tone: 'peach', back: 'coach', title: 'Ma semaine', sub: 'Renforcement, course, marche et tout le reste, au même endroit.' }), `<div class="split"><div><section class="sec">${w.rows.map(row).join('')}</section></div>
   <div>${sec('Ta charge', `<div class="facts" style="margin-top:0"><div><b>${d.load.count}</b><span>${d.load.count > 1 ? 'activités' : 'activité'} en 7 jours</span></div><div><b>${d.load.minutes}<small> min</small></b><span>de mouvement</span></div><div><b>${d.load.hardWeek}</b><span>${d.load.hardWeek > 1 ? 'intenses' : 'intense'}</span></div></div><p class="muted" style="margin:14px 0 0">${gauge}.</p><p class="hint">Durée × difficulté ressentie, pour tous les sports, prévus ou non : badminton, foot, randonnée… Pense à les noter. Ce repère ne prédit pas les blessures.</p>${more('sport/activite', 'Noter une activité')}`)}
     ${sec('Où tu t’entraînes', `${seg('coGym', [['0', 'À la maison'], ['1', 'En salle aussi']], gym ? '1' : '0')}<p class="hint" style="margin:12px 0 0">${gym ? 'Machines, poulies et barres sont proposées. La maison reste toujours possible.' : 'Tout reste faisable avec ton matériel. Passe à « En salle aussi » quand tu t’inscris.'}</p><div class="row wrap" style="gap:0 22px"><button class="txt-btn" data-a="sesPropose">Me proposer une séance</button>${more('sport/mes-seances', 'Mes séances')}</div>`)}
-    ${sec('Changer mon programme', hub([['reglages', 'calendar', 'sky', 'Mes jours de séance', 'Dans les réglages, partie Sport'], ['sport/course', 'sport', 'coral', 'Programme de course', 'Objectif et jours'], ['reglages/pause', 'pause', 'plum', 'Mode pause', 'Vacances, maladie, besoin de souffler']]))}</div></div>`);
+    ${sec('Changer mon programme', hub([myProg() ? ['programme/semaine', 'target', 'sky', 'Mon programme', 'Déplacer, remplacer, régler'] : ['reglages', 'calendar', 'sky', 'Mes jours de séance', 'Dans les réglages, partie Sport'], ['sport/course', 'sport', 'coral', 'Programme de course', 'Objectif et jours'], ['reglages/pause', 'pause', 'plum', 'Mode pause', 'Vacances, maladie, besoin de souffler']]))}</div></div>`);
 }
 
 // ---------------- Cycle ----------------
@@ -189,7 +190,7 @@ const methodView = () => page(banner({ tone: 'butter', back: 'coach', title: 'Co
 export const coachActions = {
   coCheck: () => checkSheet(),
   async coPlan(el) { await keepPlan(el.dataset.v === '1'); toast(el.dataset.v === '1' ? 'Programme gardé' : 'Conseil suivi'); app.refresh(); },
-  async coMove(el) { const { from, to } = el.dataset; await moveSession(from, to); toast(`Séance déplacée à ${low(dayName(to))}`, 'calendar', { label: 'Annuler', run: async () => { await undoMove(to); app.refresh(); } }); app.refresh(); },
+  async coMove(el) { const { from, to } = el.dataset; await moveSession(from, to); toast(`Séance déplacée à ${low(dayName(to))}`, 'calendar', { label: 'Annuler', run: async () => { await undoMove(to, from); app.refresh(); } }); app.refresh(); },
   async coUndo(el) { await undoMove(el.dataset.to); toast('Séance remise à sa place'); app.refresh(); },
 };
 export default {

@@ -11,11 +11,13 @@ import { VIDEOS } from '../data/videos.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
 import { coachNow } from '../core/coachday.js';
 import * as V from '../core/videos.js';
+import { slot } from '../core/programday.js';
 import { app } from '../app.js';
 
 const BASE = Object.fromEntries(VIDEOS.map((v) => [v.id, v]));
 const f = { cat: '', time: '', lvl: '', own: false, fr: false, soft: false, q: '' }; let tab = 'explore'; let shift = 0; let recTime = '';
-const D = () => { const d = { ...V.fresh(), ...state.videos }; return { ...d, blocked: Object.fromEntries(Object.entries(d.blocked).filter(([, at]) => Date.now() - at < 14 * 864e5)) }; }; // lecture refusée : nouvel essai après deux semaines const save = (d) => saveVideos(d);
+const D = () => { const d = { ...V.fresh(), ...state.videos }; return { ...d, blocked: Object.fromEntries(Object.entries(d.blocked).filter(([, at]) => Date.now() - at < 14 * 864e5)) }; }; // lecture refusée : nouvel essai après deux semaines
+const save = (d) => saveVideos(d);
 const list = () => { const mine = D().mine; const m = new Set(mine.map((v) => v.id)); return [...mine, ...VIDEOS.filter((v) => !m.has(v.id))]; };
 const find = (id) => D().mine.find((v) => v.id === id) || BASE[id] || null;
 const gear = () => state.profile.equipment || []; const stars = (n) => `<span class="v-stars" aria-label="Notée ${n} sur 5">${icon('star')}${n}</span>`;
@@ -89,6 +91,7 @@ export async function videosView([sub, id], dec = null) {
 
 // ---------------- Une vidéo ----------------
 const facade = (v) => `<button class="v-play" data-a="vPlay" data-id="${v.id}" aria-label="Lire la vidéo"><img src="${V.thumbUrl(v.id)}" alt="" referrerpolicy="no-referrer"><i>${icon('play')}</i></button>`;
+export const playerBox = (v) => `<div class="v-frame" id="v-frame" data-id="${v.id}">${D().blocked[v.id] ? blockedBox(v) : facade(v)}</div>`;
 const blockedBox = (v) => `<div class="v-off"><p><b>Lecture dans l’app impossible</b><br>La chaîne ne l’autorise pas, ou la vidéo n’est plus disponible.</p><a class="btn small" href="${V.watchUrl(v.id)}" target="_blank" rel="noopener" data-a="vOpen" data-id="${v.id}">Essayer sur YouTube</a></div>`;
 function notes(v) {
   const r = D().rate[v.id] || {};
@@ -104,7 +107,7 @@ function videoPage(id) {
   const rows = [['Durée', V.minOf(v) ? `${V.minOf(v)} min` : 'Affichée à la lecture'], ['Niveau', `${V.levelText(v)}${v.est ? ' (estimé)' : ''}`], ['Type', v.cats.map((c) => V.CATS[c][0]).join(', ')], ['Intensité', v.hard ? V.HARD[v.hard] : 'Non précisée'], ['Matériel', V.gearList(v)], ['Langue', { fr: 'Français', en: 'Anglais' }[v.lang] || 'Non précisée']];
   const near = list().filter((x) => x.id !== v.id && x.cats[0] === v.cats[0] && x.hard === v.hard && V.owns(x, gear())).slice(0, 6);
   return page(banner({ tone: 'peach', backBtn: 'sport/videos', title: '', cls: 'v-ban' }), `<div class="split v-page"><div>
-      <div class="v-frame" id="v-frame" data-id="${v.id}">${D().blocked[v.id] ? blockedBox(v) : facade(v)}</div>
+      ${playerBox(v)}
       <h1 class="v-title">${esc(V.cleanTitle(v.title))}</h1><p class="muted" style="margin:0 0 14px">${esc(V.cleanTitle(v.by))}, sur YouTube</p>
       <div class="v-acts"><a class="btn secondary" href="${V.watchUrl(v.id)}" target="_blank" rel="noopener" data-a="vOpen" data-id="${v.id}">Ouvrir sur YouTube</a><span id="v-favbtn">${favBtn(v)}</span></div>
       ${safe !== 'ok' ? `<p class="note coral">${icon('bandage')}<span><b>${safe === 'no' ? 'Peu adaptée en ce moment.' : 'Avec prudence.'}</b> Tu as noté : ${esc(inj)}. Cette vidéo ne s’adapte pas : saute ce qui gêne, et arrête si la douleur apparaît. <a class="link" href="#/sport">Voir mes séances adaptées</a></span></p>` : ''}
@@ -170,10 +173,10 @@ function addSheet() {
 // ---------------- « J'ai fait cette séance » ----------------
 async function doneSheet(v) {
   const dec = await coachNow(); const lift = dec.planned.find((p) => p.kind === 'lift' && !p.done); let hard = v.hard || 2; let swap = false;
-  const type = V.has(v, 'marche') ? 'walk' : v.cats[0] === 'pilates' ? 'pilates' : ['yoga', 'mobilite', 'recup'].includes(v.cats[0]) ? 'yoga' : 'other';
+  const own = slot(today())?.video === v.id; const type = V.has(v, 'marche') ? 'walk' : v.cats[0] === 'pilates' ? 'pilates' : ['yoga', 'mobilite', 'recup'].includes(v.cats[0]) ? 'yoga' : 'other';
   const body = () => `<p class="muted">${esc(V.cleanTitle(v.title))}</p><div class="field" style="margin-top:16px"><label for="vd-min">Minutes vraiment faites</label><input id="vd-min" class="input num" inputmode="numeric" value="${V.minOf(v) || ''}"></div>
     <h3 class="mini-h">Intensité ressentie</h3><div class="segmented">${[1, 2, 3].map((n) => `<button data-a="int" data-v="${n}" aria-pressed="${hard === n}">${V.HARD[n]}</button>`).join('')}</div>
-    ${lift ? `<h3 class="mini-h">Ta séance prévue, « ${esc(lift.name)} »</h3><div class="segmented"><button data-a="sw" data-v="0" aria-pressed="${!swap}">Je la garde</button><button data-a="sw" data-v="1" aria-pressed="${swap}">La vidéo la remplace</button></div>` : ''}
+    ${lift && !own ? `<h3 class="mini-h">Ta séance prévue, « ${esc(lift.name)} »</h3><div class="segmented"><button data-a="sw" data-v="0" aria-pressed="${!swap}">Je la garde</button><button data-a="sw" data-v="1" aria-pressed="${swap}">La vidéo la remplace</button></div>` : ''}
     <button class="btn block" style="margin-top:22px" data-a="ok">Ajouter à mon historique</button>`;
   const re = (fn) => (el) => { const m = document.getElementById('vd-min').value; fn(el.dataset.v); s.update(body); document.getElementById('vd-min').value = m; };
   const s = openSheet({ title: 'J’ai fait cette séance', body, actions: { int: re((n) => { hard = Number(n); }), sw: re((n) => { swap = n === '1'; }), ok: async () => {

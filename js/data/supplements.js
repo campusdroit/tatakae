@@ -1,0 +1,53 @@
+// Fiches « Protéines et compléments » : information générale, sans marque ni vente. L'aliment passe toujours en premier.
+// Rien ici ne se recommande tout seul : la page explique, la personne décide. Sources vérifiées le 26/12/2026.
+const S = (u, t) => [u, t];
+export const REFS = {
+  prot: S('https://pubmed.ncbi.nlm.nih.gov/35187864/', 'Protéines et force : 74 essais réunis (2022)'),
+  plant: S('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12166177/', 'Protéines végétales et animales : essais réunis (2025)'),
+  soy: S('https://pubmed.ncbi.nlm.nih.gov/29722584/', 'Soja et whey avec musculation : essais réunis (2018)'),
+  creaEfsa: S('https://efsa.europa.eu/en/efsajournal/pub/4400', 'Créatine et force après 55 ans : avis de l’EFSA'),
+  creaIssn: S('https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0173-z', 'Créatine, sécurité et efficacité : position de l’ISSN (2017)'),
+  anses: S('https://www.anses.fr/fr/content/complements-alimentaires-destines-aux-sportifs-des-risques-pour-la-sante-pour-des-benefices', 'Compléments pour sportifs : mise en garde de l’Anses'),
+  vitd: S('https://www.anses.fr/fr/article/vitamine-pourquoi-comment-assurer-apport-suffisant', 'Vitamine D : repères de l’Anses'),
+};
+// use : quand ça peut servir ; not : quand c'est inutile ; food : l'équivalent dans l'assiette ; care : prudence
+export const SHEETS = [
+  { id: 'whey', icon: 'drop', tone: 'sky', name: 'Whey concentrée', short: 'Pratique, jamais indispensable',
+    what: 'La protéine du petit-lait, séchée en poudre. En général 70 à 80 % de protéines, avec un peu de lactose et de matières grasses.',
+    how: 'Elle apporte des protéines complètes, vite digérées. Le muscle vient de l’entraînement et du total de la journée, pas de la poudre elle-même.',
+    use: 'Quand tes repas n’arrivent pas à ton repère et que cuisiner est compliqué : matin pressé, trajet, retour de séance loin d’un repas.',
+    not: 'Si tes repas couvrent déjà ton besoin. Elle ne fait pas maigrir et ne remplace pas un repas.',
+    food: '250 g de fromage blanc ou 180 g de skyr apportent environ 18 g de protéines.', qty: 'Une portion de 25 à 30 g de poudre donne souvent 20 g de protéines environ. Lis l’étiquette.',
+    check: ['Au moins 70 g de protéines pour 100 g', 'Liste d’ingrédients courte', 'Peu de sucres ajoutés', 'Prix ramené à 20 g de protéines, pas au pot'], care: 'Allergie au lait : à éviter. Intolérance au lactose : ventre parfois gonflé.', refs: ['prot'] },
+  { id: 'isolat', icon: 'drop', tone: 'water', name: 'Whey isolate', short: 'Utile surtout avec le lactose',
+    what: 'Une whey plus filtrée : environ 90 % de protéines, très peu de lactose et de gras.',
+    how: 'Même rôle que la concentrée. Je n’ai pas trouvé de preuve solide qu’elle construise plus de muscle.',
+    use: 'Si une poudre te sert vraiment et que le lactose de la concentrée te gêne.', not: 'Pour « sécher » ou aller plus vite : payer plus cher ne change rien à ces promesses.',
+    food: 'Œufs, poisson, volaille, tofu : sans lactose et rassasiants.', qty: 'Comme la concentrée, selon l’étiquette.', check: ['Autour de 85 à 90 g de protéines pour 100 g', 'Lactose indiqué', 'Pas un simple « mélange » avec un peu d’isolate'], care: 'Elle peut garder des traces de lactose, et reste interdite en cas d’allergie au lait.', refs: ['prot'] },
+  { id: 'vegetal', icon: 'leaf', tone: 'sage', name: 'Protéines végétales', short: 'Soja, pois, ou mélange',
+    what: 'Des poudres de soja, de pois, de riz, seules ou mélangées.', how: 'Pour la force, les essais ne montrent pas de différence nette avec les protéines animales. Pour la masse musculaire, un petit écart apparaît surtout avec les sources autres que le soja.',
+    use: 'Si tu manges peu ou pas de produits animaux et que tes repas ne suffisent pas.', not: 'Si lentilles, pois chiches, tofu et céréales sont déjà souvent dans ton assiette.',
+    food: 'Lentilles et riz, houmous et pain, tofu sauté : des repas complets pour peu cher.', qty: 'Une portion apporte souvent 18 à 25 g de protéines. Lis l’étiquette.', check: ['Soja, ou mélange pois et riz', 'Sel raisonnable', 'Analyse de métaux lourds publiée, si possible'], care: 'Allergie au soja ou aux légumineuses : à éviter.', refs: ['plant', 'soy'] },
+  { id: 'shaker', icon: 'bowl', tone: 'plum', name: 'Shakers et boissons prêtes', short: 'Un dépannage, souvent cher',
+    what: 'Une poudre à mélanger, ou une boisson protéinée déjà prête.', how: 'Un liquide cale moins longtemps qu’un repas à mâcher.', use: 'De temps en temps, quand il n’y a rien d’autre.', not: 'À la place des repas pour perdre du poids : la faim revient vite.',
+    food: 'Un verre de lait avec 100 g de fromage blanc et une banane, mixés : environ 17 g de protéines.', qty: 'Une seule portion dépanne. Inutile d’en enchaîner.', check: ['Protéines par bouteille, pas pour 100 ml', 'Sucres ajoutés', 'Prix de la portion'], care: 'Après 24 heures, un shaker préparé ne se boit plus. Garde-le au frais.', refs: [] },
+  { id: 'barres', icon: 'bowl', tone: 'sun', name: 'Barres protéinées', short: 'Un encas, pas un aliment santé',
+    what: 'Des barres enrichies en protéines, souvent proches d’une confiserie.', how: 'Elles dépannent la faim. Certaines ont autant de sucres ou de gras saturé qu’une barre chocolatée.', use: 'En randonnée, dans le train, dans le sac pour un imprévu.', not: 'Tous les jours en pensant bien faire. Si tu as envie de chocolat, du vrai chocolat convient très bien.',
+    food: 'Deux œufs durs, ou un yaourt et une poignée d’amandes.', qty: 'Une barre apporte souvent 10 à 20 g de protéines.', check: ['Protéines par barre', 'Sucres et graisses saturées', 'Polyols (maltitol) : ils peuvent déranger le ventre'], care: 'Vérifie les allergènes : lait, soja, fruits à coque.', refs: [] },
+  { id: 'creatine', icon: 'bolt', tone: 'coral', name: 'Créatine monohydrate', short: 'Bien étudiée, pas nécessaire',
+    what: 'Une substance que le corps fabrique et que l’on trouve dans la viande et le poisson.', how: 'Elle aide à refaire de l’énergie sur les efforts courts et intenses. Avec la musculation, elle peut faire gagner un peu de force.',
+    use: 'Quand tu fais du renforcement régulièrement depuis plusieurs mois et que tu veux progresser en force.', not: 'Pour perdre du poids : ce n’est pas son rôle. Au début, tu progresses très bien sans elle.',
+    food: 'Aucun aliment ne remplace une dose, mais aucun manque n’est à craindre : ton corps en fabrique.', qty: 'Les études utilisent 3 à 5 g par jour. La phase de « charge » n’est pas obligatoire.', check: ['Créatine monohydrate, sans mélange', 'Rien d’autre dans la liste', 'Contrôle antidopage indiqué (norme NF EN 17444)'],
+    care: 'La balance peut monter un peu : c’est de l’eau dans le muscle, pas de la graisse. Maladie des reins, traitement, grossesse ou allaitement : avis médical d’abord.', refs: ['creaIssn', 'creaEfsa'] },
+  { id: 'vitamines', icon: 'heart', tone: 'plum', name: 'Vitamines et minéraux', short: 'Seulement pour un vrai besoin',
+    what: 'Vitamine D, fer, B12, magnésium, multivitamines…', how: 'Ils corrigent un manque. Sans manque, en prendre plus n’améliore ni l’énergie ni la forme.', use: 'Vitamine B12 : indispensable si tu ne manges aucun produit animal. Vitamine D et fer : quand un professionnel l’a conseillé, souvent après une prise de sang.', not: 'Au hasard, « au cas où », ou plusieurs produits à la fois : les doses s’additionnent.',
+    food: 'Fer : lentilles, viande, avec un fruit riche en vitamine C. Vitamine D : poissons gras et lumière du jour. Magnésium : oléagineux, céréales complètes.', qty: 'Celle donnée par le professionnel de santé.', check: ['Dose par jour comparée aux apports conseillés', 'Un seul produit à la fois', 'Un médicament plutôt qu’un complément quand il existe'],
+    care: 'Trop de fer ou de vitamine D peut être dangereux. Règles abondantes et grande fatigue : parles-en à un médecin plutôt que de commencer du fer.', refs: ['vitd'] },
+  { id: 'cafeine', icon: 'flame', tone: 'butter', name: 'Caféine et boosters', short: 'À manier avec prudence',
+    what: 'Café, comprimés de caféine, ou mélanges « pré-entraînement ».', how: 'La caféine diminue la sensation d’effort. Les mélanges ajoutent souvent d’autres stimulants.', use: 'Un café avant une séance, si tu le supportes bien.', not: 'Les compléments à la caféine : l’Anses les déconseille avant et pendant le sport.', food: 'Un café, une collation et une bonne nuit.', qty: 'Inutile d’en ajouter si tu bois déjà café, thé ou sodas.', check: ['Dose de caféine écrite', 'Pas de « mélange secret »'], care: 'Problème de cœur, tension, anxiété, grossesse : à éviter sans avis médical. Tard dans la journée, le sommeil en souffre.', refs: ['anses'] },
+  { id: 'boissons', icon: 'drop', tone: 'water', name: 'Boissons d’effort et électrolytes', short: 'Pour les efforts longs',
+    what: 'De l’eau avec du sucre et du sel.', how: 'Elles remplacent une partie de ce qui part avec la sueur et donnent du sucre pendant l’effort.', use: 'Au-delà d’une heure à une heure et demie d’effort soutenu, ou par forte chaleur.', not: 'Pour tes séances de 20 à 45 minutes : l’eau suffit.', food: 'De l’eau, et au besoin un jus dilué avec une pincée de sel.', qty: 'De petites gorgées régulières.', check: ['Sucres par bouteille', 'Sel indiqué'], care: 'Hypertension ou maladie des reins : demande avant d’ajouter du sel.', refs: [] },
+  { id: 'minceur', icon: 'alert', tone: 'coral', name: 'Brûleurs, détox, minceur', short: 'À laisser de côté',
+    what: 'Gélules, tisanes et mélanges vendus pour « brûler », « drainer » ou couper la faim.', how: 'Aucune efficacité démontrée pour les brûleurs de graisse, selon l’Anses. Une tisane « drainante » fait perdre de l’eau, pas de la graisse.', use: 'Je n’en recommande aucun.', not: 'Toujours : le bénéfice n’est pas démontré et le risque est réel. L’Anses a relevé des effets graves sur le cœur et le psychisme.', food: 'Protéines, légumes, féculents en quantité suffisante et sommeil calment mieux la faim.', qty: 'Aucune.', check: ['Une promesse de kilos ou de délai est un signal d’alerte'], care: 'Palpitations, malaise, forte anxiété après une prise : arrête, et appelle le 15 si c’est important.', refs: ['anses'] },
+];
+export const SHEET = Object.fromEntries(SHEETS.map((s) => [s.id, s]));

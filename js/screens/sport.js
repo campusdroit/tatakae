@@ -28,6 +28,7 @@ import { runView, runActions, runChanges, syncRun, plannedRun, resumeRun } from 
 import { perfText } from '../core/distance.js';
 import { videosView, videoActions, videoChanges, sessionVideos } from './videos.js';
 import { coachNow } from '../core/coachday.js';
+import { prog } from '../core/programday.js';
 import { app } from '../app.js';
 
 let ui = { format: 'full', energy: null, hist: 'all' };
@@ -72,11 +73,12 @@ async function overview() {
   const runToday = plannedRun(t, workouts); const runLeft = runToday && !runToday.done;
   const free = !planned || workoutsOn(t, workouts).length;
   const sub = !off && runLeft ? `Aujourd’hui, course : ${esc(runToday.s.name.toLowerCase())}.` : off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
-  return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0].ex : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
+  return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0]?.ex || 'arm-circles' : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
     ${liveBanner()}${resumeRun()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
     ${dash(cell(6, 6, `<a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>`, 6),
     cell(6, 6, `<a class="prog sage mine" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>`, 6),
-    cell(5, 12, [sec('Ma semaine', weekStrip(workouts), { link: '<a class="link" href="#/coach/semaine">Détail et conseils</a>' }), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
+    cell(12, 12, `<a class="sec prog-in" style="margin-top:0" href="#/programme${prog() ? '/semaine' : ''}"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>Mon programme</b><span class="subtle">${prog() ? 'Tes séances de la semaine, étape par étape' : 'Un plan complet à partir de ton but'}</span></span>${icon('right', 'chev')}</a>`),
+    cell(5, 12, [sec('Ma semaine', weekStrip(workouts), { link: `<a class="link" href="#/${prog() ? 'programme/semaine' : 'coach/semaine'}">Détail et conseils</a>` }), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
       sec('Raccourcis', hub([
       ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
       ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
@@ -89,7 +91,7 @@ async function overview() {
     ]))]),
     cell(7, 12, musclesSec(workouts)),
     cell(12, 12, sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
-      <p class="hint" style="margin:10px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
+      <p class="hint" style="margin:10px 0 0">${prog() ? '« Mon programme » organise ta semaine : ces séances restent disponibles quand tu veux.' : state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
     cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : empty('Tes séances et activités s’afficheront ici.', { art: 'sentier', link: ['sport/activite', 'Noter une activité'] }), { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
 }
 

@@ -22,12 +22,14 @@ import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
 import coachday from './screens/coachday.js';
+import program from './screens/program.js';
+import { syncProgram } from './core/programday.js';
 import { phrase } from './core/motivation.js';
 import { showUpdate, watchUpdates } from './core/update.js';
 import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -91,7 +93,7 @@ function renderTabbar(active, hidden, path = '') {
   tabbar.classList.toggle('hidden', !!hidden);
   tabbar.innerHTML = (at >= 0 ? `<i class="tab-ind" style="--from:${from};--to:${at}"></i>` : '') + '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
     `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>${t.id === active && subs ? `<div class="subnav">${subs}</div>` : ''}`).join('') +
-    `<button class="tab side-foot" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
+    `<a class="tab side-foot" href="#/programme" ${active === 'programme' ? 'aria-current="page"' : ''}>${icon('target')}<span>Mon programme</span></a>${active === 'programme' && state.prog.status === 'on' && subs ? `<div class="subnav">${subs}</div>` : ''}<button class="tab side-foot last" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
 }
 
 // Après un geste (un verre d'eau, une habitude), barres et anneaux partent de leur ancienne valeur au lieu de sauter
@@ -116,7 +118,7 @@ async function render(keepScroll = false) {
   current = { screen, name, params, query, path };
   let html;
   try {
-    html = await screen.render(params, query);
+    await syncProgram().catch((e) => console.error(e)); html = await screen.render(params, query);
   } catch (err) {
     console.error(err);
     html = `<div class="wrap"><section class="sec" style="padding-top:60px"><h2>Cet écran n’a pas pu s’afficher</h2><p class="muted">Tes données ne sont pas touchées.</p><pre class="small" style="white-space:pre-wrap">${esc(err.message)}</pre></section></div>`;

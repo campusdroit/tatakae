@@ -28,6 +28,9 @@ import { plannedRun, syncRun, goSession, fitToday } from './run.js';
 import { totalSec } from '../core/run.js';
 import { applied } from '../core/coachday.js';
 import { coachSec, coachActions, choiceButtons } from './coachday.js';
+import { progCard, progActions } from './program.js';
+import { prog, slot as progSlot } from '../core/programday.js';
+import { slotState } from '../core/program.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -79,8 +82,9 @@ function session(planned, done, away) {
   if (ctx.run && !ctx.run.done) {
     const r = ctx.run; const fit = fitToday(r.s, ctx.workouts, r.date); const s = fit.s; const at = `sport/course/seance/${r.entry.i}-${r.slot}`; const other = planned && !done.length;
     return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>${s && fit.note ? `<div class="note" style="margin:0 0 14px"><div>${esc(fit.note)}<br>${adv() || ctx.dec.choice === 'plan' ? choiceButtons(ctx.dec) : ''}</div></div>` : ''}
-      ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:4px"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
+      ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:4px"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.prog ? `programme/seance/${planned.date}` : planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
   }
+  if (planned?.prog && slotState(planned.slot, done) !== 'done' && !paused('seances')) { const half = slotState(planned.slot, done) === 'part'; if (half || !done.length) return progCard(planned.date, ctx.dec, done).replace(/(<p class="tagline">.*?<\/p>)/s, (m) => m + (half ? '' : advice())); }
   if (done.length) {
     const w = done[0];
     return `<section class="sec act"><h2>C’est fait pour aujourd’hui</h2>
@@ -89,8 +93,8 @@ function session(planned, done, away) {
   }
   if (paused('seances')) return ''; // l'encart de pause prend la place
   const back = away != null && away >= 4; const soft = back || lastWorkoutGap(ctx.workouts) >= 10; // longue coupure, même en pause : on propose plus court
-  if (!planned && !back) {
-    return `<section class="sec act"><h2>Jour de repos</h2><p class="tagline">${esc(restDayMessage())}</p>
+  if (!planned && (!back || prog())) {
+    return `<section class="sec act"><h2>${progSlot(today())?.off ? 'Pas de sport aujourd’hui' : 'Jour de repos'}</h2><p class="tagline">${progSlot(today())?.off ? 'C’est noté. Rien à rattraper.' : esc(restDayMessage())}</p>
       <div class="row wrap"><a class="btn secondary small" href="#/sport/marche">Aller marcher</a><a class="btn secondary small" href="#/sport/mes-seances">Choisir une séance</a><a class="btn secondary small" href="#/sport/activite">Noter une activité</a></div></section>`;
   }
   if (planned?.custom) {
@@ -144,7 +148,7 @@ export function weekStrip(workouts) {
   const t = today();
   return `<div class="week">${weekDays(t).map((d) => {
     const run = plannedRun(d, workouts); const lift = plannedWorkout(d, state.profile); const pw = run ? { run: true, name: `Course : ${run.s.name}${lift ? `, et ${lift.name}` : ''}` } : lift; const done = workoutsOn(d, workouts).length > 0; const off = paused('seances', d);
-    return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.run ? icon('sport') : pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom || pw.run ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
+    return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.run ? icon('sport') : pw.prog ? icon(pw.slot.fmt === 'video' ? 'play' : pw.type.icon) : pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom || pw.run ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -213,6 +217,7 @@ export default {
       </header>
       <div class="home-side">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
+    cell(12, 12, prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`),
     cell(12, 12, coachSec(ctx.dec)),
     cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
     cell(4, 6, water(day)),
@@ -224,7 +229,7 @@ export default {
   },
 
   actions: {
-    ...pauseActions, ...coachActions,
+    ...pauseActions, ...coachActions, ...progActions,
     runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
     sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),

@@ -55,9 +55,9 @@ function wantedDay(u) { // date visée par la phrase, ou null
   return u.day.js == null ? addDays(t, u.day.add) : addDays(t, (u.day.js - jsDay(t) + 7) % 7);
 }
 function sessionLine(w, d, n) {
-  const go = w.custom ? link(`sport/modele/${w.id}`, 'Voir la séance') : link(`seance/${w.id}/full`, 'Voir la séance');
+  const go = w.prog ? link(`programme/seance/${w.date}`, 'Voir la séance') : w.custom ? link(`sport/modele/${w.id}`, 'Voir la séance') : link(`seance/${w.id}/full`, 'Voir la séance');
   const inj = injuryNames();
-  return `${p(`${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `${dayName(d)}`} : <b>${esc(w.name)}</b>${w.custom ? ` (programme « ${esc(w.tagline)} »)` : ''}.`)}${inj.length && !w.custom ? p(`Elle tient compte de ce que tu as noté : ${esc(inj.join(', '))}.`) : ''}${p(go)}`;
+  return `${p(`${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `${dayName(d)}`} : <b>${esc(w.name)}</b>${w.prog ? `, ${w.minutes} min, dans « Mon programme »` : w.custom ? ` (programme « ${esc(w.tagline)} »)` : ''}.`)}${inj.length && (!w.custom || (w.prog && w.session.items.length)) ? p(`Elle tient compte de ce que tu as noté : ${esc(inj.join(', '))}.`) : ''}${p(go)}`;
 }
 const pday = (d) => shortDate(d).replace(/\.$/, '');
 function pauseTalk() {
@@ -260,7 +260,7 @@ function comeback(c) {
     <p>${link('seance/A/mini', 'Commencer par une séance minimale')} · ${link('reglages', 'Baisser mon objectif cette semaine')}</p>`;
 }
 function shortTime(u, c) {
-  const pw = plannedWorkout(today(), state.profile); const need = pw?.custom && !workoutsOn(today(), c.workouts).length ? minutesOf(pw.session.items) : 0;
+  const pw = plannedWorkout(today(), state.profile); const need = pw?.prog ? 0 : pw?.custom && !workoutsOn(today(), c.workouts).length ? minutesOf(pw.session.items) : 0;
   if (need) {
     const n = u.min || 10; const least = shortTimes(pw.session.items)[0]; const cut = least && n < need - 3; const tight = cut && n < least;
     return `${p(`${n} minutes, ça compte. Aujourd’hui, tu as prévu <b>${esc(pw.name)}</b>, environ ${need} min.`)}${p(tight ? `En ${n} minutes, une petite marche convient mieux. Si tu trouves ${least} min, je peux garder ses exercices principaux, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${least}`, 'Voir la version courte')}` : cut ? `Je peux garder ses exercices principaux dans ton temps, sans changer tes charges. ${link(`sport/modele/${pw.id}?min=${n}`, 'Voir la version courte')}` : link(`sport/modele/${pw.id}`, 'Voir la séance'))}${tight ? p(link('sport/marche', 'Choisir une marche')) : note(`Autre option : une marche. ${link('sport/marche', 'Choisir une marche')}`)}`;

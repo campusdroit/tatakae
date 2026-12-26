@@ -95,6 +95,22 @@ export function bandChart(rows, { lo, hi, unit = '', label = '', exact = false }
   </svg><div class="chart-tip"></div></div>`;
 }
 
+// Projection de poids : la zone va du rythme prévu à un rythme plus lent, les étapes sont posées dessus.
+// fast, slow : [{ w, kg }] ; real : pesées [{ x, y }] ; start : date de la semaine 0 ; marks : [{ kg, from, to }]
+export function planChart({ fast, slow, start, marks = [], real = [], max = 156 }) {
+  const W = 320; const H = 190; const L = 30; const R = 10; const T = 14; const B = 24; const n = Math.min(max, Math.max(fast.at(-1).w, slow.at(-1).w)); const t0 = Math.min(parse(start).getTime(), ...real.map((r) => parse(r.x).getTime())); const t1 = parse(start).getTime() + n * 6048e5; const at = (w) => parse(start).getTime() + w * 6048e5;
+  const ys = [...fast.map((p) => p.kg), ...real.map((r) => r.y)]; let lo = Math.min(...ys); let hi = Math.max(...ys); const pad = Math.max(0.6, (hi - lo) * 0.08); lo -= pad; hi += pad;
+  const X = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R); const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B); const kg = (v) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }); const line = (l) => l.filter((p) => p.w <= n && (p.w % 2 === 0 || p === l.at(-1))).map((p) => `${X(at(p.w)).toFixed(1)},${Y(p.kg).toFixed(1)}`); const a = line(fast); const b = line(slow); const end = fast.at(-1);
+  const flat = end.w < n ? [`${X(at(n)).toFixed(1)},${Y(end.kg).toFixed(1)}`] : []; const my = (d) => parse(d).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }); const mid = (m) => (m.from ? X(parse(m.from).getTime()) : null);
+  const say = `Projection de poids, de ${kg(fast[0].kg)} à ${kg(end.kg)} kg. ${marks.filter((m) => m.from).map((m) => `${kg(m.kg)} kg à partir de ${my(m.from)}`).join(', ')}.`;
+  return `<div class="chart plan-ch" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(say)}"><svg viewBox="0 0 ${W} ${H}"><g class="grid">${marks.map((m) => `<line x1="${L}" x2="${W - R}" y1="${Y(m.kg)}" y2="${Y(m.kg)}"/>`).join('')}<line class="base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/></g>
+    <g class="axis"><text x="${L - 6}" y="${Y(fast[0].kg) + 4}" text-anchor="end">${kg(fast[0].kg)}</text>${marks.filter((m) => Math.abs(Y(m.kg) - Y(fast[0].kg)) > 11).map((m) => `<text x="${L - 6}" y="${Y(m.kg) + 4}" text-anchor="end">${kg(m.kg)}</text>`).join('')}<text x="${L}" y="${H - 6}">${esc(my(real[0]?.x || start))}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${esc(new Date(t1).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }))}</text></g>
+    <path class="plan-zone" d="M${[...a, ...flat, ...b.slice().reverse()].join('L')}Z"/><polyline class="plan-fast" points="${a.join(' ')}"/><polyline class="plan-slow" points="${b.join(' ')}"/>
+    ${real.length ? `<polyline class="plan-real" points="${real.map((r) => `${X(parse(r.x).getTime()).toFixed(1)},${Y(r.y).toFixed(1)}`).join(' ')}"/><circle class="now-dot" cx="${X(parse(real.at(-1).x).getTime())}" cy="${Y(real.at(-1).y)}" r="5.5" fill="var(--coral)"/>` : ''}
+    ${marks.filter((m) => m.from).map((m) => `<circle class="plan-mk" cx="${mid(m)}" cy="${Y(m.kg)}" r="4"/>`).join('')}<line class="cross" y1="${T}" y2="${H - B}" style="display:none"/>
+    ${marks.filter((m) => m.from).map((m) => `<rect class="hit" x="${mid(m) - 16}" y="0" width="32" height="${H}" data-tip="${kg(m.kg)} kg : ${esc(my(m.from))}${m.to ? ` à ${esc(my(m.to))}` : ' ou plus tard'}" data-x="${mid(m)}" data-y="${Y(m.kg)}"/>`).join('')}</svg><div class="chart-tip"></div></div>`;
+}
+
 // Active les infobulles (appelé après chaque rendu)
 export function bindCharts(root) {
   root.querySelectorAll('.chart').forEach((chart) => {
