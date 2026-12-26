@@ -38,6 +38,8 @@ export const DEFAULT_PROFILE = {
   eatOut: { lunch: [], dinner: [] }, // jours (numéro JS) des repas au CROUS chaque semaine
   crousPrice: null,        // prix habituel d'un repas au CROUS
   foodBudget: null,        // budget alimentaire global du mois, facultatif
+  physio: null,            // coach : { mode: cycle|irregular|hormonal|none|off, typical (jours), at } ; le cycle se lit dans les jours notés
+  gym: false,              // inscription en salle ; sinon tout reste faisable à la maison
   cycleApp: '',
   healthApp: '',
 };

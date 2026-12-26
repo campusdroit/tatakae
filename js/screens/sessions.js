@@ -82,9 +82,9 @@ function infoSheet(cur) {
   } });
 }
 
-async function proposeSheet() {
+export async function proposeSheet(cur = {}) {
   const workouts = await allWorkouts();
-  const v = { cat: 'haut', place: 'maison', minutes: 30, goal: (state.profile.sportLevel || 1) === 1 ? 'geste' : 'tonifier' }; let out = null;
+  const v = { cat: 'haut', place: state.profile.gym ? 'salle' : 'maison', minutes: 30, goal: (state.profile.sportLevel || 1) === 1 ? 'geste' : 'tonifier', ...cur }; let out = null;
   const body = () => (out ? `<p class="muted">${catLabel(v.cat)}, ${PLACES[v.place].toLowerCase()}, environ ${minutesOf(out.items)} min.</p>
       ${out.items.length ? `<div class="list">${out.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.rest ? `, repos ${i.rest} s` : ''}</span></span></div>`).join('')}</div>` : empty('Aucun exercice ne convient avec ces critères et tes restrictions.', { art: 'loupe', row: true })}
       ${out.notes.map((n) => `<p class="note" style="margin-top:12px"><span>${esc(n)}</span></p>`).join('')}

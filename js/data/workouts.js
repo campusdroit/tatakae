@@ -69,8 +69,10 @@ export const ACTIVITIES = [
   { id: 'hike', label: 'Randonnée', emoji: '🥾' },
   { id: 'bike', label: 'Vélo', emoji: '🚲' },
   { id: 'swim', label: 'Natation', emoji: '🏊‍♀️' },
-  { id: 'team', label: 'Sport collectif', emoji: '🏐' },
+  { id: 'team', label: 'Foot, sport collectif', emoji: '🏐' },
+  { id: 'racket', label: 'Badminton, raquettes', emoji: '🏸' },
   { id: 'yoga', label: 'Yoga / étirements', emoji: '🧘‍♀️' },
+  { id: 'pilates', label: 'Pilates', emoji: '🧘‍♀️' },
   { id: 'other', label: 'Autre', emoji: '✨' },
 ];
 export const ACT = Object.fromEntries(ACTIVITIES.map((a) => [a.id, a]));

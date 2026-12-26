@@ -24,8 +24,10 @@ import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { wkLevel } from '../core/coaching.js';
 import { pauseCard, pauseActions } from './pause.js';
-import { plannedRun, syncRun, goSession } from './run.js';
-import { totalSec, adapt } from '../core/run.js';
+import { plannedRun, syncRun, goSession, fitToday } from './run.js';
+import { totalSec } from '../core/run.js';
+import { applied } from '../core/coachday.js';
+import { coachSec, coachActions, choiceButtons } from './coachday.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -63,14 +65,20 @@ function daySummary(planned, done, day, dayPlan) {
   return sec('Aujourd’hui', `<div class="day-sum">${rings(rows)}<div class="ds">${rows.map((r) => `<div style="--c:${r.c}"><span class="l">${r.l}</span><b class="num">${r.t}</b></div>`).join('')}</div></div>`);
 }
 
+// Conseil du coach posé sur la séance prévue : une proposition, avec de quoi la refuser
+const adv = () => applied(ctx.dec);
+function advice() {
+  const x = ctx.dec.train; const b = choiceButtons(ctx.dec); if (!b) return ''; const kept = ctx.dec.choice === 'plan';
+  return `<div class="note" style="margin:0 0 14px"><div>${kept ? 'Tu gardes le programme prévu. Écoute-toi.' : `<b>${esc(x.title)}.</b> ${esc(x.text)}`}<div class="row wrap" style="gap:0 18px">${kept || x.swap !== 'soft' ? '' : '<a class="txt-btn" href="#/sport/marche">Marcher</a>'}${b}</div></div></div>`;
+}
 function session(planned, done, away) {
   if (state.live) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(state.live.name)}</p><a class="btn block" href="#/live">${icon('play')} Reprendre</a></section>`;
   if (state.walk?.startedAt) return `<section class="sec act"><h2>Marche en cours</h2><a class="btn block" href="#/marche" style="margin-top:16px">${icon('play')} Reprendre</a></section>`;
   if (state.guided) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(guidedName())}</p><a class="btn block" href="#/${guidedPath()}">${icon('play')} Reprendre</a></section>`;
   if (state.runLive) return `<section class="sec act"><h2>${state.runLive.done ? 'Course à enregistrer' : 'Course en cours'}</h2><p class="tagline">${esc(state.runLive.name)}</p><a class="btn block" href="#/course">${icon('play')} Reprendre</a></section>`;
   if (ctx.run && !ctx.run.done) {
-    const r = ctx.run; const s = adapt(r.s, state.run, ctx.workouts, today()).s; const at = `sport/course/seance/${r.entry.i}-${r.slot}`; const other = planned && !done.length;
-    return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>
+    const r = ctx.run; const fit = fitToday(r.s, ctx.workouts, r.date); const s = fit.s; const at = `sport/course/seance/${r.entry.i}-${r.slot}`; const other = planned && !done.length;
+    return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>${s && fit.note ? `<div class="note" style="margin:0 0 14px"><div>${esc(fit.note)}<br>${adv() || ctx.dec.choice === 'plan' ? choiceButtons(ctx.dec) : ''}</div></div>` : ''}
       ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:4px"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
   }
   if (done.length) {
@@ -87,15 +95,15 @@ function session(planned, done, away) {
   }
   if (planned?.custom) {
     const s = planned.session;
-    return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min${soft && shortTimes(s.items).length ? '. Après une coupure, une version courte suffit pour reprendre' : ''}</p>
-      <button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button><div class="row wrap" style="gap:0 22px;margin-top:4px">${shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
+    return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min${soft && shortTimes(s.items).length ? '. Après une coupure, une version courte suffit pour reprendre' : ''}</p>${advice()}
+      ${adv() && shortTimes(s.items).length ? `<button class="btn block" data-a="sesShort" data-id="${s.id}" data-m="${Math.max(10, Math.round(minutesOf(s.items) * adv().k))}">${icon('play')} Version allégée</button>` : `<button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button>`}<div class="row wrap" style="gap:0 22px;margin-top:4px">${adv() && shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesGo" data-id="${s.id}">Séance complète</button>` : shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
   const lvl = wkLevel(w.id);
   const est = (f) => estimateMinutes(buildSession(w, f, { equipment: state.profile.equipment, injuries: state.profile.injuries, avoid: isAvoided, level: lvl }));
-  const f = format || (soft ? 'mini' : 'full');
+  const x = adv(); const f = format || (x ? (x.action === 'lighter' ? x.format : 'mini') : ctx.dec.choice !== 'plan' && ctx.dec.train.format !== 'full' ? ctx.dec.train.format : soft && ctx.dec.choice !== 'plan' ? 'mini' : 'full');
   return `<section class="sec act"><h2>${esc(w.name)}</h2>
-    <p class="tagline">${esc(back ? comebackMessage(away) : w.tagline)}</p>
+    <p class="tagline">${esc(back ? comebackMessage(away) : w.tagline)}</p>${planned ? advice() : ''}
     <div class="dur" role="group" aria-label="Durée">${Object.values(FORMATS).map((x) => `<button data-a="format" data-v="${x.key}" aria-pressed="${f === x.key}"><b>${est(x.key)}<small> min</small></b>${x.label}</button>`).join('')}</div>
     <button class="btn block" data-a="start" data-w="${w.id}" data-f="${f}">${icon('play')} Commencer</button>
     <a class="txt-btn" href="#/sport/seance/${w.id}" style="margin-top:4px">Voir les exercices ${icon('right')}</a></section>`;
@@ -187,7 +195,7 @@ export default {
     const planned = plannedWorkout(t, p);
     const done = workoutsOn(t, workouts);
     ctx = { day, days, workouts, plan, fallback: WK.A };
-    await syncRun(workouts); ctx.run = plannedRun(t, workouts);
+    ctx.dec = await syncRun(workouts, days); ctx.run = plannedRun(t, workouts);
     const away = daysAway(days, workouts);
     const sum = weekSummary(t, { days, workouts, profile: p, goals: state.weeklyGoals });
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: p }));
@@ -205,6 +213,7 @@ export default {
       </header>
       <div class="home-side">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
+    cell(12, 12, coachSec(ctx.dec)),
     cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
     cell(4, 6, water(day)),
     cell(3, 12, stepsCard(days)),
@@ -215,9 +224,9 @@ export default {
   },
 
   actions: {
-    ...pauseActions,
+    ...pauseActions, ...coachActions,
     runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
-    sesShort: (el) => shortSheet(el.dataset.id),
+    sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
     span(el) { span = el.dataset.v; app.refresh(); },
     format(el) { format = el.dataset.v; app.refresh(); },

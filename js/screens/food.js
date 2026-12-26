@@ -20,6 +20,8 @@ import { uid } from '../core/db.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { pauseNote } from './pause.js';
+import { coachNow } from '../core/coachday.js';
+import { feltSheet } from './coachday.js';
 import { app } from '../app.js';
 
 let date = null; let shown = {}; let seen = null;
@@ -47,6 +49,7 @@ function dessertPart(slot, day, dp, items) {
   const z = DESSERT_OF[slot]; if (!z) return ''; const p = !day.meals?.[z] && R[dp?.[z]?.r]; const any = items.length || p;
   return `${any ? `<div class="label" style="margin-top:14px">Dessert</div><div class="list">${items.map((x) => itemRow(slot, x)).join('')}${p ? plannedRow(z, p) : ''}</div>` : ''}<button class="txt-btn" data-a="fdAdd" data-s="${z}">${icon('plus')} Ajouter un dessert</button>`;
 }
+const feltRow = (slot, f) => `<button class="txt-btn" data-a="fdFelt" data-s="${slot}">${icon('love')} ${f ? esc([f.hunger && `Faim ${f.hunger}/5`, f.full && `rassasié ${f.full}/5`, f.energy && `énergie ${f.energy}/5`, f.pang && 'fringale', f.crave && 'envie'].filter(Boolean).join(', ')) : 'Noter faim et satiété'}</button>`;
 function slotBlock(slot, day, dp) {
   const s = I.slotIntake(day, slot); const m = day.meals?.[slot]; const p = dp?.[slot]; const planned = !m && p?.r && R[p.r];
   return sec(LONG[slot], `<div class="list">${s.items.filter((x) => !x.dessert).map((x) => itemRow(slot, x)).join('')}
@@ -55,7 +58,7 @@ function slotBlock(slot, day, dp) {
     ${!s.items.length && !planned && !m ? '<p class="empty" style="padding:0 0 4px">Rien de noté.</p>' : ''}
     ${dessertPart(slot, day, dp, s.items.filter((x) => x.dessert))}
     ${shown.on && s.items.length ? `<div class="fd-sum"><b>Total du repas</b><span class="num"><b>${s.items.every((x) => x.how === 'g') ? kcal1(s.kcal) : `env. ${kc(s.kcal)}`}</b>${s.items.some((x) => x.rough) ? '' : `<br><span class="subtle">${g0(s.prot)} de protéines, ${g0(s.carb)} de glucides, ${g0(s.fat)} de lipides</span>`}</span></div>` : ''}
-    ${day.foodNotes?.[slot] ? `<button class="fd-note" data-a="fdNote" data-s="${slot}">${icon('edit')}<span>${esc(day.foodNotes[slot])}</span></button>` : s.items.length || m ? `<button class="txt-btn" data-a="fdNote" data-s="${slot}">${icon('edit')} Ajouter une note</button>` : ''}`, { cls: 'fd-slot', link: `<button class="link" data-a="fdAdd" data-s="${slot}">${icon('plus')} Ajouter</button>` });
+    ${day.foodNotes?.[slot] ? `<button class="fd-note" data-a="fdNote" data-s="${slot}">${icon('edit')}<span>${esc(day.foodNotes[slot])}</span></button>` : s.items.length || m ? `<button class="txt-btn" data-a="fdNote" data-s="${slot}">${icon('edit')} Ajouter une note</button>` : ''}${slot !== 'drink' && (s.items.length || m) ? feltRow(slot, day.felt?.[slot]) : ''}`, { cls: 'fd-slot', link: `<button class="link" data-a="fdAdd" data-s="${slot}">${icon('plus')} Ajouter</button>` });
 }
 const sizeChips = (slot) => Object.entries(I.SIZES).map(([k, v]) => `<button class="chip" data-a="fdSize" data-s="${slot}" data-v="${k}">${v.label}</button>`).join('');
 
@@ -64,7 +67,7 @@ export async function journalView(id) {
   const [day, days, plan, need] = await Promise.all([getDay(date), allDays(), getWeekPlan(date), needsNow()]);
   const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day }; const quiet = need.held || paused('suivi', date); const target = on && !quiet ? need.target : null; const tot = I.dayIntake(day);
   const msg = on && !quiet ? message(tot, target, date === t, need.e?.bmr) : ''; const water = day.water || 0; const goal = state.profile.waterGoalGlasses || 6;
-  const fv = Math.floor(tot.fv / 80 + 0.25); const back = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)); const map = Object.fromEntries(days.map((d) => [d.id, d]));
+  const coach = date === t && !quiet ? (await coachNow({ days })).food : null; const fv = Math.floor(tot.fv / 80 + 0.25); const back = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)); const map = Object.fromEntries(days.map((d) => [d.id, d]));
   const rows = back.map((d) => { const x = map[d] && I.dayIntake(map[d]); return { x: d, y: x && x.mains >= 2 && !x.unknown ? x.kcal : null, full: x?.mains === 3 && !x.unknown, hi: x?.hi }; });
   const low = on && need.e && rows.slice(-8, -1).filter((r) => r.full && r.hi < need.e.bmr).length >= 3;
   const past = days.filter((d) => d.id !== date && (d.food?.length || Object.values(d.meals || {}).some((m) => m?.status))).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 5);
@@ -79,6 +82,7 @@ export async function journalView(id) {
         ${line('Objectif choisi', `${n0(target.lo)} à ${n0(target.hi)} kcal`, GOALS[need.goal].label)}${line('Besoins estimés', `${n0(need.e.lo)} à ${n0(need.e.hi)} kcal`, 'Ce que ton corps dépense par jour')}${line('Différence', ...gap)}<p class="hint" style="margin:8px 0 0">La différence est une indication : rien à finir, rien à économiser.</p>` : ''}
       <p class="hint" style="margin:10px 0 0">${I.LEVELS[tot.level] || ''} : entre ${tot.lo.toLocaleString('fr-FR')} et ${tot.hi.toLocaleString('fr-FR')} kcal.</p>` : `<p class="muted">Rien de noté pour ce jour. ${target ? `Ton repère : ${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal.` : ''}</p>`) : ''}
     ${msg ? `<p class="note sage" style="margin-top:16px"><span>${msg}</span></p>` : ''}
+    ${coach && coach.level === 'more' ? `<div class="note sage" style="margin-top:14px">${icon(coach.tips[0].icon)}<div><b>${esc(coach.tips[0].title)}.</b> ${esc(coach.tips[0].text)}${on && coach.margin ? ` Environ ${coach.margin} kcal de plus que ton repère restent tout à fait raisonnables aujourd’hui.` : ''}<br><a class="txt-btn" href="#/coach">Mes idées de repas</a></div></div>` : ''}
     ${low ? `<p class="note" style="margin-top:14px">${icon('info')}<span>Plusieurs jours récents sont notés sous ce que ton corps dépense au repos. S’il manque des notes, tout va bien. Sinon, mange davantage, et parles-en à un médecin ou à un diététicien si c’est difficile.</span></p>` : ''}
     ${on && !quiet && !need.target && need.status !== 'ok' ? `<a class="txt-btn" href="#/nutrition/besoins">Situer ces chiffres : mes besoins ${icon('right')}</a>` : ''}</section>
     ${I.SLOTS_ALL.map((s) => slotBlock(s, day, menu)).join('')}</div>
@@ -165,6 +169,7 @@ export const foodActions = {
   fdShift(el) { date = addDays(date, Number(el.dataset.d)); if (date > today()) date = today(); app.refresh(); },
   fdGo(el) { date = el.dataset.d; app.refresh(); window.scrollTo(0, 0); },
   fdAdd: (el) => addSheet(el.dataset.s),
+  fdFelt: (el) => feltSheet(date, el.dataset.s, LONG[el.dataset.s], shown.day, () => app.refresh()),
   fdCal: async () => calendarSheet(await allDays()),
   fdNote(el) { const s = el.dataset.s; const sheet = openSheet({ title: `Note : ${LONG[s].toLowerCase()}`, body: `<textarea class="input" id="fd-t" rows="4" maxlength="500" aria-label="Note" placeholder="Avec qui, où, ta faim, ce que tu veux retenir…">${esc(shown.day.foodNotes?.[s] || '')}</textarea><button class="btn block" style="margin-top:14px" data-a="ok">Enregistrer</button>`, actions: {
     ok: async () => { const v = document.getElementById('fd-t').value.trim(); sheet.close(); await saveDay((x) => { x.foodNotes = { ...(x.foodNotes || {}) }; if (v) x.foodNotes[s] = v; else delete x.foodNotes[s]; }, v ? 'Note enregistrée' : 'Note effacée'); } } }); },

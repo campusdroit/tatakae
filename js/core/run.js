@@ -280,7 +280,15 @@ export const WHY = {
   ahead: ['Tu as avancé d’une semaine', 'Tes dernières courses étaient faciles. Tu peux revenir en arrière si besoin.'],
 };
 // La séance réellement conseillée aujourd'hui, selon la dernière course
-export function adapt(s, run, workouts, today, keep = false) {
+// `coach` : décision du coach central pour aujourd'hui (js/core/brain.js), ou null. Elle ne peut qu'alléger, jamais annuler
+// une règle de prudence : douleur et reprise après douleur passent avant.
+export function adapt(s, run, workouts, today, keep = false, coach = null) {
+  const r = adaptRun(s, run, workouts, today, keep); if (!coach || !r.s || ['walk', 'soft', 'kept'].includes(r.kind)) return r; if (keep) return { ...r, kind: 'kept' };
+  if (['swap', 'rest', 'postpone'].includes(coach.action)) return { s: walkSession(20), kind: 'light', note: coach.action === 'swap' ? 'Vu ce que tu as noté aujourd’hui, une marche tranquille remplace la course. Tu peux aussi courir un autre jour de la semaine.' : 'Repos conseillé aujourd’hui. La course peut attendre un autre jour de la semaine ; si tu veux bouger, marche tranquillement.' };
+  if (r.kind === 'light') return r;
+  return { s: s.hard || s.type === 'goal' ? courseFacile(Math.round(25 * Math.min(1, coach.k + 0.2))) : lighten(s, coach.k), kind: 'light', note: s.hard ? 'Une course courte et facile remplace la séance intense, selon ce que tu as noté aujourd’hui.' : 'Course raccourcie selon ce que tu as noté aujourd’hui.' };
+}
+function adaptRun(s, run, workouts, today, keep = false) {
   const l = RUNS(workouts).filter((w) => w.date <= today); const last = l[0]; if (!last) return { s };
   const w = worst(last);
   if (w === 3 && run.painOk !== last.id) return { s: null, kind: 'block' };

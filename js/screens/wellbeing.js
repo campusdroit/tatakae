@@ -10,11 +10,14 @@ import { esc, toast, MOODS, scale, switchInput } from '../core/ui.js';
 import { curves } from '../core/charts.js';
 import { wellbeingInsights, series } from '../core/stats.js';
 import { banner, page, sec, dash, cell } from '../core/layout.js';
+import { tracks, modeOf } from '../core/cycle.js';
+import { bodyQuestions, cycleQuestions, checkActions, checkChanges } from './coachday.js';
 import { app } from '../app.js';
 
 let date = null; let seen = null; // seen : jour réel du dernier affichage
 let range = 14;
 
+const natural = () => !['hormonal', 'none'].includes(modeOf(state.profile));
 const LEVEL5 = [1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) }));
 const PHASES = [
   ['', '—'], ['menstruelle', 'Règles'], ['folliculaire', 'Folliculaire'], ['ovulation', 'Ovulation'], ['luteale', 'Lutéale'], ['inconnue', 'Je ne sais pas'],
@@ -50,14 +53,15 @@ export default {
           <div style="margin-top:12px">${pick('sleepQuality', c.sleepQuality, [{ v: 1, l: 'Mauvais' }, { v: 2, l: 'Bof' }, { v: 3, l: 'Correct' }, { v: 4, l: 'Bon' }].map((x) => ({ ...x, e: ' ' })), 'words')}</div>`)}
         ${q('Eau', '', `<div class="row between"><span>${day.water || 0} sur ${state.profile.waterGoalGlasses} verres<br><span class="subtle">de ${state.settings.glassMl} ml</span></span><div class="stepper">
           <button data-a="water" data-d="-1" aria-label="Retirer un verre">${icon('minus')}</button><button data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div></div>`)}
-        ${q('Cycle', '', `<div class="row between" style="margin-bottom:16px"><span>Règles aujourd’hui<br><span class="subtle">Ton suivi principal reste dans ${esc(state.profile.cycleApp || 'ton app de cycle')}.</span></span>${switchInput('period', !!c.period, 'Règles aujourd’hui')}</div>
-          <div class="field" style="margin:0"><label for="phase">Phase, si tu la connais</label><select id="phase" class="input" data-c="phase">${PHASES.map(([v, l]) => `<option value="${v}" ${c.phase === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`)}
+        ${bodyQuestions(c)}${cycleQuestions(c)}
+        ${tracks(state.profile) && natural() ? q('Phase, si tu la connais', 'sinon, je l’estime', `<select id="phase" class="input" data-c="phase" aria-label="Phase du cycle">${PHASES.map(([v, l]) => `<option value="${v}" ${c.phase === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`) : ''}
         ${q('Un mot sur ta journée', '', `<textarea id="note" class="input" data-c="note" aria-label="Un mot sur ta journée" placeholder="Facultatif, juste pour toi">${esc(c.note || '')}</textarea>`)}
       </section>`), cell(5, 12, [sec('Tendances', curves([row('Humeur', 'mood', 'var(--coral)'), row('Énergie', 'energy', 'var(--apricot)'), row('Stress', 'stress', 'var(--dusk)')]), { link: `<div class="segmented" style="width:168px">${[14, 30].map((r) => `<button data-a="range" data-v="${r}" aria-pressed="${range === r}">${r} jours</button>`).join('')}</div>`, cls: 'loose' }),
         sec('Ce que montrent tes notes', `${insights.length ? insights.map((i) => `<div class="insight"><span class="thumb ${i.color}">${icon(i.icon)}</span><p>${esc(i.text)}</p></div>`).join('') : empty('Après une semaine de notes environ, tu verras ici les liens entre ton sommeil, ton énergie, ton humeur et tes séances.', { art: 'soleil' })}
-          <p class="hint" style="margin:10px 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p>`)]))}`);
+          <p class="hint" style="margin:10px 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p><a class="txt-btn" href="#/coach/tendances">Ce que ton coach a appris ${icon('right')}</a>`)]))}`);
   },
   actions: {
+    ...checkActions(() => date, () => app.refresh()),
     shift(el) { date = addDays(date, Number(el.dataset.d)); if (date > today()) date = today(); app.refresh(); },
     range(el) { range = Number(el.dataset.v); app.refresh(); },
     async set(el) {
@@ -76,6 +80,7 @@ export default {
     },
   },
   changes: {
+    ...checkChanges(() => date),
     async sleep(el, ev) {
       const v = Number(el.value);
       const lab = document.getElementById('sleep-val'); if (lab) lab.textContent = `${String(v).replace('.', ',')} h`;
@@ -83,7 +88,6 @@ export default {
       await updateDay(date, (x) => { x.checkin = { ...(x.checkin || {}), sleepHours: v, at: Date.now() }; });
       toast('Sommeil noté', 'moon');
     },
-    async period(el) { await updateDay(date, (x) => { x.checkin = { ...(x.checkin || {}), period: el.checked, at: Date.now() }; }); },
     async phase(el) { await updateDay(date, (x) => { x.checkin = { ...(x.checkin || {}), phase: el.value, at: Date.now() }; }); toast('Noté'); },
     async note(el) { await updateDay(date, (x) => { x.checkin = { ...(x.checkin || {}), note: el.value, at: Date.now() }; }); toast('Note enregistrée'); },
   },

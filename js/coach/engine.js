@@ -24,6 +24,7 @@ import { activeInjuries, injuryName, verdict, loadOf, BODY_BY } from '../data/in
 import { understand, pathIn } from './understand.js';
 import { PATH } from '../data/paths.js';
 import { mine } from '../core/coaching.js';
+import { tracks } from '../core/cycle.js';
 
 const fmt1 = (n) => (n == null ? '—' : fmtNum(n, 1));
 const p = (t) => `<p>${t}</p>`; const note = (t) => `<p class="subtle">${t}</p>`;
@@ -302,6 +303,10 @@ function water(c) {
 const medical = (u) => (/allerg|intoleran|coeliaque/.test(u.q)
   ? `${p('Je peux écarter des recettes selon leurs ingrédients : ajoute l’aliment dans « Je n’aime pas ». Mais je ne connais ni les allergènes ni les traces : <b>vérifie toujours les étiquettes</b>, et suis l’avis de ton médecin.')}${p(link('reglages', 'Ouvrir les réglages'))}`
   : `${p('Pour ça, il faut l’avis d’un médecin ou d’une sage-femme : le sport et l’alimentation peuvent demander des adaptations que je ne sais pas évaluer.')}${p(`En attendant, tu peux garder des mouvements doux ou une marche si on ne te l’a pas déconseillé. ${link('sport/marche', 'Choisir une marche')}`)}`);
+const periodsTalk = (u, c) => {
+  const d = c.coach; if (!d?.st.on || !tracks(state.profile)) return periods(c); const st = d.st;
+  return `${st.why ? p(`${d.phase ? `<b>${esc(d.phase)}${st.day ? `, jour ${st.day}` : ''}.</b> ` : ''}${esc(st.why)}`) : ''}${st.next && st.next.to >= today() ? p(`Prochaines règles probables entre le ${pday(st.next.from)} et le ${pday(st.next.to)}. C’est une estimation, pas une contraception.`) : ''}${periods(c)}${d.medical.length ? p(`<b>À montrer à un professionnel de santé :</b> ${esc(d.medical[0])}`) : ''}${p(link('coach/cycle', 'Ouvrir mon cycle'))}`;
+};
 const periods = (c) => `${p('Tu peux bouger si tu en as envie, et te reposer sinon. Les deux sont bien.')}${list(['Une marche, des étirements ou une séance minimale soulagent parfois.', 'La balance peut varier de façon passagère ces jours-là, ce n’est pas une prise de gras.'])}${note('Des douleurs fortes ou qui t’empêchent de vivre normalement méritent un avis médical.')}`;
 const sick = () => `${p('Repose-toi : le sport attendra, et tes progrès aussi. Avec de la fièvre, on évite l’effort.')}${list(['Bois régulièrement et mange ce qui passe.', 'Reprends doucement une fois en forme, avec une séance minimale.'])}${note('Si ça dure, s’aggrave ou t’inquiète, demande un avis médical.')}`;
 const otherPain = () => `${p('Je ne sais pas évaluer ce type de douleur. Repose-toi, bois un peu d’eau, et laisse le sport de côté tant que ça ne va pas mieux.')}${p('Si elle est forte, inhabituelle ou qu’elle dure, demande un avis médical.')}`;
@@ -349,7 +354,7 @@ function learn(u) { // le parcours, l'étape où en est la personne, et rien de 
 
 const ANSWERS = {
   learn,
-  crisis, emergency, foodCare, medical, periods, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
+  crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), run: running, water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
@@ -367,5 +372,13 @@ const ANSWERS = {
 // `memory` : { intent } de la question précédente, pour « et demain ? »
 export function localAnswer(question, c, memory = {}) {
   const u = understand(question, memory); u.said = String(question).trim().slice(0, 120); memory.intent = u.intent; memory.muscles = u.muscles;
-  return ANSWERS[u.intent](u, c);
+  return ANSWERS[u.intent](u, c) + today1(u, c);
+}
+// Même décision que l'accueil (js/core/brain.js), ajoutée quand la question touche à la journée en cours
+function today1(u, c) {
+  const d = c.coach; if (!d || (u.day && u.day.add !== 0)) return ''; const go = link('coach', 'Voir mes conseils du jour');
+  if (['nextSession', 'tired', 'sick', 'comeback', 'motivation', 'shortTime', 'sore'].includes(u.intent) && !['done', 'free', 'paused', ...(['tired', 'sick', 'sore'].includes(u.intent) ? ['keep'] : [])].includes(d.train.action)) return `${p(`<b>Mon conseil aujourd’hui : ${esc(low(d.train.title))}.</b> ${esc(d.train.text)}`)}${d.train.reasons[0] ? note(esc(d.train.reasons[0].t)) : ''}${p(go)}`;
+  if (u.intent === 'cook' && d.food.level === 'more') return p(`<b>${esc(d.food.tips[0].title)}.</b> ${esc(d.food.tips[0].text)} ${go}`);
+  if (u.intent === 'weight' && d.st.on && numbersOn() && (d.st.pre || d.st.phase === 'menstruelle')) return note('Tu es autour de tes règles : une hausse passagère vient alors le plus souvent de l’eau.');
+  return '';
 }

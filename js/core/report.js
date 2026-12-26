@@ -6,7 +6,7 @@ import { series, waterGoalReached } from './stats.js';
 import { gains } from './wins.js';
 import { pausedDays } from './pause.js';
 
-const ENDURANCE = ['run', 'walk', 'hike', 'dance', 'bike', 'swim', 'team']; // le yoga et « autre » ne disent rien du souffle
+const ENDURANCE = ['run', 'walk', 'hike', 'dance', 'bike', 'swim', 'team', 'racket']; // le yoga, le pilates et « autre » ne disent rien du souffle
 
 // Séries réellement faites, par exercice
 function setsOf(w) {

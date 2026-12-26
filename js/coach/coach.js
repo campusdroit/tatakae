@@ -10,6 +10,7 @@ import { awake } from '../core/meals.js';
 import { activeInjuries } from '../data/injuries.js';
 import { activeProvider } from './providers.js';
 import { QUICK_QUESTIONS } from './engine.js';
+import { coachNow } from '../core/coachday.js';
 
 const memory = {}; // sujet de la question précédente (« et demain ? »)
 const history = []; // conversation de la session (non sauvegardée)
@@ -39,7 +40,7 @@ export async function buildContext() {
 async function localData() {
   const t = today(); await getWeekPlan(t); // le menu de la semaine existe toujours
   const [days, workouts, day, plans, measurements] = await Promise.all([allDays(), allWorkouts(), getDay(t), allPlans(), allMeasurements()]);
-  return { days, workouts, day, plans: plans.map(awake), measurements };
+  return { days, workouts, day, plans: plans.map(awake), measurements, coach: await coachNow({ days, workouts }) };
 }
 
 export function openCoach() {

@@ -79,4 +79,4 @@ export function habitIcon(h) {
   if (name) return icon(name);
   return h.emoji && h.emoji !== '⭐' ? `<span class="own">${h.emoji.replace(/[<>&"]/g, '')}</span>` : icon('star');
 }
-export const ACT_ICONS = { run: 'sport', walk: 'walk', hike: 'peak', dance: 'dance', bike: 'bike', swim: 'swim', team: 'ball', yoga: 'stretch', other: 'spark' };
+export const ACT_ICONS = { run: 'sport', walk: 'walk', hike: 'peak', dance: 'dance', bike: 'bike', swim: 'swim', team: 'ball', racket: 'spark', yoga: 'stretch', pilates: 'stretch', other: 'spark' };

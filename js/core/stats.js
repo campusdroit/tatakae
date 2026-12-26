@@ -13,8 +13,14 @@ const orderMonFirst = (d) => (d === 0 ? 7 : d);
 
 // Séance prévue un jour donné (ou null si jour de repos)
 // Un programme actif (Mes séances) remplace le cycle A, B, C.
+// Une séance déplacée (state.coach.moves) quitte son jour et s'ajoute à un jour libre ; un jour déjà pris garde la sienne.
 export function plannedWorkout(dateKey, profile) {
   if (paused('seances', dateKey)) return null; // en pause : rien de prévu, donc rien à rattraper
+  const moves = state.coach?.moves || []; const base = moves.some((m) => m.from === dateKey) ? null : plannedBase(dateKey, profile); if (base) return base;
+  const m = moves.find((x) => x.to === dateKey); const w = m && plannedBase(m.from, profile); return w ? { ...w, moved: m.from } : null;
+}
+export function plannedBase(dateKey, profile) {
+  if (paused('seances', dateKey)) return null;
   const r = state.run; if (r?.solo && runOn(r) && !r.finished && !runLimits({ injuries: profile.injuries, flags: state.nutri?.flags, restricted: state.walkPrefs?.restricted, cleared: r.cleared }).stop) return null; // programme 100 % course
   const prog = state.programs.find((p) => p.active);
   if (prog) {
@@ -31,7 +37,7 @@ export function plannedWorkout(dateKey, profile) {
 
 export const workoutsOn = (dateKey, workouts) => workouts.filter((w) => w.date === dateKey);
 
-const CHECK_KEYS = ['mood', 'energy', 'sleepHours', 'sleepQuality', 'motivation', 'stress'];
+const CHECK_KEYS = ['mood', 'energy', 'sleepHours', 'sleepQuality', 'motivation', 'stress', 'fatigue', 'soreness', 'hunger'];
 export const hasCheckin = (d) => !!d?.checkin && CHECK_KEYS.some((k) => d.checkin[k] != null);
 
 export function waterGoalReached(day, profile) {

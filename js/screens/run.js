@@ -15,6 +15,7 @@ import { plannedWorkout } from '../core/stats.js';
 import { reliefPath } from '../core/walk.js';
 import { clock, distText, parseNum, records } from '../core/distance.js';
 import * as M from '../core/run.js';
+import { coachNow, applied, keepPlan } from '../core/coachday.js';
 import { distanceBody } from './distance.js';
 import { app } from '../app.js';
 
@@ -23,10 +24,12 @@ const offRun = (d) => paused('seances', d);
 export const runLim = () => M.runLimits({ injuries: state.profile.injuries, flags: state.nutri.flags, restricted: state.walkPrefs.restricted, cleared: run().cleared });
 const mins = (s) => `${Math.max(1, Math.round(s / 60))} min`;
 const goalLabel = (r) => M.GOALS[r.goal];
-let keepFull = false; // « garder la séance prévue » malgré l'allègement proposé
+let keepFull = false; // « garder la séance prévue » malgré l'allègement proposé (choix du jour, rangé dans day.coach)
+let advice = null; // conseil du coach central pour aujourd'hui, ou null
+export const fitToday = (s, workouts, date) => M.adapt(s, run(), workouts, today(), keepFull, date && date > today() ? null : advice); // une course d'un jour à venir garde sa forme
 
 // Le programme se met à jour au changement de semaine : à appeler avant d'afficher
-export async function syncRun(workouts) { const next = M.sync(run(), workouts, today(), offRun); if (next) await saveRun({ weeks: next.weeks, finished: next.finished }); }
+export async function syncRun(workouts, days = null) { const next = M.sync(run(), workouts, today(), offRun); if (next) await saveRun({ weeks: next.weeks, finished: next.finished }); const d = await coachNow({ workouts, days }); keepFull = d.choice === 'plan'; advice = applied(d); return d; }
 // Course prévue un jour donné (accueil, calendrier, Coach)
 export const plannedRun = (date, workouts) => (runLim().stop ? null : M.plannedOn(run(), date, workouts, today(), offRun));
 
@@ -35,7 +38,7 @@ const ref = (workouts) => M.kmRef(run(), workouts); const km = (m) => `${fmtNum(
 const vma = (workouts) => M.vmaNow(run(), workouts)?.v || null;
 function week(workouts) {
   const r = run(); const t = today(); const v = vma(workouts); const entry = entryNow(); const rows = M.weekView(r, entry, workouts, ref(workouts)).filter((x) => x.done || x.date >= r.from);
-  const left = rows.filter((x) => !x.done); const next = left.find((x) => x.date >= t) || left[0] || null; const fit = M.adapt(next ? next.s : M.walkSession(), r, workouts, t, keepFull); // même semaine finie, une douleur reste signalée
+  const left = rows.filter((x) => !x.done); const next = left.find((x) => x.date >= t) || left[0] || null; const fit = fitToday(next ? next.s : M.walkSession(), workouts, next?.date); // même semaine finie, une douleur reste signalée
   const wd = weekStart(t); const goal = M.runMeters(rows.map((x) => x.s), ref(workouts)); const ran = workouts.filter((x) => (x.activity === 'run' || x.run) && x.date >= wd && x.date >= r.from && x.date <= t);
   return { entry, rows, next, fit, v, t, eq: ref(workouts), goal, ran, meters: ran.reduce((s, x) => s + (x.meters || 0), 0), min: ran.reduce((s, x) => s + (x.minutes || 0), 0), plan: rows.reduce((s, x) => s + M.totalSec(x.s.blocks), 0) / 60 };
 }
@@ -158,7 +161,7 @@ export function blocksHtml(blocks, v, eq = v) { // v : VMA, pour les allures ; e
 }
 function sheetView(id, workouts) {
   const r = run(); if (!active()) return hubView(workouts); const [i, slot] = String(id).split('-').map(Number); const v = vma(workouts); const eq = ref(workouts); const all = i >= 0 && i <= r.end ? M.weekSessions(r, i, eq) : []; let s = all[slot]; if (!s) return planView(workouts);
-  const cur = i === entryNow().i && !r.finished; const fit = cur && week(workouts).next?.slot === slot ? M.adapt(s, r, workouts, today(), keepFull) : { s }; const block = fit.kind === 'block'; if (fit.s) s = fit.s; const m = M.metersOf(s.blocks, eq);
+  const cur = i === entryNow().i && !r.finished; const nx = cur && week(workouts).next; const fit = nx?.slot === slot ? fitToday(s, workouts, nx.date) : { s }; const block = fit.kind === 'block'; if (fit.s) s = fit.s; const m = M.metersOf(s.blocks, eq);
   return page(banner({ tone: 'peach', back: 'sport/course', over: `Semaine ${i - r.start + 1}, séance ${slot + 1} sur ${all.length}`, title: esc(s.name), sub: esc(s.aim), art: figure(s.type === 'marche' ? 'brisk-walk' : '@run', { live: true }) }), `<div class="split"><div>
     <section class="sec">${relief(s.blocks, 'big')}<div class="facts"><div><b>${Math.round(M.totalSec(s.blocks) / 60)}<small> min</small></b><span>en tout</span></div><div><b>${Math.round(M.runSecOf(s.blocks) / 60)}<small> min</small></b><span>de course</span></div><div><b>${m ? fmtNum(m / 1000, 1) : '—'}<small> km</small></b><span>environ</span></div></div></section>
     ${fit.note ? `<p class="note" style="margin-top:14px"><span>${esc(fit.note)}</span></p>` : ''}${sec('La séance', blocksHtml(s.blocks, v, eq))}</div>
@@ -225,7 +228,7 @@ export async function startRun(s, { plan = null, w = null, slot = null } = {}) {
 }
 // La séance du programme, adaptée à la dernière course
 export async function goSession(i, slot) {
-  const ws = await allWorkouts(); const r = run(); const cur = i === entryNow().i && !r.finished; let s = M.weekSessions(r, i, ref(ws))[slot]; const fit = M.adapt(s, r, ws, today(), keepFull); if (fit.kind === 'block') { toast('Attends que la douleur ait disparu', 'alert'); app.go('sport/course'); return; }
+  const ws = await allWorkouts(); await syncRun(ws); const r = run(); const cur = i === entryNow().i && !r.finished; let s = M.weekSessions(r, i, ref(ws))[slot]; const row = cur && week(ws).rows.find((x) => x.slot === slot); const fit = fitToday(s, ws, row?.date); if (fit.kind === 'block') { toast('Attends que la douleur ait disparu', 'alert'); app.go('sport/course'); return; }
   s = fit.s; await startRun(s, cur ? { plan: r.id, w: entryNow().w, slot } : {});
 }
 const pref = (k) => async (el) => { await saveRun({ prefs: { ...run().prefs, [k]: el.checked } }); };
@@ -234,7 +237,7 @@ export const runActions = {
   runBy(el) { by = el.dataset.v; app.refresh(); }, runPick(el) { picked = el.dataset.v; app.go('sport/course/reglage'); }, rsSolo(el) { f.solo = el.dataset.v === '1'; app.refresh(); },
   runFree: () => startRun(M.freeSession()), runEval: () => startRun(M.evalSession()),
   runTest: () => startRun(M.testSession()),
-  runKeep() { keepFull = !keepFull; app.refresh(); },
+  async runKeep() { await keepPlan(!keepFull); app.refresh(); },
   async runPainOk() { const l = (await allWorkouts()).find((w) => w.run || w.activity === 'run'); await saveRun({ painOk: l?.id || null }); app.refresh(); },
   async runAhead() { const r = run(); const e = entryNow(); await saveRun({ weeks: [...r.weeks.slice(0, -1), { ...e, i: Math.min(r.end, e.i + 1), why: 'ahead' }] }); toast('Semaine suivante'); app.refresh(); },
   async runStop() { if (!(await confirmSheet({ title: 'Mettre le programme de côté ?', message: 'Tes courses et ta progression sont gardées. Tu pourras le reprendre.', confirm: 'Mettre de côté' }))) return; await saveRun({ stopped: true }); app.refresh(); },
@@ -244,7 +247,7 @@ export const runActions = {
   rsDay(el) { const d = Number(el.dataset.v); const cap = M.maxDays(f.level, f.freq); if (f.days.includes(d)) f.days = f.days.filter((x) => x !== d); else if (f.days.length >= cap) { toast(`${cap} jours au plus avec ce profil`, 'info'); return; } else f.days = [...f.days, d]; app.refresh(); },
   async rsSave() {
     if (active() && !run().finished && !(await confirmSheet({ title: 'Remplacer le programme ?', message: 'Tes courses déjà faites restent dans l’historique et les statistiques.', confirm: 'Remplacer' }))) return;
-    await saveRun(M.makePlan({ id: uid(), goal: f.goal, level: f.level, cont: f.cont, days: f.days, from: today(), eq: ref(await allWorkouts()), solo: f.solo })); f = null; keepFull = false; toast('Programme prêt'); app.go('sport/course');
+    await saveRun(M.makePlan({ id: uid(), goal: f.goal, level: f.level, cont: f.cont, days: f.days, from: today(), eq: ref(await allWorkouts()), solo: f.solo })); f = null; toast('Programme prêt'); app.go('sport/course');
   },
   runRisk(el) { warn = el.dataset.v === '1'; app.refresh(); },
   async vmaSave() {

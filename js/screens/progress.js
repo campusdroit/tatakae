@@ -23,7 +23,11 @@ import { energyActions } from './energy.js';
 import { monthView, reportActions } from './report.js';
 import { distanceSec, distanceActions } from './distance.js';
 import { anyPaused } from '../core/pause.js';
+import { coachNow, coachProgress } from '../core/coachday.js';
 import { app } from '../app.js';
+
+// Poids, mesures, performances et cycle lus ensemble : la même lecture que « Mon coach »
+const coachRead = async () => `<div class="narrow">${sec('Lecture de ton coach', `<ul class="dots">${coachProgress(await coachNow()).map((r) => `<li>${esc(r.t)}</li>`).join('')}</ul><a class="txt-btn" href="#/coach">Mon coach ${icon('right')}</a>`)}</div>`;
 
 let tab = 'vue';
 let measureKey = 'waist';
@@ -227,7 +231,7 @@ export default {
     const track = state.settings.trackWeight;
     if (tab === 'poids' && !track) tab = 'vue';
     const tabs = [['vue', 'Aperçu'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
-    const body = tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
+    const body = tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) + await coachRead() : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
     // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
     return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),

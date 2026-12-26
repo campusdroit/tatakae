@@ -40,7 +40,7 @@ const ok = (v, a, b) => Number.isFinite(Number(v)) && v !== null && v !== '' && 
 
 // ---------- Entraînements ----------
 // MET moyens, arrondis (Compendium of Physical Activities) : douce, modérée, soutenue
-const MET = { run: [6, 8, 10], hike: [4.5, 6, 7.5], walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5, 5, 7], team: [4, 7, 8], yoga: [2.5, 3, 4], other: [3, 4.5, 6], workout: [3.5, 4.5, 6] };
+const MET = { run: [6, 8, 10], hike: [4.5, 6, 7.5], walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5, 5, 7], team: [4, 7, 8], yoga: [2.5, 3, 4], racket: [4.5, 5.5, 7], pilates: [2.5, 3, 4], other: [3, 4.5, 6], workout: [3.5, 4.5, 6] };
 const metOf = (w) => (w.activity === 'run' ? runMet(w) : (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1]);
 // Course : l'équation de l'ACSM (0,2 ml d'oxygène par kg et par mètre couru, 0,1 marché) dès que la distance est
 // connue. En dessous de 7 km/h de moyenne, la sortie mêle marche et course : le coût passe de l'un à l'autre.

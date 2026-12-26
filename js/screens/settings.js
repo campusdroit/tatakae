@@ -10,6 +10,7 @@ import { banner, page } from '../core/layout.js';
 import { figure } from '../art/figure.js';
 import { avatarView, avatarActions } from './avatar.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
+import { tracks } from '../core/cycle.js';
 import { app, applyTheme } from '../app.js';
 import { healthView, healthActions } from './health.js';
 import { storesView, storesActions } from './shopping.js';
@@ -68,7 +69,7 @@ export default {
 
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
-        <section class="sec"><div class="list"><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
+        <section class="sec"><div class="list"><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
         <section class="sec"><h2 style="margin-bottom:16px">Profil</h2>
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
@@ -149,10 +150,7 @@ export default {
               <div class="thumb coral">${icon('love')}</div>
               <div class="grow"><div style="font-weight:600">Pas et sommeil</div><div class="subtle">Depuis Santé, avec un raccourci iPhone</div></div>${icon('right', 'chev')}
             </a>
-            <button class="list-item" data-a="info" data-k="clue">
-              <div class="thumb plum">${icon('cycle')}</div>
-              <div class="grow"><div style="font-weight:600">Cycle (${esc(p.cycleApp || 'Clue')})</div><div class="subtle">Saisie manuelle et facultative dans Bien-être</div></div>${icon('right', 'chev')}
-            </button>
+${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum">${icon('cycle')}</div><div class="grow"><div style="font-weight:600">Mon cycle</div><div class="subtle">Saisie manuelle et facultative. ${esc(p.cycleApp || 'Clue')} ne peut pas être lue par une app web.</div></div>${icon('right', 'chev')}</a>` : ''}
             <button class="list-item" data-a="info" data-k="coach">
               <div class="thumb sun">${icon('chat')}</div>
               <div class="grow"><div style="font-weight:600">Coach</div><div class="subtle">${esc(coach.label)}</div></div>${icon('right', 'chev')}
@@ -258,7 +256,6 @@ export default {
     info(el) {
       const k = el.dataset.k;
       const content = {
-        clue: { title: 'Cycle menstruel', body: `<p>${APP_NAME} ne lit pas les données de Clue (Clue ne propose pas d’accès pour une app web).</p><p>Dans <b>Bien-être</b>, tu peux simplement noter tes jours de règles et ta phase si tu le souhaites, pour que l’app t’aide à repérer des tendances (énergie, humeur). C’est entièrement facultatif.</p>` },
         coach: { title: 'Coach', body: providerStatus().details },
       }[k];
       openSheet({ title: content.title, body: `<div class="muted">${content.body}</div>` });

@@ -21,11 +21,12 @@ import nutrition from './screens/nutrition.js';
 import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
+import coachday from './screens/coachday.js';
 import { phrase } from './core/motivation.js';
 import { showUpdate, watchUpdates } from './core/update.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -201,7 +202,7 @@ function welcome() {
         await kvSet('onboarded', true);
         state.onboarded = true;
         s.close();
-        render(true);
+        app.go('coach/reglage'); // profil, cycle, lieu : une minute, et tout peut être passé
       },
     },
   });

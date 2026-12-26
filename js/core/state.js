@@ -37,6 +37,7 @@ export const state = {
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
   run: {},          // course à pied : { id, goal, level, days, weeks…, vmas, cleared, prefs } (js/core/run.js)
   runLive: null,    // course guidée en cours
+  coach: {},        // coach central : { moves: [{ from, to }] }, séances de renforcement déplacées (js/core/coachday.js)
 };
 
 export async function loadState() {
@@ -56,7 +57,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -86,6 +87,7 @@ export const saveFoodPrefs = (patch) => saveKey('foodPrefs', { ...state.foodPref
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
 export const saveRun = (patch) => saveKey('run', { ...state.run, ...patch });
+export const saveCoach = (patch) => saveKey('coach', { ...state.coach, ...patch });
 export const saveRunLive = (v) => saveKey('runLive', v);
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
 export async function putSession(s) {

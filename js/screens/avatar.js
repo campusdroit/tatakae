@@ -5,6 +5,7 @@ import { figure } from '../art/figure.js';
 import { topbar, edge } from '../core/layout.js';
 import { state, saveSettings } from '../core/state.js';
 import { toast } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 import { app } from '../app.js';
 
 const HEAD = '77 -3 46 46'; const BODY = '58 -4 84 152';
@@ -25,6 +26,7 @@ export function avatarView() {
       ${dots('Teint', 'skin', SKINS)}
       ${group('Tenue', 'av-tiles', Object.entries(OUTFITS).map(([v, l]) => tile('outfit', v, l, BODY)).join(''))}
       ${dots('Couleurs de la tenue', 'color', COLORS, true)}
+      <section class="sec"><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('settings')}</span><span class="grow"><span class="nm">Adapter le coach à mon corps</span><br><span class="subtle">Sexe, cycle, niveau. L’apparence, elle, ne change aucun conseil.</span></span>${icon('right', 'chev')}</a></section>
       <button class="txt-btn" data-a="avReset" style="margin-top:22px">Revenir à l’apparence de départ</button></div></div>`;
 }
 
@@ -32,6 +34,7 @@ export const avatarActions = {
   async avSet(el) {
     const { k, v } = el.dataset;
     await saveSettings({ avatar: { ...getAvatar(), [k]: v } });
+    if (k === 'body' && !state.profile.physio?.at) toast('Et pour des conseils adaptés ?', 'settings', { label: 'Régler le coach', run: () => app.go('coach/reglage') });
     await app.refresh(); document.querySelector(`[data-k="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true });
   },
   async avReset() { const before = state.settings.avatar; await saveSettings({ avatar: { ...DEFAULT_AVATAR } }); if (before) toast('Apparence de départ remise'); app.refresh(); },
