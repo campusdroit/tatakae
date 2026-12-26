@@ -24,6 +24,7 @@ import settings from './screens/settings.js';
 import coachday from './screens/coachday.js';
 import { phrase } from './core/motivation.js';
 import { showUpdate, watchUpdates } from './core/update.js';
+import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
 
 const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday };
@@ -235,6 +236,7 @@ async function boot() {
   if (!state.onboarded) welcome();
   requestPersistence();
   watchDay();
+  watchPull({ view, refresh: app.refresh, busy: () => BUSY.includes(current.name) });
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));
