@@ -1,6 +1,6 @@
 // Mes plats : créer, modifier, dupliquer un plat, ou adapter une recette de l'app.
 // Chaque geste est enregistré tout de suite. Un nouveau plat n'existe qu'à partir du premier ajout.
-import { state, saveDishes, saveFoodPrefs, numbersOn } from '../core/state.js';
+import { state, saveDishes, saveFoodPrefs, numbersOn, allPlans, savePlan, getDay } from '../core/state.js';
 import { today } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
@@ -31,7 +31,7 @@ export function dishesView() {
     ${sec('', `<a class="btn block" href="#/nutrition/plat/nouveau">${icon('plus')} Créer mon plat</a><button class="btn secondary block" style="margin-top:10px" data-a="dsWords">${icon('chat')} Le décrire avec des mots</button>`)}
     ${sec('Enregistrés', list.length ? `<div class="list">${list.map((d) => { const t = dishTotals(d); return `<a class="list-item" href="#/nutrition/plat/${encodeURIComponent(d.id)}"><span class="thumb coral">${icon('plate')}</span><span class="grow"><span class="nm">${esc(d.name || 'Plat sans nom')}</span><br><span class="subtle">${d.servings} portion${d.servings > 1 ? 's' : ''}${on ? `, ${kcal1(t.one.kcal)} et ${Math.round(t.one.prot)} g de protéines la portion` : ''}${t.missing.length ? ', incomplet' : ''}</span></span>${icon('right', 'chev')}</a>`; }).join('')}</div>` : '<p class="empty">Aucun plat pour l’instant.</p>')}</div>
     <div>${sec('Partir d’une recette', `<p class="muted">Ouvre une recette de l’app et touche « Adapter à ma façon » : ses ingrédients arrivent ici, à toi de les changer.</p><a class="btn secondary block" style="margin-top:14px" href="#/nutrition/recettes">Voir les recettes</a>`)}
-    ${sec('Bon à savoir', '<p class="muted">Tes plats s’ajoutent au suivi alimentaire. Ils n’entrent pas encore dans les menus de la semaine ni dans la liste de courses.</p>')}</div></div>`);
+    ${sec('Bon à savoir', '<p class="muted">Un plat mis au menu ajoute ses ingrédients à ta liste de courses. L’app ne place jamais tes plats à ta place : c’est toi qui choisis le jour.</p>')}</div></div>`);
 }
 
 const totals = () => {
@@ -61,7 +61,7 @@ export function dishView(id, query = {}) {
       <button class="btn ${cur.items.length ? 'secondary' : ''} block" style="margin-top:16px" data-a="dsAdd">${icon('plus')} Ajouter un ingrédient</button><button class="txt-btn" data-a="dsWordsHere">${icon('chat')} Décrire avec des mots</button>`, { link: `<b class="num" id="ds-top">${topK()}</b>` })}
     ${sec('', `<details class="more" style="margin:0;border:0"><summary>Peser le plat terminé, facultatif</summary><p class="muted">Si tu connais le poids du plat une fois cuit, tu pourras noter ta part en grammes.</p><div class="field"><label for="ds-w">Poids du plat terminé (g)</label><input id="ds-w" class="input" inputmode="decimal" autocomplete="off" data-c="dsCooked" value="${esc(inp(cur.cooked))}"></div></details>`)}</div>
     <div>${sec('Valeurs nutritionnelles', `<div id="ds-tot" aria-live="polite">${totals()}</div>`)}
-    ${sec('', `${cur.items.length ? `<button class="btn block" data-a="dsEat">${icon('bowl')} Ajouter à mon suivi</button>` : ''}
+    ${sec('', `${cur.items.length ? `<button class="btn block" data-a="dsEat">${icon('bowl')} Ajouter à mon suivi</button>` : ''}${saved && cur.items.length ? `<button class="btn secondary block" style="margin-top:10px" data-a="planThis" data-id="${cur.id}">${icon('calendar')} Mettre au menu</button>` : ''}
       ${saved ? `<div class="row wrap" style="gap:0 18px;margin-top:8px"><button class="txt-btn" data-a="dsFav" aria-pressed="${isFav(cur.id)}">${icon('star')} ${isFav(cur.id) ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button><button class="txt-btn" data-a="dsCopy">${icon('plus')} Dupliquer</button><button class="txt-btn" data-a="dsKill">${icon('trash')} Supprimer</button></div><p class="hint">Enregistré sur cet appareil à chaque modification.</p>`
     : from ? `<button class="btn secondary block" style="margin-top:10px" data-a="dsSave">${icon('check')} Enregistrer dans mes plats</button>` : '<p class="hint">Le plat s’enregistre dès le premier ingrédient.</p>'}`)}</div></div>`);
 }
@@ -106,8 +106,12 @@ export const dishActions = {
   async dsFav() { await toggleFav(cur.id); app.refresh(); },
   async dsCopy() { cur = { ...copyOf(cur), id: `d:${uid()}`, name: `${cur.name || 'Plat sans nom'} (copie)`, at: Date.now() }; await save(); toast('Copie créée'); app.refresh(); },
   async dsKill() {
-    if (!await confirmSheet({ title: 'Supprimer ce plat ?', message: 'Il disparaît de tes plats. Les repas déjà notés dans ton suivi gardent leurs valeurs.', confirm: 'Supprimer', danger: true })) return;
-    const id = cur.id; await saveDishes(state.dishes.filter((d) => d.id !== id)); await saveFoodPrefs({ fav: (state.foodPrefs.fav || []).filter((x) => x !== id), recent: (state.foodPrefs.recent || []).filter((x) => x !== id) }); cur = null; app.go('nutrition/plats');
+    if (!await confirmSheet({ title: 'Supprimer ce plat ?', message: 'Il disparaît de tes plats et des repas à venir où tu l’avais prévu. Les repas déjà notés dans ton suivi gardent leurs valeurs.', confirm: 'Supprimer', danger: true })) return;
+    const id = cur.id; const name = cur.name || 'Plat sans nom'; const t = today();
+    for (const p of await allPlans()) { let hit = false; // à venir : la case se libère ; passé ou déjà noté : le nom reste
+      for (const [d, slots] of Object.entries(p.days)) for (const [s, m] of Object.entries(slots)) if (m?.r === id) { hit = true; if (d >= t && !(await getDay(d)).meals?.[s]) delete slots[s]; else m.text = name; }
+      if (hit) await savePlan(p); }
+    await saveDishes(state.dishes.filter((d) => d.id !== id)); await saveFoodPrefs({ fav: (state.foodPrefs.fav || []).filter((x) => x !== id), recent: (state.foodPrefs.recent || []).filter((x) => x !== id) }); cur = null; app.go('nutrition/plats');
   },
 };
 export const dishChanges = {

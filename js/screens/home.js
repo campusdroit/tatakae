@@ -10,6 +10,7 @@ import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
 import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS } from '../data/recipes.js';
+import { eatenMeal } from '../core/intake.js';
 import { landscape, moment, glass, rise } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
@@ -98,7 +99,7 @@ function meals(dayPlan, day, slot) {
   const m = slot && dayPlan[slot]; const r = m && R[m.r];
   const lead = m ? `<div class="lead-meal"><a class="next-meal" href="#/nutrition${r ? `/recette/${r.id}` : ''}">
       <span class="t"><span class="eyebrow">${SLOTS[slot].long}</span><h3>${esc(r ? r.name : m.text || 'Libre')}</h3>
-      ${r ? `<span class="subtle num">${m.leftover ? 'Restes à réchauffer' : `${r.time} min de préparation`}</span>` : ''}</span>${r ? plate(r.id) : emptyPlate()}</a>
+      ${r ? `<span class="subtle num">${m.leftover ? 'Restes à réchauffer' : r.dish ? 'Un de tes plats' : `${r.time} min de préparation`}</span>` : ''}</span>${r ? plate(r.id) : emptyPlate()}</a>
       <button class="ate" data-a="meal" data-slot="${slot}" aria-label="${esc(SLOTS[slot].long)} mangé">${icon('check')} Mangé</button></div>` : '';
   return sec('À table', `<div class="table ${lead ? '' : 'solo'}">${lead}<div class="lines">
     ${slots.filter((s) => s !== slot).map((s) => { const x = dayPlan[s]; const rr = R[x.r]; const on = day.meals?.[s]?.status; return `<div class="line ${on ? 'done' : ''}">
@@ -237,7 +238,7 @@ export default {
       await updateDay(today(), (x) => {
         x.meals = { ...(x.meals || {}) };
         if (x.meals[slot]?.status) delete x.meals[slot];
-        else x.meals[slot] = { status: 'eaten', r, ...(text ? { text } : {}), at: Date.now() };
+        else x.meals[slot] = { ...eatenMeal(r), ...(text ? { text } : {}) };
       });
       app.refresh();
     },

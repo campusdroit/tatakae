@@ -50,7 +50,7 @@ export function awake(plan) {
   return out;
 }
 
-const portions = (m) => m.n || R[m.r].servings;
+const portions = (m) => m.n || R[m.r]?.servings || 1; // un plat personnel a pu être supprimé
 
 // « Je mange à l'extérieur » : les autres repas ne bougent pas.
 export function goOut(plan, date, slot, place, extra = {}) {

@@ -9,6 +9,7 @@ import { registerCustom } from '../data/exercises.js';
 import { weekStart, today } from './dates.js';
 import { assess } from './energy.js';
 import { paused, anyPaused } from './pause.js';
+import { registerDishes } from './dishes.js';
 
 export const state = {
   profile: { ...DEFAULT_PROFILE },
@@ -53,7 +54,7 @@ export async function loadState() {
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
   for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []]]) state[k] = await kvGet(k, d);
-  registerCustom(state.customEx);
+  registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
 }
@@ -77,7 +78,7 @@ export const savePrices = (v) => saveKey('prices', v);
 export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch });
 export const savePauses = (v) => saveKey('pauses', v);
 export const saveFoods = (v) => saveKey('foods', v);
-export const saveDishes = (v) => saveKey('dishes', v);
+export async function saveDishes(v) { registerDishes(v); await saveKey('dishes', v); }
 export const saveFoodPrefs = (patch) => saveKey('foodPrefs', { ...state.foodPrefs, ...patch });
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });

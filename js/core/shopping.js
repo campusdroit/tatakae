@@ -254,6 +254,8 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   const cx = { ...cx0, memo: new Map() }; const p0 = clone(plan); const lock = new Set(locked);
   const copy = (p) => ({ ...p, days: Object.fromEntries(Object.entries(p.days).map(([d, x]) => [d, { ...x }])) });
   for (const k of locked) { const [d, s] = k.split('|'); const src = sourceOf(p0, d, s); if (src) lock.add(`${src.date}|${src.slot}`); }
+  // Un plat personnel a été placé par la personne : il ne bouge pas, ses restes non plus
+  for (const d of dates) for (const s of SLOTS) if (R[p0.days[d]?.[s]?.r]?.dish) lock.add(`${d}|${s}`);
   const free = (d, s) => dates.includes(d) && !lock.has(`${d}|${s}`) && !cx.away?.has(`${d}|${s}`) && !cx.eaten?.has(`${d}|${s}`);
   const pools = Object.fromEntries(SLOTS.map((s) => [s, candidates(s, profile)])); const any = (l) => l[Math.floor(rnd() * l.length)];
   const favs = new Set(profile.favRecipes || []); const likes = (profile.likes || []).map(norm).filter(Boolean);

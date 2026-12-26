@@ -148,7 +148,7 @@ function cook(u, c) {
   const log = n ? null : c.day.meals?.[slot]; const m = plan[slot]; const cur = m && R[m.r];
   if (!free && log?.status === 'other') out.push(p(`Tu as noté un repas pris autrement ${label}, rien à préparer.`));
   else if (!free && log?.status) out.push(p(`Ton repas ${label} est déjà noté. Pour une autre fois :`));
-  else if (!free && cur) out.push(p(`Au menu ${label} : <b>${link(`nutrition/recette/${cur.id}`, esc(cur.name))}</b>${m.leftover ? ', il te reste une portion déjà prête' : `, ${cur.time} min`}.${isAllowed(cur, state.profile.dislikes) ? '' : ' Il contient un aliment que tu as écarté : tu peux le changer dans le ' + link('nutrition/planning', 'planning') + '.'}`));
+  else if (!free && cur) out.push(p(`Au menu ${label} : <b>${link(`nutrition/recette/${cur.id}`, esc(cur.name))}</b>${m.leftover ? ', il te reste une portion déjà prête' : cur.dish ? ', un de tes plats' : `, ${cur.time} min`}.${isAllowed(cur, state.profile.dislikes) ? '' : ' Il contient un aliment que tu as écarté : tu peux le changer dans le ' + link('nutrition/planning', 'planning') + '.'}`));
   const has = (r, g) => parts(r).some((x) => g.ids.includes(x.id)); const pantry = state.pantry || {};
   const used = new Set(Object.values(plan).map((x) => x?.r)); // pas deux fois le même jour
   let pool = candidates(slot, state.profile).filter((r) => !u.without.some((g) => has(r, g)) && !(u.min && r.time > u.min) && !(u.quick && r.time > 15) && !(u.protein && !r.balance.includes('proteines')));

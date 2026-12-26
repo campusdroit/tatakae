@@ -13,12 +13,13 @@ import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { shoppingView, composeView, pantryView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
 import { planningView, spendingView, planningActions, planningChanges, outsideSheet, askRegen, mealName, tag } from './planning.js';
-import { recipeNut, recipeItems, nutOf, scaleNut, planNut, topUps, r50 } from '../core/intake.js';
+import { recipeNut, eatenMeal, recipeItems, nutOf, scaleNut, planNut, topUps, r50 } from '../core/intake.js';
 import { needsView, energyActions, energyChanges } from './energy.js';
 import { journalView, portionsView, foodActions, foodChanges, sourceHint, kc, eatRecipe } from './food.js';
 import { calcView, calcActions, calcChanges, nutTable, kcal1 } from './foods.js';
 import { dishesView, dishView, dishActions, dishChanges } from './dishes.js';
 import { historyView, historyActions } from './intakes.js';
+import { cookedItems } from '../core/dishes.js';
 import { cravingsView, gearView, kitchenActions, kitchenChanges } from './kitchen.js';
 import { fit, stepsOf, timeOf, aidsOf, needText, hasInventory, canCook, has, lacking } from '../data/gear.js';
 import { awake } from '../core/meals.js';
@@ -33,7 +34,9 @@ let portions = 1; let portionsOf = ''; let asked = ''; let way = 0; // portions 
 const isFav = (id) => (state.profile.favRecipes || []).includes(id);
 let ctx = {};
 
-const recRow = (r, extra = '') => `${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle num">${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}${extra}</span></span>`;
+const many = (n) => `${n} portion${n > 1 ? 's' : ''}`;
+const about = (r, n = r.servings) => (r.dish ? `Ton plat, ${many(n)}` : `${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}`);
+const recRow = (r, extra = '') => `${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle num">${about(r)}${extra}</span></span>`;
 const recCard = (r) => `<a class="rec" href="#/nutrition/recette/${r.id}">${plate(r.id)}${esc(r.name)}<small class="num">${timeOf(r, state.profile.kitchen)} min${r.batch ? ', se garde' : ''}</small></a>`;
 
 function mealLine(date, slot, m, dayRec) {
@@ -44,7 +47,7 @@ function mealLine(date, slot, m, dayRec) {
     <div><span class="eyebrow">${SLOTS[slot].long}</span>
       <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(mealName(m))}</h3>
       ${tag(m, log)}
-      ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : `${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}${m.n ? `, ${m.n} portion${m.n > 1 ? 's' : ''}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
+      ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : r.dish ? about(r, m.p || m.n || r.servings) : `${about(r)}${m.n ? `, ${many(m.n)}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
       </div><button class="check ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}" aria-label="${esc(SLOTS[slot].long)} mangé" title="Mangé">${icon('check')}</button>
       <div class="meal-acts">
         ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'À l’extérieur'}</button>`}
@@ -161,23 +164,27 @@ function planBView() {
 }
 
 // ---------------- Feuilles ----------------
+// Les plats de la personne, en tête : ce sont les siens, ils ne passent pas par le tri des recettes proposées
+const myDishes = () => state.dishes.filter((d) => d.items.length).map((d) => R[d.id]);
 async function swapSheet(date, slot) {
-  const cx = await context([], ctx.plan); const cost = Object.fromEntries(RECIPES.map((r) => [r.id, portionCost(r, cx)]));
+  const mine = myDishes();
+  const cx = await context([], ctx.plan); const cost = Object.fromEntries([...mine, ...RECIPES].map((r) => [r.id, portionCost(r, cx)]));
   const put = (meal) => setMeal(ctx.plan, date, slot, meal, { filler: fillerFor(ctx.plan) }); // les restes prévus suivent
   const current = ctx.plan.days[date]?.[slot];
   let f = 'tout';
   const body = () => {
-    let list = suggestionsFor(slot, state.profile, current?.r);
-    if (f === 'rapide') list = list.filter((r) => timeOf(r, state.profile.kitchen) <= 15);
+    let list = [...mine.filter((r) => r.id !== current?.r), ...suggestionsFor(slot, state.profile, current?.r)];
+    if (f === 'mine') list = list.filter((r) => r.dish);
+    if (f === 'rapide') list = list.filter((r) => !r.dish && timeOf(r, state.profile.kitchen) <= 15);
     if (f === 'plaisir') list = list.filter((r) => r.tags.includes('plaisir'));
     if (f === 'batch') list = list.filter((r) => r.batch);
-    if (f === 'fav') list = list.filter((r) => isFav(r.id));
+    if (f === 'fav') list = list.filter((r) => isFav(r.id) || (r.dish && (state.foodPrefs.fav || []).includes(r.id)));
     if (f === 'prot') list = list.filter((r) => { const n = recipeNut(r.id); return n.prot * 4 >= n.kcal * 0.2 && n.prot >= ({ snack: 8, breakfast: 12 }[slot] || 18); });
     if (f === 'eco') list = [...list].sort((a, b) => (cost[a.id].unknown ? 1 : 0) - (cost[b.id].unknown ? 1 : 0) || cost[a.id].cost - cost[b.id].cost);
     return `
-      <div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ['eco', 'Moins cher'], ['prot', 'Riche en protéines'], ['fav', 'Favorites'], ['rapide', 'Rapide'], ['plaisir', 'Plaisir'], ['batch', 'Batch']].map(([k, l]) =>
+      <div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ...(mine.length ? [['mine', 'Mes plats']] : []), ['eco', 'Moins cher'], ['prot', 'Riche en protéines'], ['fav', 'Favorites'], ['rapide', 'Rapide'], ['plaisir', 'Plaisir'], ['batch', 'Batch']].map(([k, l]) =>
         `<button class="chip ${f === k ? 'on' : ''}" data-a="f" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, env. ${money(cost[r.id].cost)}${cost[r.id].unknown ? ' (incomplet)' : ''}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Aucune recette pour ce filtre.</p>'}</div>
+      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${cost[r.id].cost && cost[r.id].unknown ? ' (incomplet)' : ''}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Aucune recette pour ce filtre.</p>'}</div>
       <div class="divider"></div>
       <button class="btn secondary block" data-a="away">Je mange à l’extérieur</button>`;
   };
@@ -197,23 +204,27 @@ async function swapSheet(date, slot) {
 
 function planThisSheet(recipeId) {
   const r = R[recipeId];
-  const days = weekDays(today()).filter((d) => d >= today());
-  const slots = r.kind.includes('meal') ? ['lunch', 'dinner'] : r.kind.includes('breakfast') ? ['breakfast', 'snack'] : ['snack'];
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i)); // déborde sur la semaine suivante : le week-end, il ne resterait qu'un ou deux jours
+  if (!r) return; let n = r.servings; const cooked = r.dish ? cookedItems(state.dishes.find((d) => d.id === r.id)) : [];
+  const slots = r.dish ? ['breakfast', 'lunch', 'snack', 'dinner'] : r.kind.includes('meal') ? ['lunch', 'dinner'] : r.kind.includes('breakfast') ? ['breakfast', 'snack'] : ['snack'];
   let pickDay = days[0]; let pickSlot = slots[slots.length - 1];
   const body = () => `
     <div class="label" style="margin-bottom:8px">Quel jour ?</div>
     <div class="chips wrap" style="margin-bottom:14px">${days.map((d) => `<button class="chip ${d === pickDay ? 'on' : ''}" data-a="d" data-v="${d}">${dayShort(d)} ${parse(d).getDate()}</button>`).join('')}</div>
     <div class="label" style="margin-bottom:8px">Quel repas ?</div>
     <div class="segmented" style="margin-bottom:16px">${slots.map((s) => `<button data-a="s" data-v="${s}" aria-pressed="${s === pickSlot}">${SLOTS[s].label}</button>`).join('')}</div>
+    ${r.dish ? `<div class="row between" style="margin-bottom:16px"><div><b>Portions à cuisiner</b><div class="hint">La liste de courses suit.</div></div><div class="stepper"><button data-a="n" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${n}</span><button data-a="n" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>
+    ${cooked.length ? `<p class="note" style="margin:0 0 16px">${icon('info')}<span>Compté cuit dans ton plat : ${esc(cooked.map((x) => x.name).join(', '))}. La liste donnera donc un poids cuit, sans le convertir en poids cru.</span></p>` : ''}` : ''}
     <button class="btn block" data-a="ok">Ajouter au menu</button>`;
   const sheet = openSheet({
     title: esc(r.name), body,
     actions: {
       d: (el) => { pickDay = el.dataset.v; sheet.update(body); },
       s: (el) => { pickSlot = el.dataset.v; sheet.update(body); },
+      n: (el) => { n = Math.max(1, Math.min(30, n + Number(el.dataset.d))); sheet.update(body); },
       ok: async () => {
         const plan = await getWeekPlan(pickDay);
-        setMeal(plan, pickDay, pickSlot, { r: r.id, pin: true, ...(r.solo === false || (portionsOf === r.id && portions !== r.servings) ? { p: portions } : {}) }, { filler: fillerFor(plan) });
+        setMeal(plan, pickDay, pickSlot, { r: r.id, pin: true, ...(r.dish ? (n !== r.servings ? { p: n } : {}) : r.solo === false || (portionsOf === r.id && portions !== r.servings) ? { p: portions } : {}) }, { filler: fillerFor(plan) });
         await savePlan(plan); sheet.close(); toast('Ajouté au menu');
       },
     },
@@ -225,6 +236,8 @@ export default {
   async render(params, query) {
     const [view, id] = params;
     ctx.plan = await getWeekPlan(ahead && !view ? addDays(today(), 7) : today());
+    if (view === 'recette' && String(id).startsWith('d:')) { // les menus et la liste pointent vers « recette » : un plat a son propre écran
+      const to = `nutrition/plat/${encodeURIComponent(id)}`; history.replaceState(null, '', `#/${to}`); app.current.path = decodeURIComponent(to); return dishView(id); }
     if (view === 'recette') return recipeView(id, query);
     if (view === 'recettes') return libraryView();
     if (view === 'courses') return shoppingView();
@@ -251,7 +264,7 @@ export default {
       const m = ctx.plan.days[d]?.[s]; const r = m?.r; const text = m?.custom ? [m.text, m.note].filter(Boolean).join(' : ') : undefined;
       await updateDay(d, (x) => {
         x.meals = { ...(x.meals || {}) };
-        if (x.meals[s]?.status === 'eaten') delete x.meals[s]; else x.meals[s] = { status: 'eaten', r, ...(text ? { text } : {}), at: Date.now() };
+        if (x.meals[s]?.status === 'eaten') delete x.meals[s]; else x.meals[s] = { ...eatenMeal(r), ...(text ? { text } : {}) };
       });
       app.refresh();
     },

@@ -44,7 +44,7 @@ function itemRow(slot, x) {
 function slotBlock(slot, day, dp) {
   const s = I.slotIntake(day, slot); const m = day.meals?.[slot]; const p = dp?.[slot]; const planned = !m && p?.r && R[p.r];
   return sec(LONG[slot], `<div class="list">${s.items.map((x) => itemRow(slot, x)).join('')}
-    ${s.unknown || (m?.status && !R[m.r] && !m.size) ? `<div class="fd-ask"><div class="nm">${esc(m.text || 'Mangé, sans détail')}</div><p class="hint" style="margin:3px 0 10px">Pas de détail à donner si tu n’en as pas envie. Une idée de la taille suffit :</p><div class="chips wrap">${sizeChips(slot)}</div></div>` : ''}
+    ${s.unknown || (m?.status && !m.nut && !R[m.r] && !m.size) ? `<div class="fd-ask"><div class="nm">${esc(m.text || 'Mangé, sans détail')}</div><p class="hint" style="margin:3px 0 10px">Pas de détail à donner si tu n’en as pas envie. Une idée de la taille suffit :</p><div class="chips wrap">${sizeChips(slot)}</div></div>` : ''}
     ${planned ? `<div class="list-item">${plate(p.r)}<span class="grow"><span class="nm">${esc(planned.name)}</span><br><span class="subtle">Prévu au menu</span></span><button class="btn small secondary" data-a="fdAte" data-s="${slot}">Mangé</button></div>` : ''}</div>
     ${!s.items.length && !planned && !m ? '<p class="empty" style="padding:0 0 4px">Rien de noté.</p>' : ''}
     ${shown.on && s.items.length ? `<div class="fd-sum"><b>Total du repas</b><span class="num"><b>${s.items.every((x) => x.how === 'g') ? kcal1(s.kcal) : `env. ${kc(s.kcal)}`}</b>${s.items.some((x) => x.rough) ? '' : `<br><span class="subtle">${g0(s.prot)} de protéines, ${g0(s.carb)} de glucides, ${g0(s.fat)} de lipides</span>`}</span></div>` : ''}
@@ -131,7 +131,7 @@ export function eatRecipe(rec) {
 // Portion d'une recette : repas du menu coché « Mangé » (meal) ou recette ajoutée en plus
 function recipeSheet(slot, rec, entry, meal) {
   let k = meal ? meal.k || 1 : entry?.k || 1; const free = !meal && !entry && !shown.day.meals?.[slot]?.status && slot !== 'drink';
-  const body = () => { const e = I.recipeEntry(rec, k); return `<div class="row" style="margin-bottom:14px">${plate(rec.id)}<div class="grow"><b>Ce que tu as mangé</b><div class="hint">Une portion = la recette divisée par ${rec.servings}.</div></div></div>
+  const body = () => { const e = I.recipeEntry(rec, k); return `<div class="row" style="margin-bottom:14px">${plate(rec.id)}<div class="grow"><b>Ce que tu as mangé</b><div class="hint">${rec.servings ? `Une portion = la recette divisée par ${rec.servings}.` : 'Les valeurs du jour où tu l’as mangé.'}</div></div></div>
     <div class="chips wrap">${[[0.5, 'La moitié'], [1, 'Une portion'], [1.5, 'Une et demie'], [2, 'Deux portions']].map(([v, l]) => `<button class="chip" data-a="k" data-v="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>${nLine(e)}
     <button class="btn block" style="margin-top:12px" data-a="ok">${meal || entry ? 'Enregistrer' : 'Ajouter'}</button>${meal || entry ? '<button class="btn danger block" style="margin-top:10px" data-a="del">Retirer du journal</button>' : ''}`; };
   const sheet = openSheet({ title: esc(rec.name), body, actions: {
@@ -164,12 +164,12 @@ export const foodActions = {
     const food = findFood(e.f) || { id: e.f || 'x', name: e.name, cat: 'perso', custom: true, portions: [], v: I.KEYS.map((k) => (e.n[k] == null || (e.n.part?.includes(k) && !e.n[k]) ? null : (e.n[k] / (e.g || 100)) * 100)) };
     amountSheet(food, { entry: e, okLabel: 'Enregistrer', onOk: (x) => put(e.slot, x, e), onDel: () => drop(e) });
   },
-  fdMeal(el) { const s = el.dataset.s; const m = shown.day.meals[s]; if (R[m.r]) { recipeSheet(s, R[m.r], null, m); return; }
+  fdMeal(el) { const s = el.dataset.s; const m = shown.day.meals[s]; if (m.nut) { recipeSheet(s, { id: m.r, name: m.text, nut: m.nut }, null, m); return; } if (R[m.r]) { recipeSheet(s, R[m.r], null, m); return; }
     const sheet = openSheet({ title: esc(m.text || 'Repas'), body: `<p class="muted">Quelle taille, à peu près ?</p><div class="chips wrap">${Object.entries(I.SIZES).map(([k, v]) => `<button class="chip" data-a="v" data-v="${k}" aria-pressed="${m.size === k}">${v.label}</button>`).join('')}</div><button class="btn danger block" style="margin-top:20px" data-a="del">Retirer du journal</button>`, actions: {
       v: async (b) => { sheet.close(); await saveDay((x) => { x.meals = { ...x.meals, [s]: { ...x.meals[s], size: b.dataset.v } }; }, 'Noté'); },
       del: async () => { sheet.close(); await saveDay((x) => { x.meals = { ...x.meals }; delete x.meals[s]; }, 'Retiré'); } } }); },
   fdSize: (el) => saveDay((x) => { x.meals = { ...x.meals, [el.dataset.s]: { ...x.meals[el.dataset.s], size: el.dataset.v } }; }, 'Noté'),
-  async fdAte(el) { const s = el.dataset.s; const r = (await getWeekPlan(date)).days[date]?.[s]?.r; await saveDay((x) => { x.meals = { ...(x.meals || {}), [s]: { status: 'eaten', r, at: Date.now() } }; }); },
+  async fdAte(el) { const s = el.dataset.s; const r = (await getWeekPlan(date)).days[date]?.[s]?.r; await saveDay((x) => { x.meals = { ...(x.meals || {}), [s]: I.eatenMeal(r) }; }); },
   fdWater: (el) => saveDay((x) => { x.water = Math.max(0, (x.water || 0) + Number(el.dataset.d)); }),
 };
 export const foodChanges = { async fdShow(el) { await saveNutri({ show: el.checked }); app.refresh(); } };

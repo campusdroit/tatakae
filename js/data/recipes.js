@@ -15,6 +15,7 @@ export const AISLES = {
   surgeles: 'Surgelés',
   pain: 'Boulangerie',
   placard: 'À vérifier dans les placards',
+  autre: 'Autres produits',
 };
 
 export const SLOTS = {

@@ -280,7 +280,7 @@ function offerView(c) {
     <button class="btn block" data-a="coAdopt">Adopter ces menus et la liste</button><button class="btn block secondary" style="margin-top:10px" data-a="coGo" data-m="fresh">Autre proposition</button>`)}
     ${c.dates.map((d) => { const day = o.plan.days[d] || {}; const ss = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => day[s]); return !ss.length ? '' : sec(`${dayName(d)} ${parse(d).getDate()}`, ss.map((s) => { const m = day[s]; const r = R[m.r]; const at = `${d}|${s}`; const pc = r && S.portionCost(r, cx); const on = locked.has(at);
       return `<div class="line">${r ? plate(r.id) : emptyPlate()}<div class="grow"><div class="subtle num">${SLOTS[s].label}${m.leftover ? ', restes' : pc ? `, env. ${money(pc.cost)} la portion${pc.unknown ? ' (incomplet)' : ''}` : ''}</div><div class="nm">${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(m.text || 'Libre')}</div></div>
-        ${r ? `<button class="chip" data-a="coLock" data-k="${at}" aria-pressed="${on}" aria-label="Garder ${esc(r.name)}">${on ? 'Gardé' : 'Garder'}</button>${m.leftover ? '' : `<button class="icon-btn ghost" data-a="coSwap" data-k="${at}" aria-label="Remplacer ${esc(r.name)}">${icon('refresh')}</button>`}` : ''}</div>`; }).join('')); }).join('')}
+        ${r?.dish ? '<span class="tag">Ton plat</span>' : r ? `<button class="chip" data-a="coLock" data-k="${at}" aria-pressed="${on}" aria-label="Garder ${esc(r.name)}">${on ? 'Gardé' : 'Garder'}</button>${m.leftover ? '' : `<button class="icon-btn ghost" data-a="coSwap" data-k="${at}" aria-label="Remplacer ${esc(r.name)}">${icon('refresh')}</button>`}` : ''}</div>`; }).join('')); }).join('')}
     ${sourceNote()}`;
 }
 

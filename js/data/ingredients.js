@@ -117,6 +117,7 @@ const SCALE = { [norm('riz cuit')]: 0.4 };
 const recipeCache = new Map();
 // Ingrédients d'une recette, en unités de base, pour ses `servings` portions
 export function parts(rec) {
+  if (rec.parts) return rec.parts; // plat personnel : déjà traduit par js/core/dishes.js, et modifiable, donc jamais gardé en mémoire ici
   if (!recipeCache.has(rec.id)) recipeCache.set(rec.id, rec.ingredients.flatMap(([q, unit, name, aisle]) => {
     const ids = idsFor(name); const f = SCALE[norm(name)] || 1;
     if (!ids.length) return [{ key: `x:${norm(name)}|${unit}`, id: null, name, u: unit, aisle, q: q || 0 }];
