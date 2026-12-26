@@ -14,7 +14,7 @@ import { canLocate } from '../core/gps.js';
 import * as M from '../core/run.js';
 import { stepName, stepTarget, phasesFor, blocksHtml, showResult } from './run.js';
 import { NO_KM } from './distance.js';
-import { linked, other, gpsMeters, gpsSetup, lockHint, pickRoute, begin, holdGps, goGps, rejoin, listen, deafen, signalText, mapBtn, settle, store, discard, kmText } from './guided-gps.js';
+import { linked, other, gpsMeters, gpsSetup, lockHint, pickRoute, begin, holdGps, goGps, rejoin, listen, deafen, signalText, mapBtn, settle, millEnd, readMill, store, discard, kmText } from './guided-gps.js';
 import { guides } from '../core/outing.js';
 import { app } from '../app.js';
 
@@ -99,7 +99,7 @@ function doneView(l) {
       ${isTest(l) ? `<div class="field"><label for="rl-t">Distance parcourue pendant les 6 minutes (m)</label><input id="rl-t" class="input" inputmode="numeric" autocomplete="off" data-c="rlField" data-k="testDist" data-live value="${esc(l.testDist)}" placeholder="Ex. 1000"></div>` : ''}
       <div class="input-row"><div class="field"><label for="rl-min">Durée totale (min)</label><input id="rl-min" class="input" inputmode="decimal" autocomplete="off" data-c="rlTime" value="${clock(l.sec)}"></div><div class="field"><label for="rl-d">Distance totale (km)</label><input id="rl-d" class="input" inputmode="decimal" autocomplete="off" data-c="rlField" data-k="dist" data-live value="${esc(l.dist)}" placeholder="Ex. 3,2"></div></div>
       ${l.gps?.m >= 200 ? `<p class="hint" style="margin:-6px 0 12px">Mesurée par le GPS${l.gps.gap || l.gps.late ? ', avec un passage écran éteint ou sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : l.stats.runSec ? '<p class="hint" style="margin:-6px 0 12px">Avec la marche. Elle donne ton allure et fait avancer tes kilomètres.</p>' : ''}
-      <div id="rl-out" aria-live="polite">${outcome(l)}</div>
+      ${millEnd(l, 'rlMill', 'rlField')}<div id="rl-out" aria-live="polite">${outcome(l)}</div>
       <h3 class="mini-h">Comment ton corps se sent ?</h3><div class="segmented">${[['ok', 'Bien'], ['tired', 'Fatigue normale'], ['pain', 'Douleur']].map(([v, t]) => `<button data-a="rlBody" data-v="${v}" aria-pressed="${l.body === v}">${t}</button>`).join('')}</div>
       <p class="hint" style="margin-top:8px">Fatigue : souffle court, jambes lourdes des deux côtés. Douleur : un point précis, qui pique ou change ta foulée.</p>
       ${pain ? `<div class="chips wrap" style="margin-top:12px">${[...BODY.map((b) => b.label), 'Tibia', 'Pied', 'Autre'].map((z) => `<button class="chip" data-a="rlZone" data-v="${z}" aria-pressed="${l.pain[0]?.zone === z}">${z}</button>`).join('')}</div><div class="segmented" style="margin-top:12px">${['léger', 'modéré', 'fort'].map((x) => `<button data-a="rlLevel" data-v="${x}" aria-pressed="${l.pain[0]?.level === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>
@@ -171,10 +171,10 @@ export default {
     async rlZone(el) { const l = L(); l.pain = [{ ...l.pain[0], zone: el.dataset.v }]; await commit(); }, async rlLevel(el) { const l = L(); l.pain = [{ ...l.pain[0], level: el.dataset.v }]; await commit(); },
     async rlRpe(el) { L().rpe = Number(el.dataset.v); await commit(); }, async rlFeel(el) { L().feeling = Number(el.dataset.v); await commit(); },
     async rlSave() {
-      const l = L(); if (!l) return; const r = readDone(l); if (r.error) { toast(r.error, 'alert'); return; } if (isTest(l) && !r.test) { toast('Indique la distance des six minutes pour calculer ta VMA', 'info'); document.getElementById('rl-t')?.focus(); return; }
+      const l = L(); if (!l) return; const r = readDone(l); if (r.error) { toast(r.error, 'alert'); return; } const mill = readMill(l); if (mill.error) { toast(mill.error, 'alert'); return; } if (isTest(l) && !r.test) { toast('Indique la distance des six minutes pour calculer ta VMA', 'info'); document.getElementById('rl-t')?.focus(); return; }
       if (r.act === 'run' && !r.meters && !(await confirmSheet(NO_KM))) { document.getElementById('rl-d')?.focus(); return; }
       // Le même identifiant du début à la fin : un double appui ne crée pas deux courses
-      const rec = { id: l.id, kind: 'activity', activity: r.act, title: l.name, date: l.date, minutes: Math.max(1, Math.round(l.sec / 60)), sec: l.sec, ...(r.meters ? { meters: r.meters } : {}), intensity: l.type === 'test' ? 3 : M.intensityOf(l.rpe), note: l.note, feeling: l.feeling, rpe: l.rpe, pain: l.pain, ...(l.body ? { body: l.body } : {}),
+      const rec = { id: l.id, kind: 'activity', activity: r.act, title: l.name, date: l.date, minutes: Math.max(1, Math.round(l.sec / 60)), sec: l.sec, ...(r.meters ? { meters: r.meters } : {}), ...mill, intensity: l.type === 'test' ? 3 : M.intensityOf(l.rpe), note: l.note, feeling: l.feeling, rpe: l.rpe, pain: l.pain, ...(l.body ? { body: l.body } : {}),
         run: { type: l.type, ...(l.plan ? { plan: l.plan, w: l.w, slot: l.slot } : {}), ...(l.light ? { light: true } : {}), complete: l.stats.complete, longest: Math.min(l.stats.longest, l.sec), runSec: Math.min(l.stats.runSec, l.sec), walkSec: Math.min(l.stats.walkSec, l.sec), ...(r.test ? { test: r.test } : {}) } };
       const win = distGains(rec, past)[0]; const w = await store(l, rec, past); await saveRunLive(null);
       if (r.test) showResult(r.test.vma); toast(win ? `Record : ${win.text.split(' : ').at(-1)}` : r.meters ? `Enregistrée, ${distText(r.meters, 'run')}` : 'Enregistrée', win ? 'trophy' : 'check'); app.go(r.test ? 'sport/course/test' : l.type === 'eval' ? 'sport/course/reglage' : w.track ? `parcours/sortie/${w.id}?fini=1` : 'sport/course');
@@ -188,6 +188,7 @@ export default {
   },
   changes: {
     async rlGps(el) { await saveRun({ prefs: { ...state.run.prefs, trace: el.checked } }); app.refresh(); },
+    async rlMill(el) { L().mill = el.checked; await commit(); },
     async rlField(el, ev) { const l = L(); l[el.dataset.k] = el.value; const o = document.getElementById('rl-out'); if (o && el.dataset.k !== 'note') o.innerHTML = outcome(l); if (ev.type === 'change') await saveRunLive(l); },
     async rlTime(el) { // « 32 », « 32:30 » ou « 1:02:05 »
       const l = L(); const p = el.value.trim().split(/[:h]/).map((x) => Number(x.replace(',', '.'))); const s = p.length === 1 ? p[0] * 60 : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2];

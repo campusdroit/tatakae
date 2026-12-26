@@ -50,6 +50,7 @@ export const PATTERNS = {
   crunch: ['Enroulement du buste', 'Expire en enroulant, inspire en revenant.', ['deadbug']],
   twist: ['Rotation du buste', 'Expire à chaque rotation.', ['side-plank']],
   walk: ['Marche et endurance', 'Respiration libre : tu dois pouvoir parler.', ['cardio']],
+  jog: ['Course sur appareil', 'Respiration libre : tu dois pouvoir parler.', ['walk']],
   cardio: ['Cardio sans impact', 'Expire à chaque effort, sans bloquer l’air.', ['walk']],
   'mob-haut': ['Mobilité du haut du corps', 'Respiration lente et profonde.', []],
   'mob-bas': ['Mobilité du bassin et des jambes', 'Respiration lente, expire en relâchant.', []],
@@ -234,6 +235,9 @@ x('ab-machine', 'Machine à abdominaux', 'abdos', 'crunch', ['abdos'], ['oblique
 x('treadmill', 'Marche sur tapis roulant', 'cardio', 'walk', ['coeur'], ['mollets', 'fessiers'], ['cardio'], 'cardio', 1, 1, '900', { genou: 1, cheville: 1 },
   ['Commence à plat, à une allure confortable.', 'Regard devant, bras libres.', 'Termine par 2 minutes plus lentes.'],
   ['Tu dois pouvoir parler'], ['S’accrocher aux barres', 'Partir trop vite'], 'Plus lent, sans pente.', 'Ajoute 2 à 4 % de pente.');
+x('treadmill-run', 'Course sur tapis roulant', 'cardio', 'jog', ['coeur'], ['mollets', 'quadris', 'fessiers'], ['cardio'], 'cardio', 2, 2, '900', { genou: 2, cheville: 2, hanche: 1, dos: 1 },
+  ['Marche 3 minutes, puis accélère peu à peu.', 'Petites foulées, au milieu du tapis.', 'Reviens à la marche avant de t’arrêter.'],
+  ['Tu peux parler par phrases courtes', 'Clip de sécurité attaché'], ['S’accrocher aux barres', 'Descendre du tapis en marche'], 'Alterne marche et course.', 'Ajoute 1 % de pente avant d’accélérer.', 'Si tu reprends la course, commence par de courtes périodes.');
 x('bike', 'Vélo d’appartement', 'cardio', 'walk', ['coeur'], ['quadris', 'mollets'], ['cardio'], 'cardio', 1, 2, '900', { genou: 1, hanche: 1 },
   ['Règle la selle : jambe presque tendue en bas.', 'Pédale de façon régulière.', 'Termine par 2 minutes sans résistance.'],
   ['Épaules relâchées'], ['Selle trop basse', 'Résistance trop forte d’emblée'], 'Résistance minimale.', 'Alterne 1 min soutenue, 2 min douces.', 'Une selle trop basse augmente la contrainte sur les genoux.');

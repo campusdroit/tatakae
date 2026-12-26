@@ -1,6 +1,8 @@
 // Séance en cours (séances personnelles). Tout l'état est dans state.live, enregistré
 // à chaque geste : fermer l'app, recharger ou perdre la batterie ne fait rien perdre.
 // Les minuteurs reposent sur des heures de fin, pas sur un décompte : ils restent justes.
+import { parseNum, parseInc, toMeters, checkEntry, distText, millText, millAct } from '../core/distance.js';
+import { incField, INC_BAD, INC_HINT } from './distance.js';
 import { state, saveLive, putSession, allWorkouts, addWorkout, saveSettings, saveExPrefs } from '../core/state.js';
 import { today, shortDate, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -170,11 +172,21 @@ function restView() {
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="lvMore">+15 s</button><button class="btn" data-a="lvGo">C’est reparti</button></div></div></div>`;
 }
 
+// Tapis : ce que l'appareil affiche, noté à la main. Vide, la séance compte quand même en minutes.
+const millForm = (it) => { const v = it.millIn || {}; const one = it.log.length === 1; return `<h3 class="mini-h">Ce qu’affiche le tapis</h3>${one ? `<div class="mill-row"><label for="mill-min">Durée</label><span class="row" style="gap:8px"><input id="mill-min" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="min" data-live value="${esc(v.min ?? fmtNum(it.log[0].sec / 60, 1))}"> min</span></div>` : ''}
+    <div class="mill-row"><label for="mill-km">Distance <span class="subtle">(facultatif)</span></label><span class="row" style="gap:8px"><input id="mill-km" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="km" data-live value="${esc(v.km || '')}" placeholder="Ex. 2,5"> km</span></div>${incField(v.inc || '', 'lvMill')}<p class="hint" style="margin-top:8px">${INC_HINT}</p>`; };
+function readMill(it) { // { sec, mill } ou { error }
+  const v = it.millIn; if (!v) return {}; const one = it.log.length === 1; const min = one && v.min != null ? parseNum(v.min) : null; if (Number.isNaN(min) || min > 600) return { error: 'La durée n’est pas lisible. Exemple : 20.' };
+  const km = parseNum(v.km); if (Number.isNaN(km)) return { error: 'La distance n’est pas lisible. Exemple : 2,5.' }; const inc = parseInc(v.inc); if (Number.isNaN(inc)) return { error: INC_BAD };
+  const sec = min ? Math.round(min * 60) : null; const m = km ? toMeters(km, 'km') : null; const error = m && checkEntry(millAct(it.ex), m, sec || it.log.reduce((s, x) => s + (x.sec || 0), 0)); return error ? { error } : { sec, mill: m || inc ? { ...(m ? { m } : {}), inc } : null };
+}
+const millLine = (i) => (i.mill ? `, ${i.mill.m ? `${distText(i.mill.m, millAct(i.ex))}, ` : ''}${millText(i.mill)}` : '');
 const seg = (k, title, o, v) => `<h3 class="mini-h">${title}</h3><div class="segmented" role="group" aria-label="${title}">${o.map(([a, l]) => `<button data-a="lvFb" data-k="${k}" data-v="${a}" aria-pressed="${v === a}">${l}</button>`).join('')}</div>`;
 function feedbackView() {
   const it = cur(); const f = it.fb; const last = pendingAfter(L().i) < 0;
   return `<div class="player plain"><div>${head()}</div><div class="player-main left"><p class="over" style="margin:0">${esc(EX[it.ex].name)}</p><h1>Comment c’était ?</h1>
       <p class="muted num">${esc(setsText({ sets: it.log, mode: it.mode }))} <button class="txt-btn" style="margin-left:8px" data-a="lvUndo">Corriger</button></p>
+      ${millAct(it.ex) && it.log.length ? millForm(it) : ''}
       ${seg('diff', 'Difficulté', [['facile', 'Facile'], ['moderee', 'Modérée'], ['difficile', 'Difficile']], f.diff)}
       ${seg('tech', 'Technique', [['bonne', 'Bonne'], ['ameliorer', 'À améliorer'], ['incertaine', 'Incertaine']], f.tech)}
       ${seg('energy', 'Énergie', [['faible', 'Faible'], ['moyenne', 'Moyenne'], ['bonne', 'Bonne']], f.energy)}
@@ -205,13 +217,14 @@ export function recap(w, before) {
     ${vol ? `<p style="margin:20px 0 0"><b class="num">${fmtNum(vol, 0)} kg</b> soulevés au total <span class="subtle">(charge notée × répétitions)</span></p>` : ''}
     ${prev ? `<p class="note sage" style="margin-top:16px"><span><b>Par rapport au ${esc(shortDate(prev.date))} :</b> ${d(sets - ps)} série${Math.abs(sets - ps) > 1 ? 's' : ''}${vol && pv ? `, ${d(vol - pv)} kg au total` : ''}, ${d(w.minutes - prev.minutes)} min.</span></p>` : ''}
     <div class="list" style="margin-top:14px">${list.map((i) => { const e = EX[i.ex]; const h = exHistory(i.ex, hist).find((x) => x.sets.length); const f = i.fb || {}; const kg = topKg(i); const hk = h && topKg(h); const why = [REPDIFF[f.diff], TECH[f.tech]].filter(Boolean).join(', ');
-    return `<div class="list-item"><span class="thumb fg ${e ? ZONES[e.zone].color : ''}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(e?.name || i.name || 'Exercice')}</span><br><span class="num">${i.sets.length ? esc(setsText(i)) : 'Non fait'}</span>
+    return `<div class="list-item"><span class="thumb fg ${e ? ZONES[e.zone].color : ''}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(e?.name || i.name || 'Exercice')}</span><br><span class="num">${i.sets.length ? esc(setsText(i) + millLine(i)) : 'Non fait'}</span>
       ${why ? `<br><span class="subtle">${why}</span>` : ''}${f.pain && f.pain !== 'aucune' ? `<br><span class="adapt small">Douleur ${f.pain === 'legere' ? 'légère' : 'importante'}${f.zone ? ` : ${BODY_BY[f.zone].label.toLowerCase()}` : ''}</span>` : ''}${f.note ? `<br><span class="subtle">« ${esc(f.note)} »</span>` : ''}
       ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>${extra ? `<p class="small muted" style="margin:12px 0 0">Et ${plural(extra, 'exercice', 'exercices')} d’échauffement ou de retour au calme.</p>` : ''}`;
 }
-const asWorkout = () => { const l = L(); const m = l.minutes || activeMin(); return {
+const millMin = (l) => l.items.filter((i) => i.mill).reduce((t, i) => t + i.log.reduce((a, x) => a + (x.sec || 0), 0) / 60, 0);
+const asWorkout = () => { const l = L(); const m = Math.max(l.minutes || activeMin(), Math.round(millMin(l))); return { // une durée de tapis corrigée à la main ne dépasse jamais celle de la séance
   id: l.id, kind: 'custom', sessionId: l.sessionId, title: l.name, cat: l.cat, place: l.place, date: l.date, minutes: m, format: m < 15 ? 'mini' : m < 25 ? 'short' : 'full', feeling: l.feeling || null, note: l.note || '', pain: l.pain, ...(l.short ? { short: true } : {}), ...(l.path ? { path: l.path } : {}),
-  ex: l.items.filter((i) => i.log.length || i.partial).map((i) => ({ ex: i.ex, name: EX[i.ex]?.name, mode: i.mode, plan: { sets: i.partial ? i.log.length : i.sets, reps: i.reps, kg: i.kg, sec: i.sec, ...(i.cut ? { short: true } : {}) }, sets: i.log, fb: i.fb || null, from: i.from || null, reason: i.reason || null, ...(i.w ? { w: i.w } : {}) })),
+  ex: l.items.filter((i) => i.log.length || i.partial).map((i) => ({ ex: i.ex, name: EX[i.ex]?.name, mode: i.mode, plan: { sets: i.partial ? i.log.length : i.sets, reps: i.reps, kg: i.kg, sec: i.sec, ...(i.cut ? { short: true } : {}) }, sets: i.log, ...(i.mill ? { mill: i.mill } : {}), fb: i.fb || null, from: i.from || null, reason: i.reason || null, ...(i.w ? { w: i.w } : {}) })),
 }; };
 // Après une séance de parcours : où en est l'étape, sans féliciter une douleur
 function pathNote(w) {
@@ -231,7 +244,7 @@ async function saveTastes(items) {
 }
 // Ce qui a changé par rapport au modèle : charges utilisées, remplacements
 const template = () => state.sessions.find((s) => s.id === L().sessionId);
-const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, from, reason, partial, skipped, kgFrom, tplSets, tplSec, cut, varied, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
+const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, mill, millIn, from, reason, partial, skipped, kgFrom, tplSets, tplSec, cut, varied, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
 const changed = () => { const t = template(); return !!t && newItems().some((n, k) => ['ex', 'kg', 'sets', 'reps', 'sec', 'rest'].some((f) => (n[f] ?? null) !== (t.items[k][f] ?? null))); };
 
 function doneView() {
@@ -311,6 +324,7 @@ export default {
     lvFb(el) { const f = cur().fb; const { k, v } = el.dataset; f[k] = (k === 'like' || k === 'next') && f[k] === v ? null : v; if (k === 'pain' && v === 'aucune') f.zone = null; return commit(); },
     async lvNext() {
       const f = cur().fb; if (f.pain !== 'aucune' && !f.zone) { toast('Indique où tu as mal', 'info'); return; }
+      const r = readMill(cur()); if (r.error) { toast(r.error, 'alert'); return; }
       if (f.pain !== 'aucune') L().pain.push({ zone: BODY_BY[f.zone].label, zoneId: f.zone, level: f.pain === 'importante' ? 'fort' : 'léger', exId: cur().ex, at: Date.now() });
       await advance();
     },
@@ -334,6 +348,7 @@ export default {
     },
   },
   changes: {
+    async lvMill(el) { const it = cur(); it.millIn = { ...it.millIn, [el.dataset.k]: el.value }; const r = readMill(it); if (!r.error) { if (r.sec) it.log[0].sec = r.sec; if (r.mill) it.mill = r.mill; else delete it.mill; } await save(); },
     async lvKgIn(el) { const n = Number(el.value.replace(',', '.')); L().now.kg = el.value.trim() && Number.isFinite(n) && n > 0 && n <= 500 ? n : null; await save(); },
     async lvNote(el) { cur().fb.note = el.value; await save(); },
     async lvGNote(el) { L().note = el.value; await save(); },

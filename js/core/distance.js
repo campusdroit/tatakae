@@ -54,8 +54,23 @@ export function rates(act, meters, sec) {
   return S.rate === 'pace' ? [paceText(paceOf(meters, sec)), v] : S.rate === 'swim' ? [swimText(meters, sec), v] : [v];
 }
 export function perfText(w) {
-  const p = perfOf(w); if (!p) return '';
-  return [distText(p.meters, p.act), rates(p.act, p.meters, p.sec)[0]].filter(Boolean).join(', ');
+  const p = perfOf(w); return [p && distText(p.meters, p.act), p && rates(p.act, p.meters, p.sec)[0], w.mill && millText(w.mill)].filter(Boolean).join(', ');
+}
+
+// ---------- Tapis ----------
+// Une marche ou une course sur tapis reste une activité `walk` ou `run`, avec `mill: { inc }` : pente moyenne en %, 0 à plat.
+export const MAX_INC = 40;
+export function parseInc(text) { // vide → 0 ; illisible ou hors limites → NaN
+  const s = String(text ?? '').replace(/[\s%\u00a0\u202f]/g, '').replace(',', '.'); if (!s) return 0; const n = /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; return n <= MAX_INC ? Math.round(n * 10) / 10 : NaN;
+}
+export const millText = (mill) => (mill.inc ? `tapis à ${fr(mill.inc, 1)} %` : 'tapis à plat');
+export const climbOf = (meters, inc) => (meters > 0 && inc > 0 ? Math.round((meters * inc) / Math.hypot(100, inc)) : 0); // m montés
+// Tapis fait dans une séance en salle (`ex[].mill`) : lu comme une activité, pour que ses kilomètres comptent. Rien n'est écrit en double.
+const MILL = { treadmill: 'walk', 'treadmill-run': 'run' }; export const millAct = (ex) => MILL[ex] || null; const seen = new WeakMap();
+export const legsOf = (w) => (w.ex || []).flatMap((i, k) => { const sec = (i.sets || []).reduce((s, x) => s + (x.sec || 0), 0); return MILL[i.ex] && i.mill?.m > 0 && sec ? [{ id: `${w.id}:${k}`, leg: w.id, kind: 'activity', activity: MILL[i.ex], title: w.title, date: w.date, createdAt: w.createdAt, minutes: Math.max(1, Math.round(sec / 60)), sec, meters: i.mill.m, mill: { inc: i.mill.inc || 0 }, pain: w.pain || [] }] : []; });
+export function withMill(workouts) {
+  if (seen.has(workouts)) return seen.get(workouts); const out = workouts.some((w) => w.ex) ? workouts.flatMap((w) => { const l = legsOf(w); return l.length ? [w, ...l] : [w]; }) : workouts;
+  seen.set(workouts, out); seen.set(out, out); return out;
 }
 // Une saisie qui donne une vitesse impossible est refusée, avec l'explication
 export function checkEntry(act, meters, sec) {
@@ -69,18 +84,18 @@ export function checkEntry(act, meters, sec) {
 // ---------- Cumuls ----------
 export const totalMeters = (w) => (w.kind === 'activity' && w.meters > 0 ? w.meters : 0);
 export function totals(workouts, act, today) {
-  const l = workouts.filter((w) => w.activity === act && totalMeters(w) && w.date <= today);
+  const l = withMill(workouts).filter((w) => w.activity === act && totalMeters(w) && w.date <= today);
   const sum = (from) => l.filter((w) => w.date >= from).reduce((s, w) => s + w.meters, 0);
   return { n: l.length, week: sum(weekStart(today)), month: sum(`${today.slice(0, 7)}-01`), year: sum(`${today.slice(0, 4)}-01-01`), all: sum('') };
 }
 // Sports pour lesquels au moins une distance est notée, du plus pratiqué au moins pratiqué
 export function distSports(workouts) {
-  const n = {}; for (const w of workouts) if (totalMeters(w) && SPORTS[w.activity]) n[w.activity] = (n[w.activity] || 0) + 1;
+  const n = {}; for (const w of withMill(workouts)) if (totalMeters(w) && SPORTS[w.activity]) n[w.activity] = (n[w.activity] || 0) + 1;
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 }
 export function weekly(workouts, act, today, weeks = 10) { // y = km ; une semaine sans distance vaut null
   const first = addDays(weekStart(today), -7 * (weeks - 1));
-  return Array.from({ length: weeks }, (_, i) => { const from = addDays(first, 7 * i); const to = addDays(from, 6); const m = workouts.reduce((s, w) => s + (w.activity === act && w.date >= from && w.date <= to ? totalMeters(w) : 0), 0); return { x: from, y: m ? m / 1000 : null }; });
+  return Array.from({ length: weeks }, (_, i) => { const from = addDays(first, 7 * i); const to = addDays(from, 6); const m = withMill(workouts).reduce((s, w) => s + (w.activity === act && w.date >= from && w.date <= to ? totalMeters(w) : 0), 0); return { x: from, y: m ? m / 1000 : null }; });
 }
 
 // ---------- Records ----------
@@ -89,7 +104,7 @@ const FLOORS = { run: [2000, 5000, 10000, 21097], bike: [5000, 20000, 50000], sw
 const asRate = (act, p) => rates(act, p.meters, p.sec)[0];
 const hurt = (w) => (w.pain || []).length > 0;
 export function records(workouts, act) {
-  const l = workouts.filter((w) => w.activity === act && !w.run?.test && !hurt(w)).map((w) => ({ w, p: perfOf(w) })).filter((x) => x.p); if (!l.length) return [];
+  const l = withMill(workouts).filter((w) => w.activity === act && !w.run?.test && !hurt(w)).map((w) => ({ w, p: perfOf(w) })).filter((x) => x.p); if (!l.length) return [];
   const best = (list, v) => list.reduce((m, x) => (v(x) > v(m) || (v(x) === v(m) && x.w.date < m.w.date) ? x : m));
   const far = best(l, (x) => x.p.meters); const long = best(l, (x) => x.p.sec);
   const out = [{ id: 'dist', label: 'Plus longue distance', v: far.p.meters, text: distText(far.p.meters, act), date: far.w.date }, { id: 'time', label: 'Plus longue durée', v: long.p.sec, text: clock(long.p.sec), date: long.w.date }];

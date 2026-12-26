@@ -13,7 +13,7 @@ import { uid } from '../core/db.js';
 import { paused } from '../core/pause.js';
 import { plannedWorkout } from '../core/stats.js';
 import { reliefPath } from '../core/walk.js';
-import { clock, distText, parseNum, records } from '../core/distance.js';
+import { clock, distText, parseNum, records, withMill } from '../core/distance.js';
 import * as M from '../core/run.js';
 import { coachNow, applied, keepPlan } from '../core/coachday.js';
 import { distanceBody } from './distance.js';
@@ -40,7 +40,7 @@ const vma = (workouts) => M.vmaNow(run(), workouts)?.v || null;
 function week(workouts) {
   const r = run(); const t = today(); const v = vma(workouts); const entry = entryNow(); const rows = M.weekView(r, entry, workouts, ref(workouts)).filter((x) => x.done || x.date >= r.from);
   const left = rows.filter((x) => !x.done); const next = left.find((x) => x.date >= t) || left[0] || null; const fit = fitToday(next ? next.s : M.walkSession(), workouts, next?.date); // même semaine finie, une douleur reste signalée
-  const wd = weekStart(t); const goal = M.runMeters(rows.map((x) => x.s), ref(workouts)); const ran = workouts.filter((x) => (x.activity === 'run' || x.run) && x.date >= wd && x.date >= r.from && x.date <= t);
+  const wd = weekStart(t); const goal = M.runMeters(rows.map((x) => x.s), ref(workouts)); const ran = withMill(workouts).filter((x) => (x.activity === 'run' || x.run) && x.date >= wd && x.date >= r.from && x.date <= t);
   return { entry, rows, next, fit, v, t, eq: ref(workouts), goal, ran, meters: ran.reduce((s, x) => s + (x.meters || 0), 0), min: ran.reduce((s, x) => s + (x.minutes || 0), 0), plan: rows.reduce((s, x) => s + M.totalSec(x.s.blocks), 0) / 60 };
 }
 
@@ -99,6 +99,7 @@ function settingsSec(l) {
     ${active() ? `<div class="row wrap" style="gap:0 22px;margin-top:10px"><a class="txt-btn" href="#/sport/course/reglage">Changer d’objectif ou de jours</a><button class="txt-btn" data-a="runStop">Mettre le programme de côté</button></div>` : ''}`);
 }
 function hubView(workouts) {
+  workouts = withMill(workouts);
   const r = run(); const l = runLim(); const art = figure('@run', { live: true }); const n = workouts.filter((w) => w.activity === 'run').length;
   const more = n ? `<a class="txt-btn" href="#/sport/course/progres">Mes progrès en course ${icon('right')}</a>` : '';
   const head = (sub) => banner({ tone: 'peach', back: 'sport/mes-seances', title: 'Course à pied', sub, art });
@@ -108,7 +109,7 @@ function hubView(workouts) {
       <section class="sec act"><h2>${r.finished ? `${esc(M.phaseName(r) || goalLabel(r))} : c’est fait` : 'Ton programme'}</h2><p class="tagline">${r.finished ? 'Tu es allé au bout. Choisis la suite, ou garde le rythme avec des courses libres.' : 'Quelques questions, et tu as un programme progressif adapté à ton niveau et à tes jours. Il s’ajuste ensuite à ce que tu ressens.'}</p>
         <a class="btn block" href="#/sport/course/reglage">${r.finished ? 'Choisir la suite' : 'Créer mon programme'}</a>${r.stopped ? `<button class="txt-btn" data-a="runResume">Reprendre « ${esc(goalLabel(r))} »</button>` : ''}</section>
       ${sec('Les programmes', M.GROUPS.map(([t, l]) => `<h3 class="mini-h">${t}</h3><div class="list">${l.map((g) => `<button class="list-item" data-a="runPick" data-v="${g}"><span class="grow"><span class="nm">${M.GOALS[g]}</span><br><span class="subtle">${M.GOAL_TXT[g]}</span></span>${icon('right', 'chev')}</button>`).join('')}</div>`).join(''))}
-      ${sec('Courir librement', `<p class="muted" style="margin-top:0">Un simple chrono, et ta course rejoint l’historique.</p><button class="btn secondary block" data-a="runFree">${icon('play')} Course libre</button>`)}</div><div>${vmaSec(workouts)}${more ? sec('Progrès', more) : ''}${settingsSec(l)}</div></div>`);
+      ${sec('Courir librement', `<p class="muted" style="margin-top:0">Un simple chrono, et ta course rejoint l’historique.</p><button class="btn secondary block" data-a="runFree">${icon('play')} Course libre</button><a class="txt-btn" href="#/sport/activite/tapis">Noter une course sur tapis ${icon('right')}</a>`)}</div><div>${vmaSec(workouts)}${more ? sec('Progrès', more) : ''}${settingsSec(l)}</div></div>`);
   }
   const w = week(workouts); const why = M.WHY[w.entry.why]; const k = w.entry.i - r.start; const phase = M.phaseName(r); const ahead = M.canAhead(r, workouts);
   const p = M.progress(r, workouts, today());
@@ -118,7 +119,7 @@ function hubView(workouts) {
       ${sec(`Semaine ${Math.max(1, k + 1)} sur ${M.weekCount(r)}`, weekRows(w), { link: M.isLight(r, w.entry.i) ? '<span class="tag sage">Semaine légère</span>' : '' })}</div>
     <div>${sec('Le programme', `${phase ? `<p class="muted" style="margin-top:0">Première étape : ${phase}. Ton objectif viendra ensuite, sur cette base.</p>` : ''}${bars(r, w.entry.i, w.eq)}`, { link: '<a class="link" href="#/sport/course/programme">Tout voir</a>' })}
       ${n ? sec('Mes progrès', `<div class="facts" style="margin-top:0"><div><b>${p.n}</b><span>${p.n > 1 ? 'courses' : 'course'}</span></div>${p.longest ? `<div><b>${Math.floor(p.longest)}<small> min</small></b><span>sans arrêt</span></div>` : `<div><b>${fmtNum(Math.max(0, ...workouts.filter((x) => x.activity === 'run').map((x) => x.meters || 0)) / 1000, 1)}<small> km</small></b><span>la plus longue</span></div>`}<div><b>${fmtNum(p.meters / 1000, 1)}<small> km</small></b><span>en tout</span></div></div>`, { link: '<a class="link" href="#/sport/course/progres">Détails</a>' }) : ''}
-      ${vmaSec(workouts)}${sec('', `<button class="btn secondary block" data-a="runFree">${icon('play')} Course libre</button>`)}${settingsSec(l)}</div></div>`);
+      ${vmaSec(workouts)}${sec('', `<button class="btn secondary block" data-a="runFree">${icon('play')} Course libre</button><a class="txt-btn" href="#/sport/activite/tapis">Noter une course sur tapis ${icon('right')}</a>`)}${settingsSec(l)}</div></div>`);
 }
 
 // ---------------- Créer ou changer le programme ----------------

@@ -16,7 +16,7 @@ import { uid } from '../core/db.js';
 import { parseNum, toMeters, checkEntry, distText } from '../core/distance.js';
 import { canLocate } from '../core/gps.js';
 import { guides } from '../core/outing.js';
-import { linked, other, gpsMeters, gpsSetup, lockHint, GPS_TEXT, pickRoute, begin, holdGps, goGps, rejoin, listen, deafen, signalText, mapBtn, settle, store, discard, kmText } from './guided-gps.js';
+import { linked, other, gpsMeters, gpsSetup, lockHint, GPS_TEXT, pickRoute, begin, holdGps, goGps, rejoin, listen, deafen, signalText, mapBtn, settle, millEnd, readMill, store, discard, kmText } from './guided-gps.js';
 import { app } from '../app.js';
 
 let going = false; let past = []; let tick = null; let kept = 0; let seen = null;
@@ -58,7 +58,7 @@ export function walkHub(workouts) {
     : sec('Marche japonaise', `<p class="muted">On alterne marche tranquille et marche rapide. Commence par le format qui te paraît facile.</p>
         ${up ? `<div class="note sage" style="margin:16px 0"><div>Trois fois « ${up.from.label} » en entier, sans gêne. Si tu en as envie, tu peux essayer « ${up.to.label} ». Rester sur le même format est très bien aussi.<br><button class="txt-btn" data-a="wkOpen" data-id="${up.to.id}">Voir « ${up.to.label} » ${icon('right')}</button></div></div>` : ''}
         <div class="walk-rows">${INTERVALS.map(planRow).join('')}</div>`)}
-      ${(l.gentle ? (t, b) => b : sec)('Autres marches', `<div class="walk-rows">${OTHERS.filter((o) => allowed(o, l)).map(planRow).join('')}</div>`)}
+      ${(l.gentle ? (t, b) => b : sec)('Autres marches', `<div class="walk-rows">${OTHERS.filter((o) => allowed(o, l)).map(planRow).join('')}</div><a class="txt-btn" href="#/sport/activite/tapis">Noter une marche sur tapis ${icon('right')}</a>`)}
     </div><div>
       ${sec('Mes marches', list.length ? `<div class="facts" style="margin-top:0"><div><b>${list.length}</b><span>${list.length > 1 ? 'marches' : 'marche'}</span></div><div><b>${min(week)}<small> min</small></b><span>cette semaine</span></div><div><b>${min(list)}<small> min</small></b><span>en tout</span></div></div>
         <div class="list" style="margin-top:18px">${list.slice(0, 5).map((w) => `<${w.track ? `a href="#/parcours/sortie/${w.id}"` : 'div'} class="list-item"><span class="grow"><span class="nm">${esc(w.title)}</span><br><span class="subtle">${esc(shortDate(w.date))}, ${w.minutes} min${w.meters ? `, ${distText(w.meters, 'walk')}` : ''}${w.walk?.fastSec >= 30 ? `, dont ${Math.max(1, Math.round(w.walk.fastSec / 60))} rapides` : ''}${w.pain?.length ? ', gêne signalée' : ''}</span></span>${w.track ? icon('route', 'chev') : ''}</${w.track ? 'a' : 'div'}>`).join('')}</div>` : empty('Tes marches s’afficheront ici.', { art: 'sentier', row: true }), { link: list.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
@@ -130,7 +130,7 @@ function doneView(w) {
       <div class="row between" style="margin:22px 0 16px"><span>Durée</span><div class="stepper"><button data-a="wkFix" data-d="-1" aria-label="Une minute de moins">${icon('minus')}</button><span class="val" style="min-width:90px">${w.minutes} min</span><button data-a="wkFix" data-d="1" aria-label="Une minute de plus">${icon('plus')}</button></div></div>
       <div class="row between" style="margin:0 0 16px"><label for="wk-d">Distance (facultatif)</label><span class="row" style="gap:8px"><input id="wk-d" class="input num" style="width:104px;text-align:right" inputmode="decimal" autocomplete="off" data-c="wkDist" value="${esc(w.dist || '')}" placeholder="Ex. 2,4"> km</span></div>
       ${w.gps?.m >= 100 ? `<p class="hint" style="margin:-6px 0 14px;text-align:left">Mesurée par le GPS${w.gps.gap ? ', avec un passage sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : ''}
-      <div class="segmented" role="group" aria-label="Ressenti">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="wkFeel" data-v="${v}" aria-pressed="${w.feeling === v}">${l}</button>`).join('')}</div>
+      ${millEnd(w, 'wkMill', 'wkInc')}<div class="segmented" role="group" aria-label="Ressenti">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="wkFeel" data-v="${v}" aria-pressed="${w.feeling === v}">${l}</button>`).join('')}</div>
       ${w.pain.length ? '<p class="note coral" style="text-align:left;margin-top:18px"><span>La prochaine fois, seule la marche douce sera proposée. Si la gêne dure, note-la dans Blessures et parles-en à un médecin ou à un kiné.</span></p>' : w.fastSec >= 60 ? '<p class="hint" style="margin-top:16px">Continue à marcher doucement une ou deux minutes avant de t’arrêter.</p>' : ''}</div>
     <div class="player-actions"><button class="btn block" data-a="wkSave">Enregistrer</button></div></div>`;
 }
@@ -199,8 +199,8 @@ export default {
     async wkFix(el) { W().minutes = Math.max(1, Math.min(600, W().minutes + Number(el.dataset.d))); await commit(); },
     async wkFeel(el) { W().feeling = Number(el.dataset.v); await commit(); },
     async wkSave() {
-      const w = W(); const p = PLAN[w.plan]; const km = parseNum(w.dist); const meters = km ? toMeters(km, 'km') : null; const bad = Number.isNaN(km) ? 'La distance n’est pas lisible. Exemple : 2,4.' : meters && checkEntry('walk', meters, w.minutes * 60); if (bad) { toast(bad, 'alert'); return; }
-      const saved = await store(w, { ...(w.id ? { id: w.id } : {}), ...(meters ? { meters } : {}), kind: 'activity', activity: 'walk', title: p.kind === 'interval' ? `Marche japonaise, ${p.label.toLowerCase()}` : p.label, date: w.date, minutes: w.minutes, intensity: p.kind === 'calm' || p.kind === 'free' ? 1 : 2, note: '', feeling: w.feeling, pain: w.pain,
+      const w = W(); const p = PLAN[w.plan]; const km = parseNum(w.dist); const meters = km ? toMeters(km, 'km') : null; const bad = Number.isNaN(km) ? 'La distance n’est pas lisible. Exemple : 2,4.' : meters && checkEntry('walk', meters, w.minutes * 60); const mill = readMill(w); if (bad || mill.error) { toast(bad || mill.error, 'alert'); return; }
+      const saved = await store(w, { ...(w.id ? { id: w.id } : {}), ...(meters ? { meters } : {}), ...mill, kind: 'activity', activity: 'walk', title: p.kind === 'interval' ? `Marche japonaise, ${p.label.toLowerCase()}` : p.label, date: w.date, minutes: w.minutes, intensity: p.kind === 'calm' || p.kind === 'free' ? 1 : 2, note: '', feeling: w.feeling, pain: w.pain,
         walk: { plan: w.plan, kind: p.kind, complete: w.complete && fastSeconds(w.phases, Infinity) === fastSeconds(phasesOf(p, w.minutes), Infinity), fastSec: w.fastSec } }, past);
       await saveWalk(null); toast('Marche enregistrée'); app.go(saved.track ? `parcours/sortie/${saved.id}?fini=1` : 'sport/marche');
     },
@@ -212,5 +212,5 @@ export default {
       } });
     },
   },
-  changes: { async wkGps(el) { await saveWalkPrefs({ trace: el.checked }); app.refresh(); }, async wkDist(el) { W().dist = el.value; await saveWalk(W()); } },
+  changes: { async wkGps(el) { await saveWalkPrefs({ trace: el.checked }); app.refresh(); }, async wkMill(el) { W().mill = el.checked; await commit(); }, async wkInc(el) { W().inc = el.value; await saveWalk(W()); }, async wkDist(el) { W().dist = el.value; await saveWalk(W()); } },
 };

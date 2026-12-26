@@ -85,6 +85,7 @@ async function overview() {
       ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
       ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
+      ['sport/activite/tapis', 'sport', 'sun', 'Tapis à la salle', 'Marche ou course, plat ou incliné'],
       ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Durée, distance, intensité'],
       ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
       ['sport/parcours', 'target', 'sage', 'Apprendre', 'Pas à pas, et séances dédiées'],

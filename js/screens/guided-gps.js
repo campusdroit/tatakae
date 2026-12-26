@@ -6,7 +6,8 @@ import * as O from '../core/outing.js';
 import { canLocate } from '../core/gps.js';
 import { native } from '../core/native.js';
 import { allRoutes } from '../core/trackdb.js';
-import { distText } from '../core/distance.js';
+import { distText, parseInc } from '../core/distance.js';
+import { incField, INC_BAD, INC_HINT } from './distance.js';
 import { icon } from '../core/icons.js';
 import { esc, openSheet, switchInput, toast } from '../core/ui.js';
 import { beep } from '../core/device.js';
@@ -54,6 +55,11 @@ export const listen = (get, redraw) => O.onOuting(async (what) => {
 export const deafen = () => O.onOuting(() => {});
 export const signalText = (x) => { if (!x.gps) return ''; if (x.gps.off) return 'GPS indisponible, note la distance à la fin'; const s = O.signal(); return gpsMeters(x) < 10 && !x.pausedAt ? 'Recherche du signal GPS…' : `${distText(Math.round(gpsMeters(x) / 10) * 10, 'run')}${s === 'faible' || s === 'perdu' ? ', signal faible' : ''}`; };
 export const mapBtn = (x) => (linked(x) ? `<a class="btn small secondary" href="#/sortie">${icon('route')} Carte</a>` : '');
+
+// ---------------- Sur tapis ----------------
+// Fin de séance sans GPS : la même séance faite sur un tapis, avec sa pente
+export const millEnd = (x, sw, change) => (linked(x) || x.gps?.m >= 100 ? '' : `<div class="row between walk-set" style="text-align:left"><span>Faite sur tapis<br><span class="subtle">Note les km affichés par l’appareil</span></span>${switchInput(sw, !!x.mill, 'Séance faite sur tapis')}</div>${x.mill ? `${incField(x.inc || '', change)}<p class="hint" style="margin:8px 0 14px;text-align:left">${INC_HINT}</p>` : ''}`);
+export const readMill = (x) => { if (!x.mill) return {}; const inc = parseInc(x.inc); return Number.isNaN(inc) ? { error: INC_BAD } : { mill: { inc } }; };
 
 // ---------------- Fin ----------------
 // Le tracé et la séance deviennent une seule activité ; sans GPS, l'activité seule

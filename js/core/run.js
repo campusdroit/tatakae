@@ -13,7 +13,7 @@
 //  · débutant : ni fractionné, ni seuil, et toujours un jour de repos entre deux courses.
 import { addDays, diffDays, jsDay, weekDays, weekStart } from './dates.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
-import { clock, kmh, secOf } from './distance.js';
+import { clock, kmh, secOf, withMill } from './distance.js';
 
 // ---------- VMA ----------
 export const TEST_SEC = 360;
@@ -69,7 +69,7 @@ export const stepMeters = (s, vma) => { if (s.m) return s.m; const v = stepSpeed
 // courses faciles, sinon la VMA, sinon un repère par profil. Elle ne sert qu'aux distances, jamais aux allures affichées.
 const EQ = [9.5, 9.5, 10.5, 12, 14]; const EASY = 0.65; const FAST = ['act', 'thr', 'long2', 'short', 'fast', 'goal', 'test', 'marche'];
 export function easySpeeds(workouts, until = '9999') { // km/h en course, marche déduite, de la plus récente à la plus ancienne
-  return workouts.filter((w) => w.activity === 'run' && w.meters > 0 && w.date <= until && !w.run?.test && !FAST.includes(w.run?.type) && !(w.rpe >= 7)).map((w) => { const r = w.run; return r?.runSec >= 120 ? kmh(w.meters - (r.walkSec || 0) * (WALK_KMH / 3.6), r.runSec) : kmh(w.meters, secOf(w)); }).filter((v) => v >= 5 && v <= 18);
+  return withMill(workouts).filter((w) => w.activity === 'run' && w.meters > 0 && !(w.mill?.inc > 2) && w.date <= until && !w.run?.test && !FAST.includes(w.run?.type) && !(w.rpe >= 7)).map((w) => { const r = w.run; return r?.runSec >= 120 ? kmh(w.meters - (r.walkSec || 0) * (WALK_KMH / 3.6), r.runSec) : kmh(w.meters, secOf(w)); }).filter((v) => v >= 5 && v <= 18);
 }
 export function kmRef(run, workouts, until) {
   const v = vmaNow({ vmas: (run?.vmas || []).filter((x) => !until || x.date <= until) }, until ? workouts.filter((w) => w.date <= until) : workouts)?.v || null;
@@ -231,7 +231,7 @@ export function dayOrder(run, sessions) {
 
 // ---------- La semaine en cours ----------
 export const on = (run) => !!run?.goal && !run.stopped;
-const RUNS = (workouts) => workouts.filter((w) => w.run || w.activity === 'run'); // du plus récent au plus ancien
+const RUNS = (workouts) => withMill(workouts).filter((w) => w.run || w.activity === 'run'); // du plus récent au plus ancien
 export function weekView(run, entry, workouts, vma = null) {
   const sessions = weekSessions(run, entry.i, vma); const js = dayOrder(run, sessions); const wd = weekDays(entry.w); const date = (d) => wd.find((x) => jsDay(x) === d);
   const inWeek = RUNS(workouts).filter((w) => wd.includes(w.date) && w.date >= run.from).reverse();
@@ -352,9 +352,9 @@ export const intensityOf = (rpe) => (!rpe ? 2 : rpe <= 3 ? 1 : rpe <= 6 ? 2 : 3)
 
 // ---------- Progrès ----------
 export function progress(run, workouts, today, weeks = 8) {
-  const l = workouts.filter((w) => w.activity === 'run' && w.date <= today); const asc = [...l].reverse(); const first = addDays(weekStart(today), -7 * (weeks - 1));
+  const l = withMill(workouts).filter((w) => w.activity === 'run' && w.date <= today); const asc = [...l].reverse(); const first = addDays(weekStart(today), -7 * (weeks - 1));
   let top = 0; const cont = []; for (const w of asc) { const m = (w.run?.longest || 0) / 60; if (m >= 1) { cont.push({ x: w.date, y: Math.round(m * 10) / 10 }); top = Math.max(top, m); } }
-  const pace = asc.filter((w) => w.meters >= 1000 && !w.run?.test && w.minutes).map((w) => ({ x: w.date, y: (w.sec || w.minutes * 60) / (w.meters / 1000) }));
+  const pace = asc.filter((w) => w.meters >= 1000 && !(w.mill?.inc > 2) && !w.run?.test && w.minutes).map((w) => ({ x: w.date, y: (w.sec || w.minutes * 60) / (w.meters / 1000) }));
   const byWeek = Array.from({ length: weeks }, (_, i) => { const from = addDays(first, 7 * i); return { w: from, n: l.filter((w) => w.date >= from && w.date <= addDays(from, 6)).length }; });
   return { n: l.length, minutes: l.reduce((s, w) => s + (w.minutes || 0), 0), meters: l.reduce((s, w) => s + (w.meters || 0), 0), longest: top, cont, pace, byWeek, activeWeeks: new Set(l.map((w) => weekStart(w.date))).size, vma: vmaHistory(run, workouts) };
 }

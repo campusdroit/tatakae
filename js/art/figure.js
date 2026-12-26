@@ -114,7 +114,7 @@ Object.assign(P, {
   'cable-abduction': two(front([125, 64], [109, 81], [106, 111], [106, 137]), {}, { k1: [118, 108], f1: [136, 128] }, { prop: 'ankleCable:22,136' }),
   'cable-kickback': two({ ...SIDE, ...arms([118, 60], [139, 66]) }, {}, { n: [103, 43], h: [108, 27], k1: [84, 109], f1: [64, 125], t: [4, 8] }, { prop: 'ankleCable:160,134', set: 'rail' }),
   'ab-machine': two(SIT, { ...arms([106, 66], [112, 48]) }, { n: [112, 63], h: [122, 49], b: 9, ...arms([126, 78], [132, 60]) }, { prop: 'lever:158,16', set: 'seat' }),
-  'treadmill': WALK.map((w) => ({ ...up(w, -7), set: 'mill' })),
+  'treadmill': WALK.map((w) => ({ ...up(w, -7), set: 'mill' })), 'treadmill-run': RUN.map((w) => ({ ...up(w, -7), set: 'mill' })),
   'elliptical': two({}, { ...WALK[0], ...arms([116, 58], [134, 52]), e2: [108, 62], a2: [122, 66], f1: [122, 130], f2: [80, 130] }, { ...WALK[1], ...arms([108, 62], [122, 66]), e2: [116, 58], a2: [134, 52], f2: [122, 130], f1: [80, 130] }, { set: 'ellip' }),
   'bike': two({ ...SIDE, p: [84, 82], n: [101, 45], h: [108, 29], ...arms([118, 60], [138, 64]) }, { k1: [110, 84], f1: [104, 106], k2: [106, 100], f2: [102, 126] }, { k1: [106, 100], f1: [102, 126], k2: [110, 84], f2: [104, 106] }, { set: 'bike' }),
   'brisk-walk': WALK, '@run': RUN,

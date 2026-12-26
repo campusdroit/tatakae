@@ -10,6 +10,7 @@
 //  · pas de déficit si l'IMC est sous 20, dès 70 ans, ou avec une maladie suivie ;
 //  · déficit de 15 % et 500 kcal au plus, jamais sous le métabolisme de base ni sous FLOOR ;
 //  · le déficit n'augmente jamais tout seul, surtout pas quand la perte ralentit.
+import { legsOf } from './distance.js';
 import { addDays, diffDays } from './dates.js';
 
 export const GOALS = {
@@ -42,7 +43,7 @@ const ok = (v, a, b) => Number.isFinite(Number(v)) && v !== null && v !== '' && 
 // ---------- Entraînements ----------
 // MET moyens, arrondis (Compendium of Physical Activities) : douce, modérée, soutenue
 const MET = { run: [6, 8, 10], hike: [4.5, 6, 7.5], walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5, 5, 7], team: [4, 7, 8], yoga: [2.5, 3, 4], racket: [4.5, 5.5, 7], pilates: [2.5, 3, 4], other: [3, 4.5, 6], workout: [3.5, 4.5, 6] };
-const metOf = (w) => (w.activity === 'run' ? runMet(w) : (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1]);
+const metOf = (w) => millMet(w) || (w.activity === 'run' ? runMet(w) : (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1]);
 // Course : l'équation de l'ACSM (0,2 ml d'oxygène par kg et par mètre couru, 0,1 marché) dès que la distance est
 // connue. En dessous de 7 km/h de moyenne, la sortie mêle marche et course : le coût passe de l'un à l'autre.
 function runMet(w) {
@@ -51,9 +52,20 @@ function runMet(w) {
   const r = w.run; if (r?.runSec + r?.walkSec > 0) return (r.runSec * 8 + r.walkSec * 3.5) / (r.runSec + r.walkSec);
   return MET.run[(w.intensity || 2) - 1];
 }
+// Tapis : mêmes équations de l'ACSM avec la pente (marche 1,8 et course 0,9 ml par kg et par mètre, multipliés par la pente).
+// Sans distance, la pente ne se compte pas : on garde l'effort ressenti.
+function millMet(w) {
+  if (!w.mill || w.run?.test) return 0; const sec = w.sec || w.minutes * 60; const v = w.meters > 0 && sec > 0 ? (w.meters / sec) * 3.6 : 0; if (!(v >= 1 && v <= 24)) return 0;
+  const k = Math.max(0, Math.min(1, w.activity === 'run' ? (v - 4) / 3 : v - 7)); return 1 + ((0.1 + 0.1 * k + (1.8 - 0.9 * k) * ((w.mill.inc || 0) / 100)) * v * (1000 / 60)) / 3.5;
+}
+// Effort au-dessus du repos, en MET × minutes. Séance en salle : le tapis mesuré à part, le reste comme du renforcement.
+function net(w, min) {
+  const legs = legsOf(w); if (!legs.length) return (metOf(w) - 1) * min; const own = legs.reduce((s, l) => s + l.minutes, 0); const k = Math.min(1, min / own);
+  return legs.reduce((s, l) => s + (metOf(l) - 1) * l.minutes, 0) * k + (metOf(w) - 1) * Math.max(0, min - own);
+}
 // Énergie dépensée en plus du repos pendant une activité : ordre de grandeur, à 20 % près au mieux
 export function activityKcal(w, kg) {
-  if (!(kg > 0) || !(w.minutes > 0)) return null; const k = ((metOf(w) - 1) * kg * w.minutes) / 60; const r = (x) => Math.round(x / 10) * 10; return k < 10 ? null : { mid: k, lo: r(k * 0.8), hi: r(k * 1.2) };
+  if (!(kg > 0) || !(w.minutes > 0)) return null; const k = (net(w, w.minutes) * kg) / 60; const r = (x) => Math.round(x / 10) * 10; return k < 10 ? null : { mid: k, lo: r(k * 0.8), hi: r(k * 1.2) };
 }
 export const WINDOW = 28;
 // Moyenne par jour sur 4 semaines, à partir des séances réellement notées
@@ -64,7 +76,7 @@ export function loggedSport(workouts, kg, today, skip = () => false) {
   const all = workouts.filter((w) => w.date <= today && w.minutes > 0 && !skip(w.date)); const list = all.filter((w) => w.date >= from);
   const first = all.reduce((m, w) => (w.date < m ? w.date : m), today); let days = 0; for (let d = first > from ? first : from; d <= today; d = addDays(d, 1)) if (!skip(d)) days++;
   const enough = days >= 14 && list.length >= 3;
-  const kcal = list.reduce((s, w) => s + ((metOf(w) - 1) * kg * Math.min(w.minutes, 240)) / 60, 0);
+  const kcal = list.reduce((s, w) => s + (net(w, Math.min(w.minutes, 240)) * kg) / 60, 0);
   return { enough, perDay: days ? kcal / Math.max(days, 14) : 0, count: list.length, perWeek: (list.length / Math.max(days, 14)) * 7, minutes: list.reduce((s, w) => s + w.minutes, 0) / (Math.max(days, 14) / 7) };
 }
 export const declaredSport = ({ n = 0, min = 0, intensity = 2 } = {}, kg) => ((MET.workout[intensity - 1] - 1) * kg * ((n * min) / 60)) / 7;
