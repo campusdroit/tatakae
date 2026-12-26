@@ -88,12 +88,16 @@ export function buildList(plan, dates, weekDates, cx) {
   const shop = { ...emptyShop(), ...(plan.shopping || {}) };
   const { bought = {}, delta = {}, removed = {}, want = {} } = shop; const old = legacyChecked(shop);
   const scope = new Set(dates); const map = demand(plan, weekDates, cx); const pantry = cx.pantry || {};
-  for (const e of shop.extras || []) {
+  // cx.stock (js/core/month.js) : ce qu'il reste au premier jour, achats compris. Sans lui, on compte sur les placards et les achats de la semaine.
+  const st = cx.stock; const has = (k) => (st ? st.get(k) || 0 : pantry[k] && pantry[k].qty !== 0 ? 1 : 0);
+  // Un ajout à la main déjà acheté est réglé : il ne revient pas quand le stock baisse
+  const settled = (e, k) => st && (e.checked || (bought[k] && (!e.at || !bought[k].at || e.at <= bought[k].at)));
+  if (!cx.second) for (const e of shop.extras || []) {
     const p = parseEntry(e.name); const id = resolve(p.name) || resolve(e.name); const key = id || `x:${norm(p.name) || norm(e.name)}|`;
     const cur = map.get(key) || { key, id, name: id ? ING[id].n : p.name, u: id ? ING[id].u : '', aisle: id ? ING[id].a : 'extra', uses: [] };
     let q = id ? (p.q ? toBase(id, p.q, p.unit) : null) : p.q;
     if (!id && p.unit) { cur.label = [...(cur.label ? [cur.label] : []), `${String(p.q).replace('.', ',')} ${p.unit}`].join(' + '); q = null; }
-    cur.extras = [...(cur.extras || []), { id: e.id, q, checked: e.checked }];
+    cur.extras = [...(cur.extras || []), { id: e.id, q, checked: e.checked, ...(settled(e, key) ? { settled: true } : {}) }];
     map.set(key, cur);
   }
   // Produits proches regroupés, à la demande : on garde celui qui coûte le moins au poids
@@ -101,7 +105,7 @@ export function buildList(plan, dates, weekDates, cx) {
   const families = Object.values(near).filter((g) => g.length > 1);
   if (cx.eco) for (const g of families) {
     const unit = (it) => { const p = priceOf(it.key, cx.store, cx); const w = gramsOf(ING[it.id]); return p && w ? p.per / w : Infinity; };
-    const keep = [...g].sort((a, b) => (bought[b.key] ? 1 : 0) - (bought[a.key] ? 1 : 0) || unit(a) - unit(b))[0]; const kw = gramsOf(ING[keep.id]);
+    const keep = [...g].sort((a, b) => (bought[b.key] ? 1 : 0) - (bought[a.key] ? 1 : 0) || (st ? has(b.key) - has(a.key) || 0 : 0) || unit(a) - unit(b))[0]; const kw = gramsOf(ING[keep.id]);
     for (const it of g) if (it !== keep) {
       const f = gramsOf(ING[it.id]) / kw; if (!f || !Number.isFinite(f)) continue;
       keep.uses.push(...it.uses.map((u) => ({ ...u, q: u.q * f }))); keep.extras = [...(keep.extras || []), ...(it.extras || []).map((e) => ({ ...e, q: e.q && e.q * f }))];
@@ -111,46 +115,49 @@ export function buildList(plan, dates, weekDates, cx) {
 
   const lines = []; const gone = [];
   for (const it of map.values()) {
-    const d = it.id && ING[it.id]; const b = bought[it.key]; const sum = (f) => it.uses.filter(f).reduce((s, u) => s + u.q, 0);
-    const extraQ = (it.extras || []).reduce((s, e) => s + (e.q || 0), 0);
+    const d = it.id && ING[it.id]; const b = cx.second ? null : bought[it.key]; const open = (it.extras || []).filter((e) => !e.settled); const sum = (f) => it.uses.filter(f).reduce((s, u) => s + u.q, 0);
+    const extraQ = open.reduce((s, e) => s + (e.q || 0), 0);
     const inScope = it.uses.filter((u) => scope.has(u.date) && !u.eaten);
     if (!inScope.length && !it.extras?.length && !b) continue;
     if (removed[it.key]) { gone.push({ key: it.key, name: it.name }); continue; }
-    const mate = d?.fam && (cx.eco || d.a === 'placard') ? Object.keys(pantry).find((k) => k !== it.key && ING[k]?.fam === d.fam) : null;
+    const mate = d?.fam && (cx.eco || d.a === 'placard') ? [...(st ? st.keys() : Object.keys(pantry))].find((k) => k !== it.key && ING[k]?.fam === d.fam && has(k)) : null;
     const stock = pantry[it.key] || (mate && pantry[mate]);
-    const have = !stock ? 0 : stock.qty == null ? Infinity : stock.qty;
-    const base = (q) => Math.max(0, q + extraQ + (delta[it.key] || 0) - have);
+    const have = !st ? (!stock ? 0 : stock.qty == null ? Infinity : stock.qty)
+      : !d?.fam || !mate ? has(it.key) : [...st].reduce((s, [k, q]) => s + (k === it.key ? q : ING[k]?.fam === d.fam ? (q * gramsOf(ING[k])) / gramsOf(d) : 0), 0);
+    const dq = cx.second ? 0 : st && b ? (delta[it.key] || 0) - Math.max(0, b.delta || 0) : delta[it.key] || 0;
+    const base = (q) => Math.max(0, q + extraQ + dq - have);
     let need = base(inScope.reduce((s, u) => s + u.q, 0));
     // Ajout à la main sans quantité, d'un produit absent des menus : un format courant
-    if (it.extras?.length && !inScope.length && !extraQ && !delta[it.key] && !have) need = d?.pack || 1;
+    if (open.length && !inScope.length && !extraQ && !delta[it.key] && !have) need = d?.pack || 1;
     let rest = need;
     if (b && b.qty == null) rest = 0;
     // Ce qui a été acheté couvre les repas à partir du jour de l'achat
-    else if (b) rest = Math.min(need, Math.max(0, Math.max(base(sum((u) => u.date >= b.date)), it.extras?.length && !inScope.length ? need : 0) - b.qty));
+    else if (b && !st) rest = Math.min(need, Math.max(0, Math.max(base(sum((u) => u.date >= b.date)), it.extras?.length && !inScope.length ? need : 0) - b.qty));
     const legacy = !b && (it.extras?.length && !it.uses.length ? it.extras.every((e) => e.checked) : old.has(it.key));
     if (legacy || rest < EPS) rest = 0;
-    const buy = !rest ? 0 : d?.pack ? Math.ceil(rest / d.pack - EPS) * d.pack : !d || !['g', 'ml'].includes(d.u) ? Math.ceil(rest - EPS) : rest;
+    const buy = !rest ? 0 : d?.pack ? Math.ceil(rest / d.pack - EPS) * d.pack : !d || !['g', 'ml'].includes(d.u) ? Math.ceil(rest - EPS) : st ? Math.ceil(rest / 50 - EPS) * 50 : rest; // au détail : par 50 g
     const price = priceOf(it.key, cx.store, cx); const asked = want[it.key] || it.extras?.length || delta[it.key];
     // Facultatif partout, ou produit qui se garde et acheté il y a peu : on demande avant de compter un achat
     const optional = inScope.length > 0 && inScope.every((u) => u.opt); const last = cx.recent?.[it.key];
     const recent = last && ASIA[it.key] && ASIA[it.key].keep >= 30 && diffDays(last, cx.today) <= ASIA[it.key].keep ? last : null;
     const status = b || legacy ? (rest ? 'buy' : 'done') : need < EPS ? 'have' : (d?.a === 'placard' && !want[it.key] && !it.extras?.length) || ((optional || recent) && !asked) ? 'check' : 'buy';
-    lines.push({ ...it, need, rest, buy, status, optional, recent, bought: b, legacy, price, cost: price && buy ? price.per * buy : null, stock, mate,
+    lines.push({ ...it, have, need, rest, buy, status, optional, recent, bought: b, legacy, price, cost: price && buy ? price.per * buy : null, stock, mate,
       recipes: [...new Set(inScope.map((u) => u.r))], auto: inScope.reduce((s, u) => s + u.q, 0) + extraQ });
   }
   // Achats dont la recette a quitté les menus : ils restent dans le suivi du budget
   const seen = new Set(lines.map((l) => l.key));
-  for (const [key, b] of Object.entries(bought)) if (!seen.has(key) && !removed[key]) lines.push({ key, id: ING[key] ? key : null, name: b.name || ING[key]?.n || 'Article', u: ING[key]?.u || '', aisle: ING[key]?.a || 'extra', uses: [], recipes: [], need: 0, rest: 0, buy: 0, status: 'done', bought: b, price: null, cost: null, auto: 0 });
+  if (!cx.second) for (const [key, b] of Object.entries(bought)) if (!seen.has(key) && !removed[key]) lines.push({ key, id: ING[key] ? key : null, name: b.name || ING[key]?.n || 'Article', u: ING[key]?.u || '', aisle: ING[key]?.a || 'extra', uses: [], recipes: [], need: 0, rest: 0, buy: 0, status: 'done', bought: b, price: null, cost: null, auto: 0 });
   return { lines, gone, families: families.map((g) => g.map((x) => x.name)) };
 }
 
 export function totals(list) {
-  const t = { est: 0, unknown: 0, check: 0, buy: 0, done: 0, own: 0 };
+  const t = { est: 0, unknown: 0, check: 0, checkUnknown: 0, all: 0, frozen: 0, buy: 0, done: 0, own: 0 };
   for (const l of list.lines) {
-    if (l.status === 'buy') { t.buy++; if (l.cost == null) t.unknown++; else t.est += l.cost; if (inStore(l.price)) t.own++; }
+    if (l.status === 'buy') { t.buy++; if (l.cost == null) t.unknown++; else t.est += l.cost; if (inStore(l.price)) t.own++; if (l.aisle === 'surgeles') t.frozen += Math.round(l.buy / (ING[l.id]?.pack || l.buy)); }
     if (l.status === 'done') t.done++;
-    if (l.status === 'check') t.check += l.cost || 0;
+    if (l.status === 'check') { t.check += l.cost || 0; if (l.cost == null && l.buy) t.checkUnknown++; }
   }
+  t.all = t.est + t.check; // tout ce qui peut passer en caisse, « à vérifier » compris
   return t;
 }
 const fr = new Intl.Collator('fr');
@@ -162,9 +169,12 @@ export function groupByAisle(all) {
 }
 
 // ---------- Suivi du budget ----------
-export const purchases = (plan) => Object.entries(plan.shopping?.bought || {}).map(([key, b]) => ({ key, ...b }));
+// Achats cochés, plus les dépenses notées à la main et les tickets (`spend`). Un produit couvert par un ticket (`rc`) n'est pas compté deux fois.
+export const purchases = (plan) => [...Object.entries(plan.shopping?.bought || {}).filter(([, b]) => !b.rc).map(([key, b]) => ({ key, ...b, plan: plan.id })), ...(plan.shopping?.spend || []).map((s) => ({ ...s, spend: true, plan: plan.id }))];
+// Période du budget : le mois, sauf si un montant a été choisi pour une semaine ou des dates précises
+export const budgetMode = (b) => (b?.mode === 'week' && b.week ? 'week' : b?.mode === 'custom' && b.custom?.amount ? 'custom' : 'month');
 export function budgetFor(budget, plan, plans, weekDates, today) {
-  const mode = budget?.mode || 'week'; const b = budget?.[mode]; const amount = mode === 'custom' ? b?.amount : b;
+  const mode = budgetMode(budget); const b = budget?.[mode]; const amount = mode === 'custom' ? b?.amount : b;
   let from = weekDates[0]; let to = weekDates[6]; let rows = purchases(plan);
   if (mode !== 'week') {
     if (mode === 'month') { const ref = today >= from && today <= to ? today : from; from = `${ref.slice(0, 7)}-01`; to = addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1); } else { from = b?.from || from; to = b?.to || to; }
@@ -275,6 +285,9 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   const pools = Object.fromEntries(SLOTS.map((s) => [s, candidates(s, profile, cx.today).filter((r) => !MEAL_OF[s] || r.servings === 1)])); const any = (l) => l[Math.floor(rnd() * l.length)];
   const favs = new Set(profile.favRecipes || []); const likes = (profile.likes || []).map(norm).filter(Boolean);
   const liked = Object.fromEntries(RECIPES.map((r) => { const t = ` ${norm(r.name)} ${r.ingredients.map((i) => norm(i[2])).join(' ')} `; return [r.id, likes.some((l) => t.includes(` ${l} `))]; }));
+  // Budget promis (cx.strict) : pas de recette dont un prix est inconnu, sauf produit déjà là
+  if (cx.strict) for (const s of SLOTS) { const l = pools[s].filter((r) => parts(r).every((x) => x.opt || priceOf(x.key, cx.store, cx) || cx.stock?.get(x.key) > 0)); if (l.length) pools[s] = l; }
+  const costOf = (t) => (cx.strict ? t.all : t.est);
   const singles = pools.lunch.filter((r) => r.servings === 1 && r.time <= 25); const filler = () => any(singles.length ? singles : pools.lunch);
   if (!pools.lunch.length) return null;
   // Trop cher : on pioche plus souvent dans le tiers le moins coûteux, sinon un petit budget se cherche au hasard
@@ -297,7 +310,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   let weight = 4; // souple d'abord, pour garder de la variété ; strict à la dernière passe si ça dépasse encore
   const score = (p) => {
     const fed = target ? dates.reduce((s, d) => s + planGap(p.days[d], target), 0) * 2.5 : 0; // repère énergétique : compte, mais moins que le budget
-    const t = planCost(p, dates, weekDates, cx); const seen = {}; const cooked = []; let x = fed + Math.max(0, t.est + t.unknown * 3 - budget * 0.99) * weight + t.est * 0.06 + t.unknown * 0.6; // un prix inconnu n'est pas gratuit
+    const t = planCost(p, dates, weekDates, cx); const seen = {}; const cooked = []; let x = fed + Math.max(0, costOf(t) + t.unknown * 3 - budget * 0.99) * weight + costOf(t) * 0.06 + t.unknown * 0.6 + (cx.strict && profile.freezer !== 'grand' ? Math.max(0, t.frozen - 3) * 1.5 : 0); // un prix inconnu n'est pas gratuit
     for (const d of weekDates) for (const s of SLOTS) {
       const m = p.days[d]?.[s]; const r = m && R[m.r]; if (!r) continue; const main = s === 'lunch' || s === 'dinner';
       if (m.leftover) continue;
@@ -319,10 +332,10 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   let cur = p0; let sc = score(cur); let best = cur; let bs = sc; const start = now(); let i = 0; const N = 5000; const ROUNDS = 4;
   for (; i < N * ROUNDS && slots.length && now() - start < ms; i++) {
     if (i && i % N === 0) {
-      if (i === N * (ROUNDS - 1)) { if (bs.t.est <= budget) break; weight = 14; bs = score(best); }
+      if (i === N * (ROUNDS - 1)) { if (costOf(bs.t) <= budget) break; weight = 14; bs = score(best); }
       cur = best; sc = bs;
     } // nouvelle passe depuis le meilleur menu trouvé
-    const [d, s] = any(slots); const r = any(sc.t.est > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N) ? low[s] : pools[s]); if (!r) continue;
+    const [d, s] = any(slots); const r = any(costOf(sc.t) > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N) ? low[s] : pools[s]); if (!r) continue;
     const p = copy(cur); const small = !MAIN.includes(s);
     // Petits-déjeuners et collations : reprendre le même plusieurs jours finit les paquets
     if (small && rnd() < 0.2) slots.forEach(([d2, s2]) => { if (s2 === s && rnd() < 0.7) p.days[d2][s] = { r: r.id }; });
@@ -331,7 +344,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
     if (n.x < sc.x || rnd() < Math.exp((sc.x - n.x) / (temp + 0.01))) { cur = p; sc = n; if (n.x < bs.x) { best = p; bs = n; } }
   }
   const changed = dates.flatMap((d) => SLOTS.filter((s) => best.days[d]?.[s]?.r !== plan.days[d]?.[s]?.r || !!best.days[d]?.[s]?.leftover !== !!plan.days[d]?.[s]?.leftover).map((s) => `${d}|${s}`));
-  return { plan: best, total: bs.t.est, unknown: bs.t.unknown, check: bs.t.check, fits: bs.t.est <= budget + 0.005, changed, tries: i };
+  return { plan: best, total: costOf(bs.t), unknown: bs.t.unknown, check: bs.t.check, fits: costOf(bs.t) <= budget + 0.005, changed, tries: i };
 }
 
 // Produits qui servent à plusieurs recettes : ce qui évite le gaspillage

@@ -121,7 +121,7 @@ export default {
         <section class="sec"><h2 style="margin-bottom:6px">Courses</h2><div class="list">
           <a class="list-item" href="#/reglages/enseignes"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Mes enseignes préférées</span><br><span class="subtle">${(p.stores || []).map((id) => esc(storeName(id, p))).join(', ') || 'Aucune choisie'}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/materiel"><span class="thumb sky">${icon('plate')}</span><span class="grow"><span class="nm">Mon matériel de cuisine</span><br><span class="subtle">${gearSummary()}</span></span>${icon('right', 'chev')}</a>
-          <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Mes placards</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
+          <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Ce que j’ai déjà</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
           ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>
 
         <section class="sec"><h2 style="margin-bottom:16px">Objectifs</h2>

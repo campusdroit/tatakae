@@ -159,7 +159,7 @@ function cook(u, c) {
   let pool = candidates(slot, state.profile).filter((r) => !u.without.some((g) => has(r, g)) && !(u.min && r.time > u.min) && !(u.quick && r.time > 15) && !(u.protein && !r.balance.includes('proteines')));
   const hits = (r) => u.with.filter((g) => has(r, g)).length;
   if (u.with.length) pool = pool.filter(hits);
-  const info = (r) => { const need = parts(r).filter((x) => x.aisle !== 'placard'); const got = need.filter((x) => pantry[x.key] || u.with.some((g) => g.ids.includes(x.id))); return { r, got, miss: need.filter((x) => !got.includes(x)), v: hits(r) * 10 + got.length * 2 - need.length * 0.6 - r.time / 30 - (used.has(r.id) && !u.with.length ? 20 : 0) }; };
+  const info = (r) => { const need = parts(r).filter((x) => x.aisle !== 'placard'); const got = need.filter((x) => (pantry[x.key] && pantry[x.key].qty !== 0) || u.with.some((g) => g.ids.includes(x.id))); return { r, got, miss: need.filter((x) => !got.includes(x)), v: hits(r) * 10 + got.length * 2 - need.length * 0.6 - r.time / 30 - (used.has(r.id) && !u.with.length ? 20 : 0) }; };
   const best = pool.map(info).filter((x) => x.r.id !== cur?.id || free).sort((a, b) => b.v - a.v).slice(0, 3);
   const names = (l) => l.map((x) => esc(low(x.name))).join(', ');
   const ask = [u.with.length && `avec ${esc(u.with.map((g) => g.said).join(', '))}`, u.without.length && `sans ${esc(u.without.map((g) => g.said).join(', '))}`, u.min && `en ${u.min} min ou moins`, !u.min && u.quick && 'en 15 min ou moins', u.protein && 'avec des protéines'].filter(Boolean).join(', ');
@@ -170,7 +170,7 @@ function cook(u, c) {
   }
   if (u.with.length > 1 && best.length && hits(best[0].r) < u.with.length) out.push(note('Aucune recette ne réunit tout ce que tu as cité : voici les plus proches.'));
   if (u.without.length) out.push(note('Je lis les ingrédients des recettes, pas les allergènes ni les traces. En cas d’allergie, vérifie toujours les étiquettes.'));
-  else if (!Object.keys(pantry).length && !u.with.length) out.push(note(`Remplis ${link('nutrition/placards', 'Mes placards')} et je partirai de ce que tu as déjà.`));
+  else if (!Object.keys(pantry).length && !u.with.length) out.push(note(`Remplis ${link('nutrition/placards', 'Ce que j’ai déjà')} et je partirai de ce que tu as déjà.`));
   return out.join('');
 }
 function craving(u) { // même moteur que la page « J'ai envie de… » : goûts et matériel respectés
@@ -324,12 +324,12 @@ const unknown = () => `${p('Je n’ai pas compris ta question, et je préfère t
 
 // « J'ai 20 € pour mes courses cette semaine »
 function budget(u) {
-  const n = u.euros;
-  return `<p>${n ? `Avec <b>${n.replace('.', ',')} €</b>, je peux te` : 'Je peux te'} composer des menus et la liste de courses qui va avec, en tenant compte de tes placards et de tes repas pris ailleurs.</p>
-    <p><a href="#/nutrition/budget${n ? `?montant=${n}` : ''}">Composer mes courses</a></p>
+  const n = u.euros; const month = /\bmois\b|\bmensuel\w*/.test(u.q);
+  return `<p>${n ? `Avec <b>${n.replace('.', ',')} €</b>${month ? ' pour le mois' : ''}, je peux te` : 'Je peux te'} composer des menus et la liste de courses qui va avec, en tenant compte de ce que tu as déjà et de tes repas pris ailleurs.</p>
+    <p><a href="#/nutrition/budget${n ? `?${month ? 'mois' : 'montant'}=${n}` : ''}">${month || !n ? 'Préparer mon mois' : 'Préparer ces courses'}</a></p>
     <p class="subtle">Les prix sont des estimations à partir de relevés réels, pas les prix du jour.</p>`;
 }
-const shopping = () => `${p('Ta liste suit tes menus de la semaine et enlève ce que tu as déjà dans tes placards.')}${p(`${link('nutrition/courses', 'Voir ma liste')} · ${link('nutrition/budget', 'Composer selon un budget')}`)}`;
+const shopping = () => `${p('Ta liste suit tes menus de la semaine et enlève ce que tu as déjà chez toi.')}${p(`${link('nutrition/courses', 'Voir ma liste')} · ${link('nutrition/budget', 'Préparer mon mois')}`)}`;
 
 function outside() {
   return `<p>Aucun souci, ton planning s’adapte. Touche le repas concerné et choisis CROUS, restaurant, commande… Les ingrédients devenus inutiles quittent la liste de courses, tes autres repas ne bougent pas.</p>

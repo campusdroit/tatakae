@@ -29,7 +29,7 @@ export const DEFAULT_PROFILE = {
   waterGoalGlasses: 6,
   sleepGoalHours: 7.5,
   people: 1,               // nombre de personnes pour les courses
-  budget: { mode: 'week', week: null, month: null, custom: null }, // courses ; custom : { amount, from, to }
+  budget: { mode: 'month', week: null, month: null, custom: null }, // courses ; le mois est la période principale ; custom : { amount, from, to }
   stores: [],              // enseignes préférées, dans l'ordre
   customStores: [],        // { id, name }
   favRecipes: [],
@@ -37,6 +37,8 @@ export const DEFAULT_PROFILE = {
   cravings: [],            // envies notées : { id, text }
   eatOut: { lunch: [], dinner: [] }, // jours (numéro JS) des repas au CROUS chaque semaine
   crousPrice: null,        // prix habituel d'un repas au CROUS
+  shopDays: [],            // jours de courses habituels (numéro JS), facultatif : simple indication
+  freezer: 'petit',        // 'petit' : trois sachets surgelés à la fois au plus | 'grand'
   foodBudget: null,        // budget alimentaire global du mois, facultatif
   physio: null,            // coach : { mode: cycle|irregular|hormonal|none|off, typical (jours), at } ; le cycle se lit dans les jours notés
   gym: false,              // inscription en salle ; sinon tout reste faisable à la maison

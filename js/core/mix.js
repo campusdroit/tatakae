@@ -5,7 +5,7 @@ import { diffDays } from './dates.js';
 
 // Budget courses ramené à une semaine et à une personne : 'petit' | 'moyen' | 'large'
 export function budgetLevel(profile) {
-  const b = profile.budget; const mode = b?.mode || 'week'; let w = null;
+  const b = profile.budget; const mode = b?.mode || 'month'; let w = null;
   if (mode === 'week') w = b?.week; else if (mode === 'month') w = b?.month ? b.month / 4.35 : null; else if (b?.custom?.amount && b.custom.from && b.custom.to) w = (b.custom.amount * 7) / Math.max(1, diffDays(b.custom.from, b.custom.to) + 1);
   if (!w) return 'moyen'; const per = w / Math.max(1, profile.people || 1);
   return per < 28 ? 'petit' : per <= 50 ? 'moyen' : 'large';

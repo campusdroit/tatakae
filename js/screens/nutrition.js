@@ -12,6 +12,7 @@ import { esc, toast, openSheet } from '../core/ui.js';
 import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, usual, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
+import { purchasesView, monthActions, monthChanges } from './month.js';
 import { shoppingView, composeView, pantryView, asiaView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
 import { planningView, spendingView, planningActions, planningChanges, outsideSheet, askRegen, mealName, tag } from './planning.js';
 import { recipeNut, eatenMeal, recipeItems, nutOf, scaleNut, planNut, topUps, r50 } from '../core/intake.js';
@@ -93,7 +94,7 @@ async function weekView() {
       ['nutrition/envies', 'love', 'coral', 'J’ai envie de…', 'Selon ton envie et ta cuisine'],
       ['nutrition/planning', 'calendar', 'plum', 'Planning', 'CROUS, repas dehors, changements'],
       ['nutrition/recettes', 'book', 'coral', 'Recettes', `${RECIPES.filter((r) => isFor(r, state.profile)).length} idées`],
-      ['nutrition/courses', 'cart', 'sage', 'Courses', 'Sans doublons, avec ton budget'],
+      ['nutrition/courses', 'cart', 'sage', 'Courses', 'Ma liste et mon budget mensuel'],
       ['nutrition/planb', 'bolt', 'sun', 'Plan B', 'En moins de 10 minutes'],
     ])}<button class="txt-btn" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`), sec('Comprendre et suivre', hub([
       ['nutrition/journal', 'list', 'sky', 'Mon suivi', 'Repas notés, jour par jour'],
@@ -304,6 +305,7 @@ export default {
     if (view === 'planning') return planningView();
     if (view === 'depenses') return spendingView();
     if (view === 'budget') return composeView(query);
+    if (view === 'achats') return purchasesView();
     if (view === 'placards') return pantryView();
     if (view === 'epicerie') return asiaView();
     if (view === 'envies') return cravingsView(query);
@@ -345,8 +347,8 @@ export default {
     recEat: (el) => eatRecipe(R[el.dataset.id]),
     way(el) { way = Number(el.dataset.v); app.refresh(); },
     portions(el) { portions = Math.max(1, Math.min(12, portions + Number(el.dataset.d))); app.refresh(); },
-    ...shoppingActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
+    ...shoppingActions, ...monthActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
   },
-  changes: { ...shoppingChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
+  changes: { ...shoppingChanges, ...monthChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
   mount: shoppingMount,
 };

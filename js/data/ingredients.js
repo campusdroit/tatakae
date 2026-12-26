@@ -233,3 +233,19 @@ export const PANTRY = [
   ['frais', 'Produits frais', ['oeuf', 'lait', 'fromage-blanc', 'beurre', 'parmesan', 'emmental', 'cheddar', 'mozzarella', 'ricotta', 'fromage-frais', 'cottage', 'yaourt', 'creme', 'tofu', 'lardons', 'steak-hache', 'oignon', 'ail', 'chou', 'carotte', 'pomme-de-terre', 'banane', 'pomme', 'poire', 'orange', 'clementine', 'skyr', 'yaourt-fruits']],
   ['surgeles', 'Produits surgelés', ['poisson-blanc', 'epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges']],
 ];
+
+// ---------- Ce qu'on met dans le panier ----------
+// Mot courant du conditionnement ; sinon « paquet ». Au détail (pas de `pack`) : pièces ou poids.
+const PACK_WORD = Object.fromEntries(Object.entries({
+  'boîte': 'oeuf poisson-blanc tomates-concassees cacao bouillon sucre', barquette: 'dinde dinde-hachee poulet poulet-cuit steak-hache saumon-cru lardons blanc-dinde jambon jambon-cru tomates-cerises', bouteille: 'lait huile huile-olive sauce-soja ketchup vinaigrette creme-balsamique mirin huile-sesame',
+  pot: 'fromage-blanc ricotta fromage-frais cottage skyr miel moutarde beurre-cacahuete miso gochujang pate-curry olives', brique: 'coulis lait-coco creme', sachet: 'parmesan emmental legumes-surgeles epinards haricots-verts brocoli fruits-rouges amandes nori wakame sesame dashi', lot: 'yaourt yaourt-fruits compote',
+  tablette: 'chocolat curry-japonais', plaquette: 'beurre', boule: 'mozzarella', 'tête': 'ail', flacon: 'gingembre herbes curry paprika cumin cannelle origan poivre',
+}).flatMap(([w, ids]) => ids.split(' ').map((id) => [id, w])));
+// 640 g de pâtes, vendues par 500 g → « 2 paquets de 500 g »
+export function packLabel(id, buy, u = '') {
+  const d = ING[id]; if (!buy) return ''; if (!d) return showQty(buy, u);
+  if (!d.pack) return d.u === 'g' || d.u === 'ml' ? `env. ${showQty(buy, d.u)}` : showQty(buy, d.u);
+  if (d.pack === 1) return showQty(buy, d.u);
+  const n = Math.max(1, Math.round(buy / d.pack)); const w = PACK_WORD[id] || 'paquet';
+  return id === 'ail' ? `${n} tête${n > 1 ? 's' : ''}` : `${n} ${w}${n > 1 ? 's' : ''} de ${showQty(d.pack, d.u)}`;
+}

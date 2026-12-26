@@ -206,3 +206,5 @@ export async function regenerateWeekPlan(k) {
 }
 export const allPlans = () => db.all('plans');
 export const savePlan = (plan) => db.put('plans', plan);
+// Menus d'une semaine sans rien enregistrer : sert à préparer un mois avant de l'adopter
+export async function draftWeekPlan(k, target = null) { const ws = weekStart(k); return keepPortions(await db.get('plans', ws) || adaptedWeekPlan(ws, state.profile, state.settings, '', null, target)); }
