@@ -5,6 +5,7 @@ import { fmtNum, plural } from './ui.js';
 import { EX } from '../data/exercises.js';
 import { exHistory, topKg, kgText } from './training.js';
 import { weekSummary } from './stats.js';
+import { distGains } from './distance.js';
 
 const ROUND = [1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 400, 500];
 const aid = (id) => (id === 'assisted-pullup' ? -1 : 1); // aux tractions assistées, moins d'aide est un progrès
@@ -25,6 +26,7 @@ const say = (id, b, mode) => {
 // Exercices où la séance `w` dépasse tout ce qui a été noté avant elle.
 // Une première fois n'est pas un record, et un exercice douloureux n'est jamais fêté.
 export function gains(w, before) {
+  if (w.kind === 'activity') return distGains(w, before);
   const ids = [...new Set((w.ex || []).map((i) => i.ex).concat((w.results || []).map((r) => r.exId)))].filter((id) => EX[id]);
   const older = before.filter((x) => x.id !== w.id); const out = [];
   for (const id of ids) {

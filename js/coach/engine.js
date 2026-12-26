@@ -12,6 +12,7 @@ import { candidates } from '../core/shopping.js';
 import { understand as readCraving, search } from '../core/cravings.js';
 import { musclesOf, monthReport } from '../core/report.js';
 import { limits, nextStep, walksOf } from '../core/walk.js';
+import * as run from '../core/run.js';
 import { weightTrend } from '../core/energy.js';
 import { paused, current } from '../core/pause.js';
 import { EX } from '../data/exercises.js';
@@ -70,7 +71,8 @@ function nextSession(u, c) {
     const n = diffDays(t, d); const w = plannedWorkout(d, state.profile);
     const done = n === 0 ? workoutsOn(t, c.workouts) : [];
     if (done.length) return `${p(`Aujourd’hui, c’est déjà fait : <b>${esc(done[0].title || 'une activité')}</b>. Le reste de la journée peut être du repos.`)}${upcoming(1)}`;
-    if (w) return sessionLine(w, d, n);
+    const r = runOnDay(d, c); const jog = r ? p(`${w ? 'Et une' : `${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : dayName(d)} : une`} course à pied, <b>${esc(low(r.s.name))}</b>. ${link('sport/course', 'Voir la course')}`) : runLater(d) ? p(`${w ? 'C’est aussi' : `${n === 1 ? 'Demain' : dayName(d)} : c’est`} un jour de course à pied. La séance se précise lundi, selon ta semaine. ${link('sport/course', 'Voir le programme')}`) : '';
+    if (w) return sessionLine(w, d, n) + jog; if (jog) return jog;
     return `${p(`Rien de prévu ${ahead(n, d)}, c’est un jour de repos. Une marche ou des étirements restent possibles si tu en as envie.`)}${upcoming(n + 1)}`;
   }
   return upcoming(workoutsOn(t, c.workouts).length ? 1 : 0) || `${p('Aucun jour de sport n’est choisi pour le moment.')}${p(`${link('reglages', 'Choisir mes jours')} · ${link('sport', 'Lancer une séance maintenant')}`)}`;
@@ -222,6 +224,19 @@ function walking(c) {
     ${lim.gentle ? p('D’après ce que tu as noté, je reste sur des allures douces.') : step ? p(`Tes derniers parcours se sont bien passés : tu peux essayer « ${esc(step.to.name)} » si tu en as envie.`) : ''}${p(link('sport/marche', 'Choisir une marche'))}`;
 }
 
+const freeze = (d) => paused('seances', d); const legs = () => run.runLimits({ injuries: state.profile.injuries, flags: state.nutri?.flags, restricted: state.walkPrefs?.restricted, cleared: state.run.cleared });
+const runOnDay = (d, c) => { if (legs().stop) return null; const x = run.plannedOn(run.sync(state.run, c.workouts, today(), freeze) || state.run, d, c.workouts, today(), freeze); return x && !x.done ? x : null; };
+// La semaine prochaine n'est décidée que lundi, selon celle-ci : on annonce le jour, pas le contenu
+const runLater = (d) => !legs().stop && run.on(state.run) && !state.run.finished && weekStart(d) > weekStart(today()) && state.run.days.includes(jsDay(d)) && !freeze(d);
+function running(u, c) {
+  const lim = legs(); const r = state.run; const v = run.vmaNow(r, c.workouts);
+  if (lim.stop) return `${p('D’après ce que tu as noté, demande d’abord l’avis d’un médecin ou d’un kiné avant de courir : la course ajoute des chocs.')}${p(`${link('sport/marche', 'Marcher en attendant')} · ${link('sport/course', 'Ouvrir la course à pied')}`)}`;
+  if (/\bvma\b|\ballures?\b/.test(u.q)) return `${p(v ? `Ta VMA ${v.known ? 'indiquée' : 'estimée'} est de <b>${fmt1(v.v)} km/h</b>, le ${pday(v.date)}. C’est un repère de terrain, pas une mesure de laboratoire.` : 'La VMA est la vitesse à laquelle ton corps utilise le plus d’oxygène. Elle s’estime avec un test de six minutes, et elle n’est pas nécessaire pour commencer.')}${p(`${link('sport/course/allures', 'Mes allures')} · ${link('sport/course/test', 'M’évaluer')}`)}`;
+  if (!run.on(r) || r.finished) return `${p('Je peux te proposer un programme progressif, même si tu n’as jamais couru : on alterne marche et course, deux ou trois fois par semaine.')}${p(link('sport/course', 'Ouvrir la course à pied'))}`;
+  let next = null; let at = null; for (let n = 0; n < 7 && !next; n++) { at = addDays(today(), n); next = runOnDay(at, c); }
+  return `${p(`Ton objectif : <b>${esc(low(run.GOALS[r.goal]))}</b>.`)}${p(next ? `Prochaine course : <b>${esc(low(next.s.name))}</b>, ${at === today() ? 'aujourd’hui' : dayName(at).toLowerCase()}, environ ${Math.round(run.totalSec(next.s.blocks) / 60)} min.` : freeze(today()) ? 'Ton programme est en pause, rien n’est attendu.' : 'Plus rien de prévu cette semaine, le repos fait partie de l’entraînement. La suite se précise lundi.')}${p(link('sport/course', 'Voir mon programme'))}`;
+}
+
 // ---------- Conseils ----------
 function motivation(c) {
   const wk = WK[c.plannedToday] || WK.A;
@@ -335,7 +350,7 @@ function learn(u) { // le parcours, l'étape où en est la personne, et rien de 
 const ANSWERS = {
   learn,
   crisis, emergency, foodCare, medical, periods, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
-  record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
+  record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), run: running, water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
   belly: (u) => (u.slim || /\bventre\b|\btaille\b|\btonique\b/.test(u.q) ? belly() : '') + (u.muscles ? muscle(u) : ''),
   pause: () => pauseTalk(), zone, craving, worked: (u, c) => worked(c), monthly: (u, c) => monthly(c), sick, otherPain, body, frequency: (u, c) => frequency(c),

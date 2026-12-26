@@ -16,6 +16,8 @@ import { BLOCKS, blockItems } from '../core/coaching.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
 import { guidedPath, guidedName } from './player.js';
+import { on as runOn, weekCount, GOALS as RUN_GOALS } from '../core/run.js';
+import { resumeRun } from './run.js';
 import { app } from '../app.js';
 
 const find = (id) => state.sessions.find((s) => s.id === id);
@@ -37,8 +39,9 @@ function row(s) {
 
 export function sessionsView() {
   const l = [...state.sessions].sort((a, b) => !!b.fav - !!a.fav || (b.updatedAt || 0) - (a.updatedAt || 0));
-  return page(banner({ tone: 'peach', back: 'sport', title: 'Mes séances', sub: 'Compose, règle, recommence autant que tu veux.', art: figure('goblet-squat' in EX && allowed(EX['goblet-squat']) ? 'goblet-squat' : 'band-pull-apart', { live: true }) }), `${liveBanner()}
+  return page(banner({ tone: 'peach', back: 'sport', title: 'Mes séances', sub: 'Compose, règle, recommence autant que tu veux.', art: figure('goblet-squat' in EX && allowed(EX['goblet-squat']) ? 'goblet-squat' : 'band-pull-apart', { live: true }) }), `${liveBanner()}${resumeRun()}
     ${kneeOffer()}
+    <a class="prog run-prog" href="#/sport/course"><span class="t"><h3>Course à pied</h3><span class="subtle">${runOn(state.run) ? `${esc(RUN_GOALS[state.run.goal])}, semaine ${Math.max(1, state.run.weeks.at(-1).i - state.run.start + 1)} sur ${weekCount(state.run)}` : 'Un programme pour apprendre à courir et progresser'}</span></span>${figure('@run')}</a>
     <div class="split"><div><section class="sec"><div class="stack-sm"><button class="btn block" data-a="sesNew">${icon('plus')} Créer une séance</button><button class="btn secondary block" data-a="sesPropose">${icon('spark')} M’en proposer une</button></div></section>
       ${sec('Mes séances', l.length ? `<div class="list">${l.map(row).join('')}</div>` : empty('Aucune séance pour l’instant. Crée la tienne, ou pars d’une proposition.', { art: 'sentier' }))}</div>
     <div>${sec('Mes programmes', `${state.programs.length ? `<div class="list">${state.programs.map((p) => `<button class="list-item" data-a="progEdit" data-id="${p.id}"><span class="grow"><span class="nm">${esc(p.name)}</span><br><span class="subtle">${p.active ? 'Actif, ' : ''}${DAY_LABELS.filter((d) => find(p.days[d.js])).map((d) => d.label).join(', ') || 'aucun jour choisi'}</span></span>${p.active ? '<span class="tag sage">Actif</span>' : ''}${icon('right', 'chev')}</button>`).join('')}</div>` : empty('Un programme place tes séances dans la semaine. Quand il est actif, il remplace les séances A, B et C sur l’accueil.', { art: 'carnet', row: true })}

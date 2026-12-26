@@ -12,7 +12,7 @@ function smooth(p) {
   let d = `M${p[0].X.toFixed(1)},${p[0].Y.toFixed(1)}`; for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${(p[i].X + h).toFixed(1)},${(p[i].Y + t[i] * h).toFixed(1)} ${(p[i + 1].X - h).toFixed(1)},${(p[i + 1].Y - t[i + 1] * h).toFixed(1)} ${p[i + 1].X.toFixed(1)},${p[i + 1].Y.toFixed(1)}`; } return d;
 }
 let gid = 0;
-export function lineChart(points, { color = 'var(--coral)', unit = '', height = 150, yMin, yMax, decimals = 1, label = '', goal = null } = {}) {
+export function lineChart(points, { color = 'var(--coral)', unit = '', height = 150, yMin, yMax, decimals = 1, label = '', goal = null, fmt: say = null, flip = false } = {}) {
   if (!points.length) return empty('Rien à afficher pour l’instant. La courbe commence dès ta première saisie.', { art: 'courbe' });
   const W = 320; const H = height; const padL = 30; const padR = 10; const padT = 12; const padB = 22;
   const xs = points.map((p) => parse(p.x).getTime());
@@ -23,12 +23,12 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
   const span = hi - lo; if (yMin == null) lo -= span * 0.15; if (yMax == null) hi += span * 0.15;
   const x0 = Math.min(...xs); const x1 = Math.max(...xs);
   const sx = (t) => (x1 === x0 ? (padL + W - padR) / 2 : padL + ((t - x0) / (x1 - x0)) * (W - padL - padR));
-  const sy = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const sy = (v) => padT + (flip ? (v - lo) / (hi - lo) : 1 - (v - lo) / (hi - lo)) * (H - padT - padB);
   const pts = points.map((p, i) => ({ X: sx(xs[i]), Y: sy(p.y), ...p }));
   const d = smooth(pts); const g = `ga${++gid}`;
   const area = pts.length > 1 ? `${d} L${pts[pts.length - 1].X.toFixed(1)},${H - padB} L${pts[0].X.toFixed(1)},${H - padB} Z` : '';
   const ticks = [lo, (lo + hi) / 2, hi];
-  const fmt = (v) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: decimals });
+  const fmt = say || ((v) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: decimals }));
   // bandes de survol : chaque point occupe l'espace jusqu'à mi-chemin de ses voisins
   const bands = pts.map((p, i) => {
     const left = i === 0 ? padL : (pts[i - 1].X + p.X) / 2;
@@ -40,7 +40,7 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
   const end = pts[pts.length - 1];
   return `<div class="chart-now num"><b>${fmt(end.y)}${esc(unit)}</b> le ${esc(shortDate(end.x))}</div><div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}">
     <svg viewBox="0 0 ${W} ${H}">
-      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W - padR}" y1="${sy(t)}" y2="${sy(t)}" ${t === lo ? 'class="base"' : ''}/>`).join('')}</g>
+      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W - padR}" y1="${sy(t)}" y2="${sy(t)}" ${t === (flip ? hi : lo) ? 'class="base"' : ''}/>`).join('')}</g>
       <g class="axis">
         ${ticks.map((t) => `<text x="${padL - 6}" y="${sy(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
         <text x="${padL}" y="${H - 4}">${esc(shortDate(points[0].x))}</text>
@@ -82,15 +82,16 @@ export function splitBar(rows, unit = '') {
     <div class="list">${rows.map((r) => `<div class="list-item"><i class="sb-k" style="--c:${r.c}"></i><span class="grow"><span class="nm">${r.l}</span><br><span class="subtle">${r.s}</span></span><b class="num sb-v">${r.t}${unit}</b></div>`).join('')}</div>`;
 }
 // Jours notés, avec la fourchette en fond. Un jour sans note reste vide : ce n'est pas un zéro.
-export function bandChart(rows, { lo, hi, unit = '', label = '' }) {
+export function bandChart(rows, { lo, hi, unit = '', label = '', exact = false }) {
   const W = 320; const H = 150; const L = 34; const B = 22; const T = 8; const max = Math.max(hi || 0, ...rows.map((r) => r.y || 0)) * 1.12;
   const step = (W - L - 6) / rows.length; const w = Math.max(1.8, Math.min(14, step - (step > 10 ? 4 : 1.6))); const c = Math.min(4, w / 2); const y = (v) => T + (1 - v / max) * (H - T - B); const n = (v) => Math.round(v).toLocaleString('fr-FR'); const g = `bc${++gid}`; const last = rows.reduce((a, r, i) => (r.y ? i : a), -1);
   return `<div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop class="bg-a" offset="0"/><stop class="bg-b" offset="1"/></linearGradient><linearGradient id="${g}n" x1="0" x2="0" y1="0" y2="1"><stop class="bn-a" offset="0"/><stop class="bn-b" offset="1"/></linearGradient></defs>
     ${lo ? `<rect class="bc-band" x="${L}" y="${y(hi)}" width="${W - L - 6}" height="${y(lo) - y(hi)}"/><g class="axis"><text x="${L - 5}" y="${y(hi) - 1}" text-anchor="end">${n(hi)}</text><text x="${L - 5}" y="${y(lo) + 10}" text-anchor="end">${n(lo)}</text></g>` : ''}
+    ${exact && last >= 0 ? (() => { const m = Math.max(...rows.map((r) => r.y || 0)); return `<g class="axis"><text x="${L - 5}" y="${y(m) + 4}" text-anchor="end">${m.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</text></g>`; })() : ''}
     <g class="grid"><line class="base" x1="${L}" x2="${W - 6}" y1="${H - B}" y2="${H - B}"/></g>
     ${rows.map((r, i) => { const x = L + step * (i + 0.5); return r.y ? `<path class="bc-bar" style="animation-delay:${Math.round((i / rows.length) * 260)}ms" fill="url(#${g}${i === last ? 'n' : ''})" d="M${x - w / 2},${H - B}V${y(r.y) + c}q0,${-c} ${c},${-c}h${w - 2 * c}q${c},0 ${c},${c}V${H - B}z"/>` : `<circle class="bc-none" cx="${x}" cy="${H - B - 5}" r="1.6"/>`; }).join('')}
     <g class="axis"><text x="${L}" y="${H - 5}">${esc(shortDate(rows[0].x))}</text><text x="${W - 6}" y="${H - 5}" text-anchor="end">${esc(shortDate(rows[rows.length - 1].x))}</text></g><line class="cross" y1="${T}" y2="${H - B}" style="display:none"/>
-    ${rows.map((r, i) => `<rect class="hit" x="${L + step * i}" y="0" width="${step}" height="${H}" data-tip="${esc(shortDate(r.x))} · ${r.y ? `env. ${n(r.y)}${esc(unit)}` : 'pas assez de notes'}" data-x="${L + step * (i + 0.5)}" data-y="${r.y ? y(r.y) : H - B - 8}"/>`).join('')}
+    ${rows.map((r, i) => `<rect class="hit" x="${L + step * i}" y="0" width="${step}" height="${H}" data-tip="${esc(shortDate(r.x))} · ${r.y ? (exact ? `${r.y.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}${esc(unit)}` : `env. ${n(r.y)}${esc(unit)}`) : exact ? 'rien de noté' : 'pas assez de notes'}" data-x="${L + step * (i + 0.5)}" data-y="${r.y ? y(r.y) : H - B - 8}"/>`).join('')}
   </svg><div class="chart-tip"></div></div>`;
 }
 

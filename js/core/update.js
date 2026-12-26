@@ -4,7 +4,7 @@
 // version s'installe à la prochaine vraie fermeture de l'app.
 import { icon } from './icons.js';
 
-const BUSY = ['seance', 'live', 'marche'];  // jamais pendant une séance ou une marche
+const BUSY = ['seance', 'live', 'marche', 'course'];  // jamais pendant une séance ou une marche
 let reg = null; let later = false; let last = 0;
 
 export function showUpdate() {

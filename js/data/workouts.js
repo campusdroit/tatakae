@@ -63,8 +63,10 @@ export const WK = Object.fromEntries(WORKOUTS.map((w) => [w.id, w]));
 
 // Activités libres (sport collectif, marche, danse…) à enregistrer en un geste.
 export const ACTIVITIES = [
+  { id: 'run', label: 'Course à pied', emoji: '🏃‍♀️' },
   { id: 'walk', label: 'Marche', emoji: '🚶‍♀️' },
   { id: 'dance', label: 'Danse', emoji: '💃' },
+  { id: 'hike', label: 'Randonnée', emoji: '🥾' },
   { id: 'bike', label: 'Vélo', emoji: '🚲' },
   { id: 'swim', label: 'Natation', emoji: '🏊‍♀️' },
   { id: 'team', label: 'Sport collectif', emoji: '🏐' },

@@ -12,6 +12,7 @@ import { afterEffort, phrase, companion } from '../core/motivation.js';
 import { figure } from '../art/figure.js';
 import { BODY } from '../data/injuries.js';
 import { INTERVALS, OTHERS, PLAN, planMin, limits, allowed, nextStep, walksOf, phasesOf, totalOf, elapsedOf, at, fastSeconds, soften, hasFastAhead, reliefY, reliefPath } from '../core/walk.js';
+import { parseNum, toMeters, checkEntry } from '../core/distance.js';
 import { app } from '../app.js';
 
 let past = []; let tick = null; let seen = null;
@@ -119,6 +120,7 @@ function doneView(w) {
   const [k, note] = afterEffort({ minutes: w.minutes, pain: w.pain.length > 0, feeling: w.feeling, gap, count: past.length + 1 });
   return `<div class="player">${scene(w, totalOf(w.phases), '', companion(k))}<div class="player-main"><h1>Marche terminée</h1>${phrase(k, note)}
       <div class="row between" style="margin:22px 0 16px"><span>Durée</span><div class="stepper"><button data-a="wkFix" data-d="-1" aria-label="Une minute de moins">${icon('minus')}</button><span class="val" style="min-width:90px">${w.minutes} min</span><button data-a="wkFix" data-d="1" aria-label="Une minute de plus">${icon('plus')}</button></div></div>
+      <div class="row between" style="margin:0 0 16px"><label for="wk-d">Distance (facultatif)</label><span class="row" style="gap:8px"><input id="wk-d" class="input num" style="width:104px;text-align:right" inputmode="decimal" autocomplete="off" data-c="wkDist" value="${esc(w.dist || '')}" placeholder="Ex. 2,4"> km</span></div>
       <div class="segmented" role="group" aria-label="Ressenti">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="wkFeel" data-v="${v}" aria-pressed="${w.feeling === v}">${l}</button>`).join('')}</div>
       ${w.pain.length ? '<p class="note coral" style="text-align:left;margin-top:18px"><span>La prochaine fois, seule la marche douce sera proposée. Si la gêne dure, note-la dans Blessures et parles-en à un médecin ou à un kiné.</span></p>' : w.fastSec >= 60 ? '<p class="hint" style="margin-top:16px">Continue à marcher doucement une ou deux minutes avant de t’arrêter.</p>' : ''}</div>
     <div class="player-actions"><button class="btn block" data-a="wkSave">Enregistrer</button></div></div>`;
@@ -180,8 +182,8 @@ export default {
     async wkFix(el) { W().minutes = Math.max(1, Math.min(600, W().minutes + Number(el.dataset.d))); await commit(); },
     async wkFeel(el) { W().feeling = Number(el.dataset.v); await commit(); },
     async wkSave() {
-      const w = W(); const p = PLAN[w.plan];
-      await addWorkout({ kind: 'activity', activity: 'walk', title: p.kind === 'interval' ? `Marche japonaise, ${p.label.toLowerCase()}` : p.label, date: w.date, minutes: w.minutes, intensity: p.kind === 'calm' || p.kind === 'free' ? 1 : 2, note: '', feeling: w.feeling, pain: w.pain,
+      const w = W(); const p = PLAN[w.plan]; const km = parseNum(w.dist); const meters = km ? toMeters(km, 'km') : null; const bad = Number.isNaN(km) ? 'La distance n’est pas lisible. Exemple : 2,4.' : meters && checkEntry('walk', meters, w.minutes * 60); if (bad) { toast(bad, 'alert'); return; }
+      await addWorkout({ ...(meters ? { meters } : {}), kind: 'activity', activity: 'walk', title: p.kind === 'interval' ? `Marche japonaise, ${p.label.toLowerCase()}` : p.label, date: w.date, minutes: w.minutes, intensity: p.kind === 'calm' || p.kind === 'free' ? 1 : 2, note: '', feeling: w.feeling, pain: w.pain,
         walk: { plan: w.plan, kind: p.kind, complete: w.complete && fastSeconds(w.phases, Infinity) === fastSeconds(phasesOf(p, w.minutes), Infinity), fastSec: w.fastSec } });
       await saveWalk(null); toast('Marche enregistrée'); app.go('sport/marche');
     },
@@ -193,5 +195,5 @@ export default {
       } });
     },
   },
-  changes: {},
+  changes: { async wkDist(el) { W().dist = el.value; await saveWalk(W()); } },
 };

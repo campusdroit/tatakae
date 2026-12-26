@@ -116,7 +116,7 @@ export async function exportAll({ withPhotos = false } = {}) {
 // un fichier abîmé ne peut pas laisser une restauration à moitié faite.
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const LISTS = ['habits', 'sessions', 'programs', 'customEx', 'prices', 'foods', 'dishes', 'pauses'];
-const OBJECTS = ['profile', 'settings', 'weeklyGoals', 'exPrefs', 'walkPrefs', 'pantry', 'nutri', 'paths', 'foodPrefs'];
+const OBJECTS = ['profile', 'settings', 'weeklyGoals', 'exPrefs', 'walkPrefs', 'pantry', 'nutri', 'paths', 'foodPrefs', 'run'];
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 function validRow(name, r) {
   if (!plain(r)) return false;

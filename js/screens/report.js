@@ -6,6 +6,7 @@ import { icon, habitIcon } from '../core/icons.js';
 import { sec } from '../core/layout.js';
 import { esc, plural, fmtNum, bar } from '../core/ui.js';
 import { muscles as names, recovery } from '../core/training.js';
+import { SPORTS, distSports, distText, totalMeters } from '../core/distance.js';
 import { musclesOf, monthReport, shiftMonth } from '../core/report.js';
 import { MUSCLES } from '../data/library.js';
 import { muscleMap } from '../art/muscles.js';
@@ -14,6 +15,8 @@ import { app } from '../app.js';
 
 let week = 'now'; let month = null; // mois affiché : lu dans l'adresse (?mois=2026-11), sinon le mois en cours
 const low = (s) => s.toLowerCase();
+// Kilomètres du mois, par sport : ils ne s'additionnent pas entre eux
+const dist = (x) => distSports(x.workouts).map((k) => `${low(SPORTS[k].name)} ${distText(x.workouts.reduce((s, w) => s + (w.activity === k ? totalMeters(w) : 0), 0), k)}`).join(', ');
 const join = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0] || '');
 
 // Silhouette et séries par muscle, à partir de musclesOf()
@@ -48,6 +51,7 @@ export function monthView({ days, workouts }, query = {}) {
   return `<div class="split"><div><section class="sec">${nav}${monthGrid(workouts, month)}
       <div class="facts mo">${cell(c.sessions, '', c.sessions > 1 ? 'séances et activités' : 'séance ou activité', was(p?.sessions))}${cell(tv, tu, 'en mouvement', was(p && time(p.minutes)))}${cell(c.water, '', c.water > 1 ? 'jours bien hydratés' : 'jour bien hydraté', was(p?.water))}</div>
       ${c.active ? `<p style="margin:20px 0 0">Tu as bougé ${plural(c.active, 'jour', 'jours')}${c.muscles.main.length ? `. Muscles les plus travaillés : ${esc(join(c.muscles.main.slice(0, 2).map(([k]) => low(MUSCLES[k]))))}` : ''}.</p>` : ''}
+      ${dist(c) ? `<p style="margin:6px 0 0">Distances : ${dist(c)}.${p && dist(p) ? ` <span class="subtle">En ${esc(before)} : ${dist(p)}.</span>` : ''}</p>` : ''}
       <p class="hint" style="margin:10px 0 0">${p ? (r.partial ? `Comparé aux mêmes jours, du 1er au ${Number(p.to.slice(8))} ${esc(before)}. Un mois plus calme n’efface rien.` : `Comparé au mois de ${esc(before)}. Un mois plus calme n’efface rien.`) : c.paused ? `${plural(c.paused, 'jour', 'jours')} de pause ce mois-ci : pas de comparaison, ce ne serait pas juste.` : r.pausePrev ? `Tu as fait une pause en ${esc(before)} : pas de comparaison, ce ne serait pas juste.` : r.now ? 'La comparaison viendra le mois prochain.' : 'Le mois d’avant n’était pas encore suivi : rien à comparer.'}</p></section>
       ${r.wins.length ? sec('Ce qui a progressé', winList(r.wins.slice(0, 4))) : ''}
     </div><div>

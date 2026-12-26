@@ -76,7 +76,7 @@ export function soften(phases, t) {
 export const hasFastAhead = (phases, t) => { const c = at(phases, t); return !!c && phases.slice(c.i).some((x) => x.p === 'fast'); };
 
 // ---------- Relief : tranquille = plaine, rapide = crête. Largeur 400, hauteur 90. ----------
-const Y = { slow: 70, free: 70, fast: 28 };
+const Y = { slow: 70, free: 70, fast: 28, walk: 70, jog: 62, easy: 52, act: 44, thr: 38, long: 33, short: 29 }; // les allures de course suivent la même échelle
 export function reliefY(phases, t) {
   const c = at(phases, Math.min(t, totalOf(phases) - 0.01)); if (!c) return Y.slow;
   const ramp = Math.min(45, c.phase.s / 3); const here = Y[c.phase.p];
@@ -86,8 +86,8 @@ export function reliefY(phases, t) {
   if (c.left < ramp) return (next + here) / 2 + ((here - next) / 2) * ease(c.left / ramp);
   return here;
 }
-export function reliefPath(phases, close = true) {
-  const T = totalOf(phases); const n = 160;
+export function reliefPath(phases, close = true, n = 160) {
+  const T = totalOf(phases);
   const pts = Array.from({ length: n + 1 }, (_, k) => `${((k / n) * 400).toFixed(1)} ${reliefY(phases, (k / n) * T).toFixed(1)}`);
   return `M${pts.join('L')}${close ? 'V90H0Z' : ''}`;
 }

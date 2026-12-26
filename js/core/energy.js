@@ -40,8 +40,20 @@ const ok = (v, a, b) => Number.isFinite(Number(v)) && v !== null && v !== '' && 
 
 // ---------- Entraînements ----------
 // MET moyens, arrondis (Compendium of Physical Activities) : douce, modérée, soutenue
-const MET = { walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5, 5, 7], team: [4, 7, 8], yoga: [2.5, 3, 4], other: [3, 4.5, 6], workout: [3.5, 4.5, 6] };
-const metOf = (w) => (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1];
+const MET = { run: [6, 8, 10], hike: [4.5, 6, 7.5], walk: [3, 4, 5], bike: [4, 6.5, 8], swim: [4.5, 6, 8], dance: [3.5, 5, 7], team: [4, 7, 8], yoga: [2.5, 3, 4], other: [3, 4.5, 6], workout: [3.5, 4.5, 6] };
+const metOf = (w) => (w.activity === 'run' ? runMet(w) : (MET[w.kind === 'activity' ? w.activity : 'workout'] || MET.other)[(w.kind === 'activity' ? w.intensity || 2 : 2) - 1]);
+// Course : l'équation de l'ACSM (0,2 ml d'oxygène par kg et par mètre couru, 0,1 marché) dès que la distance est
+// connue. En dessous de 7 km/h de moyenne, la sortie mêle marche et course : le coût passe de l'un à l'autre.
+function runMet(w) {
+  const sec = w.sec || w.minutes * 60; const v = w.meters > 0 && sec > 0 ? (w.meters / sec) * 3.6 : 0;
+  if (v >= 3 && v <= 24) return 1 + ((0.1 + 0.1 * Math.max(0, Math.min(1, (v - 4) / 3))) * v * (1000 / 60)) / 3.5;
+  const r = w.run; if (r?.runSec + r?.walkSec > 0) return (r.runSec * 8 + r.walkSec * 3.5) / (r.runSec + r.walkSec);
+  return MET.run[(w.intensity || 2) - 1];
+}
+// Énergie dépensée en plus du repos pendant une activité : ordre de grandeur, à 20 % près au mieux
+export function activityKcal(w, kg) {
+  if (!(kg > 0) || !(w.minutes > 0)) return null; const k = ((metOf(w) - 1) * kg * w.minutes) / 60; const r = (x) => Math.round(x / 10) * 10; return k < 10 ? null : { mid: k, lo: r(k * 0.8), hi: r(k * 1.2) };
+}
 export const WINDOW = 28;
 // Moyenne par jour sur 4 semaines, à partir des séances réellement notées
 // `skip` : jours de pause sportive. La moyenne remonte d'autant dans le passé (8 semaines au plus),

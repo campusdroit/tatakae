@@ -16,6 +16,7 @@ import sport from './screens/sport.js';
 import player from './screens/player.js';
 import live from './screens/live.js';
 import walk from './screens/walk.js';
+import runlive from './screens/runlive.js';
 import nutrition from './screens/nutrition.js';
 import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
@@ -24,7 +25,7 @@ import { phrase } from './core/motivation.js';
 import { showUpdate, watchUpdates } from './core/update.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -208,7 +209,7 @@ function welcome() {
 
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
-const BUSY = ['seance', 'live', 'marche'];
+const BUSY = ['seance', 'live', 'marche', 'course'];
 let shownDay = today();
 function watchDay() {
   const check = () => {

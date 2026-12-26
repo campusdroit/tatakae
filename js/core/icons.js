@@ -54,6 +54,7 @@ const P = {
   target: '<circle class="t" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   walk: '<circle class="t" cx="13" cy="4.8" r="1.6"/><path d="M9 21l2.5-6.5L14 17v4M11.5 14.5 12.5 9l-3 1.5L8 13.5M12.5 9l2 3.5 3 1"/>',
   bandage: '<rect class="t" x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M10.5 11.5h.01M13.5 12.5h.01"/>',
+  peak: '<path class="t" d="M3 19 9.5 7l3.5 6 2-3 6 9z"/><path d="M3 19 9.5 7l3.5 6 2-3 6 9zM8 10l1.5 1.5L11 10"/>',
   book: '<path class="t" d="M5 4.5h9a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h9"/>',
   lock: '<rect class="t" x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
   cycle: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16" fill="currentColor" fill-opacity=".18"/>',
@@ -78,4 +79,4 @@ export function habitIcon(h) {
   if (name) return icon(name);
   return h.emoji && h.emoji !== '⭐' ? `<span class="own">${h.emoji.replace(/[<>&"]/g, '')}</span>` : icon('star');
 }
-export const ACT_ICONS = { walk: 'walk', dance: 'dance', bike: 'bike', swim: 'swim', team: 'ball', yoga: 'stretch', other: 'spark' };
+export const ACT_ICONS = { run: 'sport', walk: 'walk', hike: 'peak', dance: 'dance', bike: 'bike', swim: 'swim', team: 'ball', yoga: 'stretch', other: 'spark' };

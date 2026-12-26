@@ -3,7 +3,8 @@
 import { empty } from '../art/blank.js';
 import { state } from '../core/state.js';
 import { today, addDays, diffDays } from '../core/dates.js';
-import { icon } from '../core/icons.js';
+import { SPORTS, totalMeters } from '../core/distance.js';
+import { icon, ACT_ICONS } from '../core/icons.js';
 import { sec } from '../core/layout.js';
 import { fmtNum } from '../core/ui.js';
 import { series } from '../core/stats.js';
@@ -30,6 +31,7 @@ export function trendsView({ days, workouts, measurements }) {
   put('dumbbell', 'Séances et activités par semaine', hasOld ? w[0].length / weeks[0] : null, w[1].length ? w[1].length / weeks[1] : null, { eps: 0.2 });
   const end = w.map((l, i) => l.filter((x) => x.kind === 'activity').reduce((s, x) => s + (x.minutes || 0), 0) / weeks[i]);
   put('walk', 'Endurance, par semaine', hasOld ? end[0] : null, end[1] || null, { unit: ' min', eps: 5, d: 0 });
+  for (const k of ['run', 'walk', 'bike', 'swim', 'hike']) { const km = w.map((l, i) => l.reduce((s, x) => s + (x.activity === k ? totalMeters(x) : 0), 0) / 1000 / weeks[i]); if (km[0] || km[1]) put(ACT_ICONS[k], `${SPORTS[k].name}, distance par semaine`, hasOld ? km[0] : null, km[1] || null, { unit: ' km', eps: 0.2 }); }
   const act = state.habits.filter((h) => h.active).map((h) => h.id);
   const hab = split(days, (x) => x.id).map((l, i) => { const n = l.filter((d) => d.habits && Object.values(d.habits).some(Boolean)); const late = i && !n.some((d) => d.id === t) ? 1 : 0; return n.length >= 4 && act.length && (i || hasOld) ? // aujourd'hui ne compte que s'il est commencé
     (n.reduce((s, d) => s + act.filter((h) => d.habits[h]).length, 0) / (Math.max(1, spanH[i] - late) * act.length)) * 100 : null; });

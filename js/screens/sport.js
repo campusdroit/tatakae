@@ -1,14 +1,14 @@
 // Espace Sport : semaine, programmes, détail de séance, exercices, activités, historique.
 import { empty } from '../art/blank.js';
-import { state, allWorkouts, addWorkout, deleteWorkout } from '../core/state.js';
+import { state, allWorkouts, deleteWorkout } from '../core/state.js';
 import { today, shortDate, monthName } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
 import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
 import { figure, exo } from '../art/figure.js';
 import { weekStrip } from './home.js';
-import { esc, toast, confirmSheet, confetti, plural } from '../core/ui.js';
+import { esc, toast, confirmSheet, plural } from '../core/ui.js';
 import { plannedWorkout, workoutsOn, lastWorkoutGap } from '../core/stats.js';
-import { WORKOUTS, WK, FORMATS, ACTIVITIES, ACT, buildSession, estimateMinutes } from '../data/workouts.js';
+import { WORKOUTS, WK, FORMATS, ACT, buildSession, estimateMinutes } from '../data/workouts.js';
 import { EX, ZONES, targetLabel } from '../data/exercises.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
 import { injuriesView, injuryActions, injuryChanges } from './injuries.js';
@@ -23,9 +23,12 @@ import { pathsView, pathView, pathActions, dedSheet } from './paths.js';
 import { wkLevel, setLevel, levelAdvice, active, mine } from '../core/coaching.js';
 import { PATH } from '../data/paths.js';
 import { musclesSec, reportActions } from './report.js';
+import { activityForm, distanceActions, distanceChanges } from './distance.js';
+import { runView, runActions, runChanges, syncRun, plannedRun, resumeRun } from './run.js';
+import { perfText } from '../core/distance.js';
 import { app } from '../app.js';
 
-let ui = { format: 'full', energy: null, activity: { type: 'walk', minutes: 30, intensity: 2, note: '' } };
+let ui = { format: 'full', energy: null, hist: 'all' };
 let cache = { workouts: [] };
 
 const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
@@ -48,8 +51,8 @@ function historyItem(w) {
   return `<div class="list-item">
     ${isAct ? `<div class="thumb fg sky">${icon(ACT_ICONS[w.activity] || 'spark')}</div>` : `<div class="thumb fg ${meta?.color || 'coral'}">${figure(w.ex?.[0]?.ex || COVER[w.workoutId] || 'march')}</div>`}
     <div class="grow">
-      <div class="nm">${w.ex ? `<a href="#/sport/bilan/${w.id}">` : ''}${esc(w.title || meta?.name || meta?.label || 'Séance')}${w.ex ? '</a>' : ''}</div>
-      <div class="subtle">${esc(shortDate(w.date))}, ${w.minutes || '—'} min${w.kind === 'workout' && FORMATS[w.format] ? `, ${FORMATS[w.format].label.toLowerCase()}` : ''}${w.feeling ? `, ressenti : ${FEEL[w.feeling]}` : ''}</div>
+      <div class="nm">${w.ex ? `<a href="#/sport/bilan/${w.id}">` : isAct ? `<button class="nm-btn" data-a="actOpen" data-id="${w.id}">` : ''}${esc(w.title || meta?.name || meta?.label || 'Séance')}${w.ex ? '</a>' : isAct ? '</button>' : ''}</div>
+      <div class="subtle">${esc(shortDate(w.date))}, ${w.minutes || '—'} min${perfText(w) ? `, ${perfText(w)}` : ''}${w.kind === 'workout' && FORMATS[w.format] ? `, ${FORMATS[w.format].label.toLowerCase()}` : ''}${w.feeling ? `, ressenti : ${FEEL[w.feeling]}` : ''}</div>
       ${pains ? `<div class="small" style="font-weight:600;margin-top:2px">${plural(pains, 'inconfort signalé', 'inconforts signalés')}</div>` : ''}
     </div>
     <button class="icon-btn ghost" data-a="delWorkout" data-id="${w.id}" aria-label="Supprimer">${icon('trash')}</button>
@@ -64,16 +67,18 @@ async function overview() {
   const planned = plannedWorkout(t, state.profile);
   const gap = lastWorkoutGap(workouts); const off = paused('seances');
   const learning = active().find((x) => !mine(x).finished) || null;
+  const runToday = plannedRun(t, workouts); const runLeft = runToday && !runToday.done;
   const free = !planned || workoutsOn(t, workouts).length;
-  const sub = off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
+  const sub = !off && runLeft ? `Aujourd’hui, course : ${esc(runToday.s.name.toLowerCase())}.` : off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
   return page(banner({ tone: 'peach', title: 'Bouger', sub, art: figure(planned ? (planned.custom ? planned.session.items[0].ex : COVER[planned.id]) : 'arm-circles', { live: true }) }), `
-    ${liveBanner()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
+    ${liveBanner()}${resumeRun()}${pauseNote(['seances', 'activite'], 'Rien n’est attendu côté sport. Tout reste accessible si tu en as envie.')}
     ${dash(cell(6, 6, `<a class="prog sun mine" href="#/sport/mes-seances"><span class="t"><h3>Mes séances</h3><span class="subtle">${state.sessions.length ? plural(state.sessions.length, 'séance créée', 'séances créées') : 'Crée les tiennes, à la maison ou en salle'}</span></span>${figure('biceps-curl')}</a>`, 6),
     cell(6, 6, `<a class="prog sage mine" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>`, 6),
     cell(5, 12, [sec('Ma semaine', weekStrip(workouts)), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
       sec('Raccourcis', hub([
+      ['sport/course', 'sport', 'coral', 'Courir', runToday ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
-      ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Danse, vélo, sport collectif…'],
+      ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Durée, distance, intensité'],
       ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
       ['sport/parcours', 'route', 'sage', 'Parcours', 'Et séances dédiées'],
       ['sport/blessures', 'bandage', 'coral', 'Blessures', hurt().length ? `Adapté : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}` : 'Les exercices s’adaptent'],
@@ -120,23 +125,12 @@ async function workoutDetail(id) {
         <span class="num" style="font-weight:600;white-space:nowrap">${targetLabel(ex, st.target)}</span></a>`; }).join('')}</div>`, { link: b.rounds > 1 ? `<span class="subtle">${b.rounds} tours</span>` : '' })).join('')}</div></div>`);
 }
 
-function activityForm() {
-  const a = ui.activity;
-  return page(banner({ tone: 'peach', back: 'sport', title: 'Qu’as-tu fait ?', sub: 'Une activité compte autant qu’une séance.' }), `<div class="narrow"><section class="sec">
-    <div class="chips wrap">${ACTIVITIES.map((x) => `<button class="chip" data-a="actType" data-v="${x.id}" aria-pressed="${a.type === x.id}">${icon(ACT_ICONS[x.id])} ${x.label}</button>`).join('')}</div>
-    <div class="row between" style="margin:26px 0"><h3>Durée</h3><div class="stepper">
-      <button data-a="actMin" data-d="-5" aria-label="Moins 5 minutes">${icon('minus')}</button><span class="val" style="min-width:92px">${a.minutes} min</span>
-      <button data-a="actMin" data-d="5" aria-label="Plus 5 minutes">${icon('plus')}</button></div></div>
-    <h3 style="margin-bottom:10px">Intensité ressentie</h3>
-    <div class="segmented">${[[1, 'Douce'], [2, 'Modérée'], [3, 'Soutenue']].map(([v, l]) => `<button data-a="actInt" data-v="${v}" aria-pressed="${a.intensity === v}">${l}</button>`).join('')}</div>
-    <div class="field" style="margin-top:24px"><label for="act-note">Note (facultatif)</label><input id="act-note" class="input" data-c="actNote" value="${esc(a.note)}" placeholder="Ex. match avec les copines"></div>
-    <button class="btn block" data-a="saveActivity">Enregistrer</button></section></div>`);
-}
-
 function historyView() {
-  const ws = cache.workouts; const months = {};
+  const all = cache.workouts; const kinds = [...new Set(all.map((w) => (w.kind === 'activity' ? w.activity : 'seance')))]; if (!kinds.includes(ui.hist)) ui.hist = 'all';
+  const ws = ui.hist === 'all' ? all : all.filter((w) => (w.kind === 'activity' ? w.activity : 'seance') === ui.hist); const months = {};
+  const chips = kinds.length > 1 ? `<div class="chips" style="margin-top:14px">${['all', ...kinds].map((k) => `<button class="chip" data-a="histPick" data-v="${k}" aria-pressed="${ui.hist === k}">${k === 'all' ? 'Tout' : k === 'seance' ? 'Séances' : ACT[k]?.label || 'Autre'}</button>`).join('')}</div>` : '';
   ws.forEach((w) => { (months[w.date.slice(0, 7)] ||= []).push(w); });
-  return page(banner({ tone: 'peach', back: 'sport', title: 'Historique', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">
+  return page(banner({ tone: 'peach', back: 'sport', title: 'Historique', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">${chips}
     ${ws.length ? Object.entries(months).map(([m, list]) => sec(monthName(m), `<div class="list">${list.map((w) => `<div>${historyItem(w)}${painDetails(w)}</div>`).join('')}</div>`)).join('')
       : `<section class="sec">${empty(`Rien pour l’instant. Tes séances apparaîtront ici.`, { art: 'sentier', link: ['sport', 'Choisir une séance'] })}</section>`}</div>`);
 }
@@ -157,7 +151,8 @@ export default {
   title: 'Sport',
   async render(params) {
     cache.workouts = await allWorkouts();
-    const [view, id] = params;
+    const [view, id, more] = params;
+    await syncRun(cache.workouts);
     if (view === 'seance') return workoutDetail(id);
     if (view === 'exercice') return exerciseView(id, cache.workouts);
     if (view === 'exercices') return libraryView();
@@ -168,7 +163,8 @@ export default {
     if (view === 'bilan') return recapView(id);
     if (view === 'blessures') return injuriesView();
     if (view === 'marche') return walkHub(cache.workouts);
-    if (view === 'activite') return activityForm();
+    if (view === 'activite') return activityForm(id, cache.workouts);
+    if (view === 'course') return runView(id, more, cache.workouts);
     if (view === 'historique') return historyView();
     return overview();
   },
@@ -178,7 +174,8 @@ export default {
     history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions,
+    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...distanceActions, ...runActions,
+    histPick(el) { ui.hist = el.dataset.v; app.refresh(); },
     async wkLevel(el) { const { w, d } = el.dataset; await setLevel(w, wkLevel(w) + Number(d)); app.refresh(); },
     format(el) { ui.format = el.dataset.v; app.refresh(); },
     energy(el) {
@@ -187,17 +184,6 @@ export default {
       app.refresh();
     },
     go(el) { app.go(`seance/${el.dataset.w}/${ui.format}`); },
-    actType(el) { ui.activity.type = el.dataset.v; app.refresh(); },
-    actMin(el) { ui.activity.minutes = Math.max(5, Math.min(240, ui.activity.minutes + Number(el.dataset.d))); app.refresh(); },
-    actInt(el) { ui.activity.intensity = Number(el.dataset.v); app.refresh(); },
-    async saveActivity() {
-      const a = ui.activity; const meta = ACT[a.type];
-      await addWorkout({ kind: 'activity', activity: a.type, title: meta.label + (a.note ? ` · ${a.note}` : ''), date: today(), minutes: a.minutes, intensity: a.intensity, note: a.note });
-      ui.activity = { type: 'walk', minutes: 30, intensity: 2, note: '' };
-      confetti();
-      toast('Activité enregistrée');
-      app.go('sport');
-    },
     async delWorkout(el) {
       const ok = await confirmSheet({ title: 'Supprimer cette séance ?', message: 'Elle sera retirée de ton historique.', confirm: 'Supprimer', danger: true });
       if (!ok) return;
@@ -205,7 +191,6 @@ export default {
     },
   },
   changes: {
-    ...injuryChanges, ...libChanges, ...walkChanges,
-    actNote(el) { ui.activity.note = el.value; },
+    ...injuryChanges, ...libChanges, ...walkChanges, ...distanceChanges, ...runChanges,
   },
 };

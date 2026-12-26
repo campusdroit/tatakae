@@ -24,6 +24,8 @@ import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { wkLevel } from '../core/coaching.js';
 import { pauseCard, pauseActions } from './pause.js';
+import { plannedRun, syncRun, goSession } from './run.js';
+import { totalSec, adapt } from '../core/run.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -44,7 +46,7 @@ function summary(planned, done, dayPlan, slot) {
   const m = slot && dayPlan[slot];
   const dish = m ? (R[m.r] ? lower(R[m.r].name) : m.text) : null;
   const when = { breakfast: 'au petit-déjeuner', lunch: 'à midi', snack: 'en collation', dinner: 'ce soir' }[slot];
-  const move = done.length ? `${done[0].kind === 'activity' ? 'Activité' : 'Séance'} faite, ${done[0].minutes || '—'} min.` : planned ? `Au programme : ${esc(lower(planned.name))}.` : paused('seances') ? 'Pause en cours, rien n’est attendu.' : 'Pas de séance aujourd’hui.';
+  const r = ctx.run; const move = r && !r.done ? `Au programme : ${esc(lower(r.s.name))}${planned && !done.length ? ` et ${esc(lower(planned.name))}` : ''}.` : done.length ? `${done[0].kind === 'activity' ? 'Activité' : 'Séance'} faite, ${done[0].minutes || '—'} min.` : planned ? `Au programme : ${esc(lower(planned.name))}.` : paused('seances') ? 'Pause en cours, rien n’est attendu.' : 'Pas de séance aujourd’hui.';
   return `${move}${dish ? ` Et ${when}, ${esc(dish)}.` : ''}`;
 }
 
@@ -65,6 +67,12 @@ function session(planned, done, away) {
   if (state.live) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(state.live.name)}</p><a class="btn block" href="#/live">${icon('play')} Reprendre</a></section>`;
   if (state.walk?.startedAt) return `<section class="sec act"><h2>Marche en cours</h2><a class="btn block" href="#/marche" style="margin-top:16px">${icon('play')} Reprendre</a></section>`;
   if (state.guided) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(guidedName())}</p><a class="btn block" href="#/${guidedPath()}">${icon('play')} Reprendre</a></section>`;
+  if (state.runLive) return `<section class="sec act"><h2>${state.runLive.done ? 'Course à enregistrer' : 'Course en cours'}</h2><p class="tagline">${esc(state.runLive.name)}</p><a class="btn block" href="#/course">${icon('play')} Reprendre</a></section>`;
+  if (ctx.run && !ctx.run.done) {
+    const r = ctx.run; const s = adapt(r.s, state.run, ctx.workouts, today()).s; const at = `sport/course/seance/${r.entry.i}-${r.slot}`; const other = planned && !done.length;
+    return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>
+      ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:4px"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
+  }
   if (done.length) {
     const w = done[0];
     return `<section class="sec act"><h2>C’est fait pour aujourd’hui</h2>
@@ -127,8 +135,8 @@ function habits(day) {
 export function weekStrip(workouts) {
   const t = today();
   return `<div class="week">${weekDays(t).map((d) => {
-    const pw = plannedWorkout(d, state.profile); const done = workoutsOn(d, workouts).length > 0; const off = paused('seances', d);
-    return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
+    const run = plannedRun(d, workouts); const lift = plannedWorkout(d, state.profile); const pw = run ? { run: true, name: `Course : ${run.s.name}${lift ? `, et ${lift.name}` : ''}` } : lift; const done = workoutsOn(d, workouts).length > 0; const off = paused('seances', d);
+    return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.run ? icon('sport') : pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom || pw.run ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -179,12 +187,13 @@ export default {
     const planned = plannedWorkout(t, p);
     const done = workoutsOn(t, workouts);
     ctx = { day, days, workouts, plan, fallback: WK.A };
+    await syncRun(workouts); ctx.run = plannedRun(t, workouts);
     const away = daysAway(days, workouts);
     const sum = weekSummary(t, { days, workouts, profile: p, goals: state.weeklyGoals });
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: p }));
     const real = plan.days[t] || {}; const dp = { ...awake(plan).days[t], ...Object.fromEntries(Object.entries(real).filter(([s]) => day.meals?.[s]?.status)) }; const slot = nextSlot(dp, day);
     const low = (day.checkin?.mood && day.checkin.mood <= 2) || (day.checkin?.energy && day.checkin.energy <= 2);
-    const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
+    const pose = done.length ? '@bravo' : low ? '@the' : paused('seances') ? '@the' : away != null && away >= 4 ? '@allez' : !planned && !ctx.run && moment() === 'nuit' ? '@zen' : '@salut'; // accueille, encourage ou se repose
     return `
       <div class="home-hero"><header class="home-top ${moment()}">
         ${landscape()}
@@ -194,19 +203,20 @@ export default {
           <h1>${greeting()}${p.firstName ? `,<br>${esc(p.firstName)}` : ''}</h1>
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
-      <div class="home-side">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned, done, day, dp)}</div></div>
+      <div class="home-side">${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
     cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
     cell(4, 6, water(day)),
     cell(3, 12, stepsCard(days)),
     cell(12, 12, meals(dp, day, slot)),
     cell(7, 12, progress(sum, level, days, workouts)),
-    cell(5, 12, [habits(day), saveNote(days, workouts), sec('', phrase(...forToday({ away, done: done[0], planned: !!planned, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })]),
+    cell(5, 12, [habits(day), saveNote(days, workouts), sec('', phrase(...forToday({ away, done: done[0], planned: !!planned || !!ctx.run, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })]),
   )}</div>`;
   },
 
   actions: {
     ...pauseActions,
+    runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
     sesShort: (el) => shortSheet(el.dataset.id),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
     span(el) { span = el.dataset.v; app.refresh(); },

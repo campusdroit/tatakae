@@ -21,6 +21,7 @@ import { weightView, weightActions, hasTape } from './weight.js';
 import { trendsView } from './trends.js';
 import { energyActions } from './energy.js';
 import { monthView, reportActions } from './report.js';
+import { distanceSec, distanceActions } from './distance.js';
 import { anyPaused } from '../core/pause.js';
 import { app } from '../app.js';
 
@@ -104,6 +105,7 @@ function overview() {
     cell(6, 6, sec('', phrase(...forWeek(sum.sessions, g.sessions, workouts.length), { who: true }), { cls: 'say' })),
     cell(5, 6, sec('12 dernières semaines', heatmap(days, workouts))),
     cell(7, 6, sec('Records', performances(workouts))),
+    cell(12, 12, distanceSec(workouts)),
     cell(12, 12, sec('Sommeil et énergie, 30 jours', curves([['Sommeil', sleep, { color: 'var(--dusk)', unit: ' h', yMin: 3, yMax: 11, label: 'Heures de sommeil' }], ['Énergie', energy, { color: 'var(--apricot)', unit: '/5', yMin: 1, yMax: 5, decimals: 0, label: 'Énergie déclarée' }]]), { link: '<a class="link" href="#/bien-etre">Saisir</a>' })),
     cell(12, 12, sec('Badges', `<div class="badges">${bs.map((b, i) => `<div class="badge ${b.won ? '' : 'off'}">${medal(icon(b.icon), i)}${esc(b.label)}${b.won ? '' : '<span class="sr-only"> (à venir)</span>'}</div>`).join('')}</div>`, { link: `<span class="subtle num">${won} sur ${bs.length}</span>` })),
   )}`;
@@ -236,7 +238,7 @@ export default {
   },
   unmount() { revokeUrls(); },
   actions: {
-    ...weightActions, ...reportActions, nReview: energyActions.nReview,
+    ...weightActions, ...reportActions, distPick: distanceActions.distPick, nReview: energyActions.nReview,
     tab(el) { tab = el.dataset.v; history.replaceState(null, '', `#/progres/${tab}`); app.refresh(); }, // l'adresse suit, sinon l'onglet ouvert par un lien revenait toujours
     mkey(el) { measureKey = el.dataset.v; app.refresh(); },
     addMeasure() { measureSheet(); },

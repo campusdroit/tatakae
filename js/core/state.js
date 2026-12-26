@@ -35,6 +35,8 @@ export const state = {
   pauses: [],       // mode pause : périodes { id, mod, from, end, seen } (js/core/pause.js)
   paths: {},        // parcours : { id: { step, since, startedAt, done: { étape: date }, finished, stopped, at } }
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
+  run: {},          // course à pied : { id, goal, level, days, weeks…, vmas, cleared, prefs } (js/core/run.js)
+  runLive: null,    // course guidée en cours
 };
 
 export async function loadState() {
@@ -54,7 +56,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -83,6 +85,8 @@ export async function saveDishes(v) { registerDishes(v); await saveKey('dishes',
 export const saveFoodPrefs = (patch) => saveKey('foodPrefs', { ...state.foodPrefs, ...patch });
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
+export const saveRun = (patch) => saveKey('run', { ...state.run, ...patch });
+export const saveRunLive = (v) => saveKey('runLive', v);
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
 export async function putSession(s) {
   const rec = { ...s, updatedAt: Date.now() };
@@ -130,6 +134,7 @@ export async function keepWaterGoals() {
 }
 
 // ---------- Séances ----------
+// Un `id` déjà connu remplace l'enregistrement : c'est ainsi qu'une activité se corrige, sans doublon.
 export async function addWorkout(log) {
   const rec = { id: uid(), createdAt: Date.now(), ...log };
   await db.put('workouts', rec);
