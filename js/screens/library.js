@@ -34,7 +34,7 @@ function card(e) {
 function listHtml() {
   const l = Object.values(EX).filter(matches);
   const by = {}; l.forEach((e) => { (by[e.group] ||= []).push(e); });
-  return `<p class="subtle" style="margin:14px 0 0" role="status">${plural(l.length, 'exercice', 'exercices')}</p>${Object.keys(GROUPS).filter((g) => by[g]).map((g) => sec(GROUPS[g], `<div class="exo-grid">${by[g].map(card).join('')}</div>`)).join('')
+  return `<p class="subtle" style="margin:var(--sp-3) 0 0" role="status">${plural(l.length, 'exercice', 'exercices')}</p>${Object.keys(GROUPS).filter((g) => by[g]).map((g) => sec(GROUPS[g], `<div class="exo-grid">${by[g].map(card).join('')}</div>`)).join('')
     || empty('Aucun exercice ne correspond. Élargis les filtres, ou ajoute le tien.', { art: 'loupe' })}`;
 }
 const chip = (a, v, l, on) => `<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
@@ -46,9 +46,9 @@ export function libraryView(sid = null) {
   return page(banner({ tone: 'peach', back: s ? `sport/modele/${s.id}` : 'sport', title: s ? 'Ajouter' : 'Exercices', sub: s ? `À la séance « ${esc(s.name)} »` : 'Touche un mouvement pour le voir en action.' }), `<section class="sec">
       <div class="row"><input class="input grow" type="search" data-c="libQ" data-live value="${esc(f.q)}" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice">
         <button class="icon-btn" data-a="libFilters" aria-label="Filtres">${icon('filter')}${more ? `<b class="dot">${more}</b>` : ''}</button></div>
-      <div class="chips" style="margin-top:14px">${chip('libGroup', '', 'Tous', !f.group)}${Object.entries(GROUPS).map(([k, l]) => chip('libGroup', k, l, f.group === k)).join('')}</div>
+      <div class="chips" style="margin-top:var(--sp-3)">${chip('libGroup', '', 'Tous', !f.group)}${Object.entries(GROUPS).map(([k, l]) => chip('libGroup', k, l, f.group === k)).join('')}</div>
       <div id="lib-list">${listHtml()}</div>
-      <button class="btn secondary block" style="margin-top:26px" data-a="libNew">${icon('plus')} Ajouter mon propre exercice</button></section>
+      <button class="btn secondary block" style="margin-top:var(--sp-4)" data-a="libNew">${icon('plus')} Ajouter mon propre exercice</button></section>
     ${s ? `<div class="dock"><a class="btn block" href="#/sport/modele/${s.id}">Terminé, ${plural(s.items.length, 'exercice', 'exercices')}</a></div>` : ''}`);
 }
 
@@ -56,7 +56,7 @@ function filterSheet() {
   const row = (t, k, o) => `<h3 class="mini-h">${t}</h3><div class="chips wrap">${chip(k, '', 'Tous', !f[k])}${Object.entries(o).map(([v, l]) => chip(k, v, l, String(f[k]) === v)).join('')}</div>`;
   const body = () => `${row('Matériel', 'gear', GEAR)}${row('Lieu', 'place', PLACES)}${row('Type', 'kind', KINDS)}${row('Niveau', 'lvl', { 1: DIFF[1], 2: DIFF[2], 3: DIFF[3] })}
     <h3 class="mini-h">Mes préférences</h3><div class="chips wrap">${chip('fav', '1', 'Favoris seulement', f.fav)}</div>
-    <div class="grid-2" style="margin-top:24px"><button class="btn secondary" data-a="reset">Effacer</button><button class="btn" data-a="ok">Voir</button></div>`;
+    <div class="grid-2" style="margin-top:var(--sp-4)"><button class="btn secondary" data-a="reset">Effacer</button><button class="btn" data-a="ok">Voir</button></div>`;
   const set = (k) => (el) => { f[k] = el.dataset.v; s.update(body); };
   const s = openSheet({ title: 'Filtres', body, onClose: () => app.refresh(), actions: { gear: set('gear'), place: set('place'), kind: set('kind'), lvl: set('lvl'), fav: () => { f.fav = !f.fav; s.update(body); }, reset: () => { Object.assign(f, { gear: '', kind: '', lvl: '', place: '', fav: false }); s.update(body); }, ok: () => s.close() } });
 }
@@ -71,8 +71,8 @@ function customSheet() {
     <h3 class="mini-h">Matériel</h3><div class="chips wrap">${Object.entries(GEAR).map(([k, l]) => chip('gear', k, l, v.gear.includes(k))).join('')}</div>
     <h3 class="mini-h">Se mesure en</h3><div class="segmented">${[['reps', 'Répétitions'], ['time', 'Durée']].map(([k, l]) => `<button data-a="type" data-v="${k}" aria-pressed="${v.type === k}">${l}</button>`).join('')}</div>
     <h3 class="mini-h">Zones sollicitées</h3><p class="hint">Pour respecter tes blessures éventuelles.</p><div class="chips wrap">${BODY.map((b) => chip('zone', b.id, b.label, v.zones.includes(b.id))).join('')}</div>
-    <div class="field" style="margin-top:20px"><label for="cx-note">Consignes (facultatif)</label><textarea id="cx-note" class="input" placeholder="Une étape par ligne">${esc(v.note)}</textarea></div>
-    <p class="hint">Un exercice ajouté à la main n’a pas de démonstration animée.</p><button class="btn block" style="margin-top:14px" data-a="save">Ajouter</button>`;
+    <div class="field" style="margin-top:var(--sp-4)"><label for="cx-note">Consignes (facultatif)</label><textarea id="cx-note" class="input" placeholder="Une étape par ligne">${esc(v.note)}</textarea></div>
+    <p class="hint">Un exercice ajouté à la main n’a pas de démonstration animée.</p><button class="btn block" style="margin-top:var(--sp-3)" data-a="save">Ajouter</button>`;
   const s = openSheet({
     title: 'Mon exercice', body, actions: {
       group: (el) => { keep(); v.group = el.dataset.v; s.update(body); }, type: (el) => { keep(); v.type = el.dataset.v; s.update(body); }, gear: tog('gear'), zone: tog('zones'),
@@ -105,24 +105,24 @@ export function exerciseView(id, workouts) {
   const unit = isCardio(e) ? ' min' : e.type === 'time' ? ' s' : ' rép.';
   const sg = all.length ? suggest(defaults(id), workouts) : null;
   return `${topbar({ backBtn: 'sport/exercices' })}<div class="wrap"><div class="split exo-top"><div class="exo-head">${viewer(id, { prim: e.prim, sec: e.sec, full: true })}</div><div class="exo-id">
-    <p class="over" style="margin-top:18px">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
-    <p class="tags" style="margin-top:16px"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span></p>
-    ${no ? `<p class="note coral" style="margin-top:18px"><span><b>Non proposé dans tes séances.</b> ${esc(no)}.</span></p>` : ''}
-    <button class="btn block" style="margin-top:20px" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button></div></div>
+    <p class="over" style="margin-top:var(--sp-4)">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
+    <p class="tags" style="margin-top:var(--sp-4)"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span></p>
+    ${no ? `<p class="note coral" style="margin-top:var(--sp-4)"><span><b>Non proposé dans tes séances.</b> ${esc(no)}.</span></p>` : ''}
+    <button class="btn block" style="margin-top:var(--sp-4)" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button></div></div>
     <div class="split"><div>
       ${hasFigure(id) ? sec('Départ et arrivée', `<div class="poses"><figure>${exo(id, { pose: 0 })}<figcaption>Départ</figcaption></figure><figure>${exo(id, { pose: 1, muscles: e.prim, sec: e.sec })}<figcaption>Arrivée</figcaption></figure></div>${e.prim.length ? `<p class="subtle pose-key"><span class="key km"></span>Muscles qui travaillent. Fais tourner le personnage plus haut pour les voir de tous les côtés.</p>` : ''}`) : '<section class="sec"><p class="note"><span>Pas de démonstration pour cet exercice : tu l’as ajouté à la main.</span></p></section>'}
       ${e.steps.length ? sec('Comment faire', `<ol class="steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${e.cues.length ? `<p><b>À garder en tête.</b> ${esc(e.cues.join('. '))}.</p>` : ''}${e.pat ? `<p><b>Respiration.</b> ${PATTERNS[e.pat][1]}</p>` : ''}`) : ''}
-      ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:14px"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:14px"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
+      ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:var(--sp-3)"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:var(--sp-3)"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
     </div><div>
       ${sec('Muscles', `<div class="mus-row">${muscleMap(e.prim, e.sec)}<div><p><span class="key k1"></span><b>Principaux</b><br>${esc(muscles(e.prim))}</p>${e.sec.length ? `<p><span class="key k2"></span><b>Secondaires</b><br>${esc(muscles(e.sec))}</p>` : ''}</div></div>`)}
       ${e.easier ? sec('Adapter', `<p><b>Plus facile.</b> ${esc(e.easier)}</p><p><b>Plus difficile.</b> ${esc(e.harder)}</p>${ladder(id)}`) : ''}
       ${sec('Mes performances', hist.length ? `${lineChart(asc.map((h) => ({ x: h.date, y: loaded ? topKg(h) || 0 : val(h) })), { color: 'var(--coral)', unit: loaded ? ' kg' : unit, label: 'Évolution' })}${loaded && id === 'assisted-pullup' ? '<p class="subtle">Ici, la charge est une aide : quand la courbe descend, tu progresses.</p>' : ''}
         ${loaded ? `<h3 class="mini-h">Meilleure série</h3>${lineChart(asc.map((h) => ({ x: h.date, y: val(h) })), { color: 'var(--dusk)', unit, decimals: 0, label: 'Répétitions' })}` : ''}
         <div class="list">${hist.slice(0, 6).map((h) => `<div class="list-item"><span class="grow"><span class="nm num">${setsText(h)}</span><br><span class="subtle">${esc(shortDate(h.date))}, ${esc(h.title)}</span></span></div>`).join('')}</div>
-        ${sg ? `<p class="note sage" style="margin-top:12px"><span><b>Prochaine fois.</b> ${esc(sg.text)} ${esc(sg.why)}</span></p>` : ''}` : empty('Tes charges et répétitions s’afficheront ici après une séance.', { art: 'pierres', row: true }))}
+        ${sg ? `<p class="note sage" style="margin-top:var(--sp-3)"><span><b>Prochaine fois.</b> ${esc(sg.text)} ${esc(sg.why)}</span></p>` : ''}` : empty('Tes charges et répétitions s’afficheront ici après une séance.', { art: 'pierres', row: true }))}
     </div></div>
     ${sec('Alternatives', alts.list.length ? `<div class="alts">${alts.list.slice(0, 6).map((x) => altCard(x, null)).join('')}</div>` : empty(`${e.custom ? 'Pas d’équivalence calculable pour un exercice ajouté à la main.' : 'Aucun équivalent fiable dans la bibliothèque avec tes restrictions actuelles.'}`, { art: 'loupe', row: true }))}
-    ${sec('Mes préférences', `<div class="chips wrap">${PREFS.map(([k, l, i]) => `<button class="chip" data-a="libPref" data-id="${id}" data-k="${k}" aria-pressed="${!!p[k]}">${icon(i)} ${l}</button>`).join('')}</div><p class="hint" style="margin-top:12px">Les propositions et les alternatives en tiennent compte.</p>
+    ${sec('Mes préférences', `<div class="chips wrap">${PREFS.map(([k, l, i]) => `<button class="chip" data-a="libPref" data-id="${id}" data-k="${k}" aria-pressed="${!!p[k]}">${icon(i)} ${l}</button>`).join('')}</div><p class="hint" style="margin-top:var(--sp-3)">Les propositions et les alternatives en tiennent compte.</p>
       ${e.custom ? `<button class="txt-btn" data-a="libDel" data-id="${id}">${icon('trash')} Supprimer cet exercice</button>` : ''}`)}</div>`;
 }
 
@@ -133,7 +133,7 @@ export const libActions = {
   async libAdd(el) { await add(pickFor, el.dataset.id); toast('Ajouté à la séance'); app.refresh(); },
   libAddTo(el) {
     const id = el.dataset.id; const l = state.sessions;
-    const s = openSheet({ title: 'Ajouter à une séance', body: `${l.length ? `<div class="list">${l.map((x) => `<button class="list-item" data-a="to" data-v="${x.id}"><span class="grow nm">${esc(x.name)}</span>${icon('plus')}</button>`).join('')}</div>` : '<p class="muted">Tu n’as pas encore créé de séance.</p>'}<a class="btn secondary block" style="margin-top:14px" href="#/sport/mes-seances">Mes séances</a>`,
+    const s = openSheet({ title: 'Ajouter à une séance', body: `${l.length ? `<div class="list">${l.map((x) => `<button class="list-item" data-a="to" data-v="${x.id}"><span class="grow nm">${esc(x.name)}</span>${icon('plus')}</button>`).join('')}</div>` : '<p class="muted">Tu n’as pas encore créé de séance.</p>'}<a class="btn secondary block" style="margin-top:var(--sp-3)" href="#/sport/mes-seances">Mes séances</a>`,
       actions: { to: async (b) => { await add(b.dataset.v, id); s.close(); toast('Ajouté à la séance'); } } });
   },
   async libPref(el) {

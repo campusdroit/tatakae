@@ -45,7 +45,7 @@ export async function backup({ withPhotos = false, after = () => {} } = {}) {
   const sheet = openSheet({
     title: 'Ta sauvegarde est prête',
     body: `<p class="muted">Choisis « Enregistrer dans Fichiers », puis iCloud Drive : tu la retrouveras même si tu changes d’appareil. Ce fichier contient tes données personnelles, garde-le pour toi.</p>
-      <div class="stack-sm" style="margin-top:18px"><button class="btn block" data-a="share">${icon('upload')} Enregistrer ou partager</button><button class="btn secondary block" data-a="dl">${icon('download')} Télécharger le fichier</button></div>`,
+      <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn block" data-a="share">${icon('upload')} Enregistrer ou partager</button><button class="btn secondary block" data-a="dl">${icon('download')} Télécharger le fichier</button></div>`,
     actions: {
       async share() {
         try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast('Partage impossible ici : utilise Télécharger', 'alert'); return; }

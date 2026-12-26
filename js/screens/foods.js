@@ -51,14 +51,14 @@ export function finder({ id, dishes = true, recipes = true, drink = false, skip 
     const f = x.food; const v = I.valuesOf(f);
     return `<button class="list-item" data-a="fzF" data-id="${esc(f.id)}"><span class="grow"><span class="nm">${esc(f.name)}</span>${f.brand && !f.name.toLowerCase().includes(f.brand.toLowerCase()) ? ` <span class="subtle">${esc(f.brand)}</span>` : ''}<br><span class="subtle">${on ? `${kcal1(v[0])} pour 100 ${f.ml && !f.code && f.ml === 1 ? 'ml' : 'g'}, ` : ''}${B.sourceOf(f).short}</span></span>${stateTag(B.stateOf(B.officialName(f)), f.name)}</button>`;
   };
-  const block = (title, list) => (list.length ? `<div class="label" style="margin-top:16px">${title}</div><div class="list">${list.map(row).join('')}</div>` : '');
+  const block = (title, list) => (list.length ? `<div class="label" style="margin-top:var(--sp-4)">${title}</div><div class="list">${list.map(row).join('')}</div>` : '');
   const online = () => {
     const t = q.trim(); if (t.length < 3) return '';
     const mine = off && off.q === t ? off : null;
-    if (mine?.busy) return `<p style="margin-top:16px">${wait('Recherche dans Open Food Facts…')}</p>`;
-    if (mine?.error) return `<p class="note" style="margin-top:16px">${icon('info')}<span>${esc(mine.error)}</span></p><button class="txt-btn" data-a="fzNet">${icon('refresh')} Réessayer</button>`;
-    if (mine) return `${block('Produits de marque, Open Food Facts', mine.list.map((food) => ({ food })))}${!mine.list.length ? empty(`Aucun produit utilisable dans Open Food Facts pour « ${esc(t)} ».`, { art: 'loupe', row: true }) : ''}<p class="hint" style="margin-top:8px">Fiches remplies par des bénévoles : compare avec l’emballage.${mine.skipped ? ` ${mine.skipped} fiche${mine.skipped > 1 ? 's' : ''} sans valeurs complètes écartée${mine.skipped > 1 ? 's' : ''}.` : ''}</p>`;
-    return `<button class="btn secondary block" style="margin-top:16px" data-a="fzNet">${icon('cart')} ${B.isCode(t) ? 'Chercher ce code-barres' : 'Chercher un produit de marque'}</button><p class="hint" style="margin-top:8px">Dans Open Food Facts, sur Internet. Seul ce que tu as écrit ici est envoyé, rien sur toi.</p>`;
+    if (mine?.busy) return `<p style="margin-top:var(--sp-4)">${wait('Recherche dans Open Food Facts…')}</p>`;
+    if (mine?.error) return `<p class="note" style="margin-top:var(--sp-4)">${icon('info')}<span>${esc(mine.error)}</span></p><button class="txt-btn" data-a="fzNet">${icon('refresh')} Réessayer</button>`;
+    if (mine) return `${block('Produits de marque, Open Food Facts', mine.list.map((food) => ({ food })))}${!mine.list.length ? empty(`Aucun produit utilisable dans Open Food Facts pour « ${esc(t)} ».`, { art: 'loupe', row: true }) : ''}<p class="hint" style="margin-top:var(--sp-2)">Fiches remplies par des bénévoles : compare avec l’emballage.${mine.skipped ? ` ${mine.skipped} fiche${mine.skipped > 1 ? 's' : ''} sans valeurs complètes écartée${mine.skipped > 1 ? 's' : ''}.` : ''}</p>`;
+    return `<button class="btn secondary block" style="margin-top:var(--sp-4)" data-a="fzNet">${icon('cart')} ${B.isCode(t) ? 'Chercher ce code-barres' : 'Chercher un produit de marque'}</button><p class="hint" style="margin-top:var(--sp-2)">Dans Open Food Facts, sur Internet. Seul ce que tu as écrit ici est envoyé, rien sur toi.</p>`;
   };
   const results = () => {
     const t = q.trim();
@@ -70,8 +70,8 @@ export function finder({ id, dishes = true, recipes = true, drink = false, skip 
     }
     const opt = { custom: state.foods, dishes: dishes ? state.dishes.filter((d) => d.id !== skip) : [], recipes };
     let list = B.isCode(t) ? state.foods.filter((f) => f.id === `o:${t.replace(/\s/g, '')}`).map((c) => ({ food: I.customFood(c) })) : B.search(t, opt); let note = '';
-    if (!list.length && !B.isCode(t)) { const c = B.correct(t, state.foods); if (c) { list = B.search(c, opt); if (list.length) note = `<p class="note sage" style="margin-top:14px"><span>Rien pour « ${esc(t)} ». Voici les résultats pour <b>« ${esc(c)} »</b>.</span></p>`; } }
-    return `${note}<div class="list" style="margin-top:6px">${list.map(row).join('')}</div>${!list.length && !B.isCode(t) ? (B.tableReady() || failed ? empty(`Rien dans la table Ciqual pour « ${esc(t)} ». Essaie un mot plus simple, un produit de marque ou l’étiquette.`, { art: 'loupe', row: true }) : `<p>${wait('Ouverture de la table des aliments…')}</p>`) : ''}
+    if (!list.length && !B.isCode(t)) { const c = B.correct(t, state.foods); if (c) { list = B.search(c, opt); if (list.length) note = `<p class="note sage" style="margin-top:var(--sp-3)"><span>Rien pour « ${esc(t)} ». Voici les résultats pour <b>« ${esc(c)} »</b>.</span></p>`; } }
+    return `${note}<div class="list" style="margin-top:var(--sp-2)">${list.map(row).join('')}</div>${!list.length && !B.isCode(t) ? (B.tableReady() || failed ? empty(`Rien dans la table Ciqual pour « ${esc(t)} ». Essaie un mot plus simple, un produit de marque ou l’étiquette.`, { art: 'loupe', row: true }) : `<p>${wait('Ouverture de la table des aliments…')}</p>`) : ''}
       ${failed ? '<p class="hint">La table complète n’a pas pu s’ouvrir. Seuls les aliments courants sont proposés.</p>' : ''}${online()}`;
   };
   const draw = () => { const el = document.getElementById(`${id}-res`); if (el) el.innerHTML = results(); };
@@ -81,9 +81,9 @@ export function finder({ id, dishes = true, recipes = true, drink = false, skip 
   return {
     text: () => q.trim(),
     html: () => `<input class="input" type="search" enterkeyhint="search" id="${id}-q" data-c="fzQ" data-live placeholder="Riz blanc cru, yaourt, code-barres…" aria-label="Chercher un aliment" autocomplete="off" autocorrect="off" value="${esc(q)}" ${focus ? 'autofocus' : ''}>
-      <div class="chips" id="${id}-cats" style="margin-top:12px">${Object.entries(FOOD_CATS).map(([k, l]) => `<button class="chip" data-a="fzCat" data-v="${k}" aria-pressed="${cat === k}">${l}</button>`).join('')}</div>
+      <div class="chips" id="${id}-cats" style="margin-top:var(--sp-3)">${Object.entries(FOOD_CATS).map(([k, l]) => `<button class="chip" data-a="fzCat" data-v="${k}" aria-pressed="${cat === k}">${l}</button>`).join('')}</div>
       <div id="${id}-res" aria-live="polite">${results()}</div>${tail()}
-      <button class="txt-btn" style="margin-top:14px" data-a="fzLabel">${icon('plus')} Saisir les valeurs d’une étiquette</button>`,
+      <button class="txt-btn" style="margin-top:var(--sp-3)" data-a="fzLabel">${icon('plus')} Saisir les valeurs d’une étiquette</button>`,
     changes: { fzQ: (el) => { q = el.value; draw(); } },
     actions: {
       fzCat: (el) => { cat = cat === el.dataset.v ? null : el.dataset.v; q = ''; document.getElementById(`${id}-q`).value = ''; document.querySelectorAll(`#${id}-cats .chip`).forEach((c) => c.setAttribute('aria-pressed', c.dataset.v === cat)); draw(); },
@@ -108,15 +108,15 @@ export function amountSheet(food, { entry, start, okLabel = 'Ajouter', onOk, onD
     const [l, w] = food.portions[i]; return I.foodEntry(food, w * count, EYE.test(l) ? 'approx' : 'std', `${count === 1 ? '' : `${fmtNum(count, 2)} × `}${l}, env. ${fmtNum(w * count, 0)} ${volume ? 'ml' : 'g'}`); };
   const live = () => { if (!on) return ''; const e = make(); return `<div class="nut-now" aria-live="polite"><b class="num">${mode === 'p' ? 'env. ' : ''}${kcal1(e.n.kcal)}</b><span class="subtle">pour ${esc(e.label.replace(/^.*env\. /, 'env. '))}</span></div>${nutTable([[mode === 'g' ? `${fmtNum(q, 1)} ${u}` : 'Ta portion', e.n], [`100 ${volume ? 'ml' : 'g'}`, I.nutOf(I.valuesOf(food), 100)]])}`; };
   const st = B.stateOf(B.officialName(food));
-  const body = () => `${st ? `<p class="hint" style="margin:0 0 14px">${stateTag(st)} ${B.STATE_HINT[st]}</p>` : ''}${food.odd ? `<p class="note" style="margin-bottom:14px">${icon('alert')}<span>Sur cette fiche, l’énergie ne correspond pas aux protéines, glucides et lipides. Vérifie sur l’emballage.</span></p>` : ''}
-    ${food.portions.length ? `<div class="segmented" style="margin-bottom:16px"><button data-a="mode" data-v="g" aria-pressed="${mode === 'g'}">Quantité exacte</button><button data-a="mode" data-v="p" aria-pressed="${mode === 'p'}">À peu près</button></div>` : ''}
+  const body = () => `${st ? `<p class="hint" style="margin:0 0 var(--sp-3)">${stateTag(st)} ${B.STATE_HINT[st]}</p>` : ''}${food.odd ? `<p class="note" style="margin-bottom:var(--sp-3)">${icon('alert')}<span>Sur cette fiche, l’énergie ne correspond pas aux protéines, glucides et lipides. Vérifie sur l’emballage.</span></p>` : ''}
+    ${food.portions.length ? `<div class="segmented" style="margin-bottom:var(--sp-4)"><button data-a="mode" data-v="g" aria-pressed="${mode === 'g'}">Quantité exacte</button><button data-a="mode" data-v="p" aria-pressed="${mode === 'p'}">À peu près</button></div>` : ''}
     ${mode === 'p' ? `<div class="chips wrap">${food.portions.map(([l, w], k) => `<button class="chip" data-a="por" data-v="${k}" aria-pressed="${k === i}">${esc(l)} <span class="num" style="opacity:.75">${fmtNum(w, 0)} ${volume ? 'ml' : 'g'}</span></button>`).join('')}</div>
-      <div class="row between" style="margin:18px 0"><b>Combien ?</b><div class="stepper"><button data-a="n" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${fmtNum(count, 2)}</span><button data-a="n" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div><p class="hint">À l’œil, c’est très bien. Un écart de 20 à 30 % est normal.</p>`
+      <div class="row between" style="margin:var(--sp-4) 0"><b>Combien ?</b><div class="stepper"><button data-a="n" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${fmtNum(count, 2)}</span><button data-a="n" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div><p class="hint">À l’œil, c’est très bien. Un écart de 20 à 30 % est normal.</p>`
     : `<div class="field"><label for="am-q">Quantité</label><div class="qty-row"><button class="icon-btn" data-a="step" data-d="-10" aria-label="10 de moins">${icon('minus')}</button><input id="am-q" class="input num" inputmode="decimal" autocomplete="off" data-c="q" data-live value="${esc(inp(q))}"><button class="icon-btn" data-a="step" data-d="10" aria-label="10 de plus">${icon('plus')}</button>${food.ml ? `<div class="segmented"><button data-a="u" data-v="g" aria-pressed="${u === 'g'}">g</button><button data-a="u" data-v="ml" aria-pressed="${u === 'ml'}">ml</button></div>` : '<span class="muted">g</span>'}</div>${food.ml && food.ml !== 1 ? `<span class="hint">1 ml compte pour environ ${fmtNum(food.ml, 2)} g.</span>` : ''}</div>`}
     <div id="am-n">${live()}</div>
-    ${meals ? `<div class="label" style="margin:18px 0 8px">Ajouter au suivi d’aujourd’hui</div><div class="chips wrap">${I.COURSES.map((s) => `<button class="chip" data-a="slot" data-v="${s}" aria-pressed="${s === slot}">${LONG[s]}</button>`).join('')}</div>` : ''}
-    <button class="btn block" style="margin-top:16px" data-a="ok">${okLabel}</button>${onDel ? '<button class="btn danger block" style="margin-top:10px" data-a="del">Retirer</button>' : ''}
-    <div class="row wrap" style="margin-top:6px;gap:0 18px"><button class="txt-btn" data-a="fav" aria-pressed="${isFav(food.id)}">${icon('star')} ${isFav(food.id) ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button>${food.id.startsWith('o:') ? `<button class="txt-btn" data-a="again">${icon('refresh')} Actualiser la fiche</button>` : ''}${food.id.startsWith('p:') && state.foods.some((x) => x.id === food.id) ? `<button class="txt-btn" data-a="fix">${icon('edit')} Corriger les valeurs</button>` : ''}</div>${sourceLine(food)}`;
+    ${meals ? `<div class="label" style="margin:var(--sp-4) 0 var(--sp-2)">Ajouter au suivi d’aujourd’hui</div><div class="chips wrap">${I.COURSES.map((s) => `<button class="chip" data-a="slot" data-v="${s}" aria-pressed="${s === slot}">${LONG[s]}</button>`).join('')}</div>` : ''}
+    <button class="btn block" style="margin-top:var(--sp-4)" data-a="ok">${okLabel}</button>${onDel ? '<button class="btn danger block" style="margin-top:var(--sp-3)" data-a="del">Retirer</button>' : ''}
+    <div class="row wrap" style="margin-top:var(--sp-2);gap:0 var(--sp-4)"><button class="txt-btn" data-a="fav" aria-pressed="${isFav(food.id)}">${icon('star')} ${isFav(food.id) ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button>${food.id.startsWith('o:') ? `<button class="txt-btn" data-a="again">${icon('refresh')} Actualiser la fiche</button>` : ''}${food.id.startsWith('p:') && state.foods.some((x) => x.id === food.id) ? `<button class="txt-btn" data-a="fix">${icon('edit')} Corriger les valeurs</button>` : ''}</div>${sourceLine(food)}`;
   const show = () => { const el = document.getElementById('am-n'); if (el) el.innerHTML = live(); };
   const set = (v) => { q = Math.min(v, 5000); show(); };
   const reopen = (f) => { sheet.close(); amountSheet(f, { entry, start, okLabel, onOk, onDel, meals }); };
@@ -142,7 +142,7 @@ export function labelSheet(name, { edit = null, onDone }) {
   let ml = !!edit?.ml;
   const sheet = openSheet({ title: edit ? 'Corriger les valeurs' : 'D’après l’étiquette', body: `<p class="muted">Recopie la colonne « pour 100 g » (ou 100 ml). Ces valeurs seront marquées « saisie manuelle ».</p>
     <div class="field"><label for="lb-n">Nom</label><input id="lb-n" class="input" autocomplete="off" value="${esc(edit?.name || name)}"></div>
-    <div class="segmented" id="lb-ml" style="margin-bottom:18px"><button data-a="ml" data-v="" aria-pressed="${!ml}">Pour 100 g</button><button data-a="ml" data-v="1" aria-pressed="${ml}">Pour 100 ml</button></div>
+    <div class="segmented" id="lb-ml" style="margin-bottom:var(--sp-4)"><button data-a="ml" data-v="" aria-pressed="${!ml}">Pour 100 g</button><button data-a="ml" data-v="1" aria-pressed="${ml}">Pour 100 ml</button></div>
     <div class="input-row">${[0, 1, 2, 5, 3, 6, 4, 7].map((i) => f(F[i][0], F[i][1], v[i], F[i][2])).join('')}${f('lb-u', 'Une portion (g ou ml)', edit?.unit?.[1])}</div><button class="btn block" data-a="ok">${edit ? 'Enregistrer' : 'Continuer'}</button>`, actions: {
     ml: (el) => { ml = !!el.dataset.v; document.querySelectorAll('#lb-ml button').forEach((b) => b.setAttribute('aria-pressed', !!b.dataset.v === ml)); },
     ok: async () => {
@@ -165,10 +165,10 @@ export async function describeSheet({ title = 'Décrire avec des mots', okLabel 
       <div class="qty-row"><input class="input num" inputmode="decimal" data-c="q" data-live data-i="${i}" value="${esc(inp(r.q))}" placeholder="?" aria-label="Quantité de ${esc(r.text)}"><span class="muted">${r.u}</span><button class="icon-btn" data-a="rm" data-i="${i}" aria-label="Retirer ${esc(r.text)}">${icon('x')}</button></div>
       <p class="hint">${r.fixed ? `Compris « ${esc(r.fixed)} » pour « ${esc(r.text)} ». ` : ''}${r.ask ? 'Cru ou cuit ? Choisis la version qui correspond à ton poids. ' : ''}<span data-est="${i}">${r.q == null ? 'Quantité à compléter.' : r.est ? 'Quantité estimée, à vérifier.' : ''}</span></p></div>`);
   const body = () => (!rows ? `<p class="muted">Écris ce que tu as mangé ou cuisiné. L’app en tire une liste que tu vérifies avant d’enregistrer.</p>
-      <textarea class="input" id="ds-t" rows="4" aria-label="Description" placeholder="Du riz avec du poulet et un peu de mozzarella">${esc(said)}</textarea><button class="btn block" style="margin-top:14px" data-a="go">Proposer une liste</button>
-      <p class="hint" style="margin-top:10px">Reconnaissance de mots faite sur ton appareil, sans intelligence artificielle ni envoi. Les tournures compliquées peuvent lui échapper.</p>`
+      <textarea class="input" id="ds-t" rows="4" aria-label="Description" placeholder="Du riz avec du poulet et un peu de mozzarella">${esc(said)}</textarea><button class="btn block" style="margin-top:var(--sp-3)" data-a="go">Proposer une liste</button>
+      <p class="hint" style="margin-top:var(--sp-3)">Reconnaissance de mots faite sur ton appareil, sans intelligence artificielle ni envoi. Les tournures compliquées peuvent lui échapper.</p>`
     : `<p class="muted">Vérifie les aliments et les quantités. Les valeurs viennent ensuite de la base, pas de cette lecture.</p>${rows.map(row).join('')}
-      <button class="btn block" style="margin-top:18px" data-a="ok">${okLabel}</button><button class="btn secondary block" style="margin-top:10px" data-a="back">Modifier ma description</button>`);
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="ok">${okLabel}</button><button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="back">Modifier ma description</button>`);
   const sheet = openSheet({ title, body,
     changes: { pick: (el) => { rows[el.dataset.i].k = Number(el.value); rows[el.dataset.i].ask = false; }, q: (el) => { const r = rows[el.dataset.i]; r.q = num(el.value); r.est = false; const h = document.querySelector(`[data-est="${el.dataset.i}"]`); if (h) h.textContent = r.q ? '' : 'Quantité à compléter.'; } },
     actions: {
@@ -188,12 +188,12 @@ export const wordsEntry = ({ food, q, u, est }) => ({ ...I.foodEntry(food, q * (
 export const addEntry = (date, slot, e) => updateDay(date, (x) => { x.food = [...(x.food || []), { ...e, ...I.where(slot), id: uid(), at: Date.now() }]; });
 let calc = null;
 export function calcView() {
-  if (!numbersOn()) return page(banner({ tone: 'peach', back: 'nutrition', title: 'Calculer un aliment' }), `<div class="narrow">${sec('Chiffres masqués', `<p class="muted">Ce calcul n’est pas affiché ${numbersBlocked() ? 'dans ta situation' : 'parce que tu as masqué les calories'}. Le suivi, les plats et les portions marchent aussi sans chiffres.</p><a class="btn secondary block" style="margin-top:16px" href="#/nutrition/journal">Mon suivi</a>`)}</div>`);
+  if (!numbersOn()) return page(banner({ tone: 'peach', back: 'nutrition', title: 'Calculer un aliment' }), `<div class="narrow">${sec('Chiffres masqués', `<p class="muted">Ce calcul n’est pas affiché ${numbersBlocked() ? 'dans ta situation' : 'parce que tu as masqué les calories'}. Le suivi, les plats et les portions marchent aussi sans chiffres.</p><a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/nutrition/journal">Mon suivi</a>`)}</div>`);
   const amount = (food) => amountSheet(food, { meals: true, okLabel: 'Ajouter à mon suivi', onOk: async (e, { slot }) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
   calc = finder({ id: 'cal', dishes: false, recipes: false, onFood: amount, onLabel: (n) => labelSheet(n, { onDone: amount }) });
   return page(banner({ tone: 'peach', back: 'nutrition', title: 'Calculer un aliment', sub: 'Cherche, indique le poids, lis le résultat.' }), `<div class="split"><div>${sec('', calc.html())}</div><div>
     ${sec('Cru ou cuit ?', '<p class="muted">Le riz et les pâtes gonflent en cuisant, la viande perd de l’eau. Choisis la ligne qui correspond au moment où tu pèses : « cru » avant cuisson, « cuit » après.</p>')}
-    ${sec('Plusieurs ingrédients ?', `<p class="muted">Compose ton plat : l’app additionne tout et donne le total par portion.</p><a class="btn secondary block" style="margin-top:14px" href="#/nutrition/plat/nouveau">${icon('plus')} Créer mon plat</a>`)}
+    ${sec('Plusieurs ingrédients ?', `<p class="muted">Compose ton plat : l’app additionne tout et donne le total par portion.</p><a class="btn secondary block" style="margin-top:var(--sp-3)" href="#/nutrition/plat/nouveau">${icon('plus')} Créer mon plat</a>`)}
     ${sec('D’où viennent les valeurs', '<p class="muted">Aliments : table <a href="https://ciqual.anses.fr/" target="_blank" rel="noopener">Ciqual</a> de l’Anses, enregistrée dans l’app et disponible hors ligne. Produits de marque : <a href="https://fr.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, base ouverte (licence ODbL). Calcul : valeur pour 100 g × quantité ÷ 100.</p>')}</div></div>`);
 }
 export const calcActions = Object.fromEntries(['fzCat', 'fzF', 'fzLabel', 'fzNet'].map((k) => [k, (el) => calc.actions[k](el)]));

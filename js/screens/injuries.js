@@ -34,12 +34,12 @@ function changes() {
 function sheet(cur) {
   const sel = { zone: null, side: '', level: 'menager', note: '', ...cur };
   const keep = () => { const n = document.getElementById('i-note'); if (n) sel.note = n.value; };
-  const body = () => `<h3 style="margin-bottom:10px">Où ?</h3>
+  const body = () => `<h3 style="margin-bottom:var(--sp-3)">Où ?</h3>
     <div class="chips wrap">${BODY.map((b) => `<button class="chip" data-a="zone" data-v="${b.id}" aria-pressed="${sel.zone === b.id}">${b.label}</button>`).join('')}</div>
-    ${BODY_BY[sel.zone]?.two ? `<div class="segmented" style="margin-top:14px">${[['', 'Les deux'], ['gauche', 'Gauche'], ['droit', 'Droite']].map(([v, l]) => `<button data-a="side" data-v="${v}" aria-pressed="${sel.side === v}">${l}</button>`).join('')}</div>` : ''}
-    <h3 style="margin:22px 0 10px">Dans les séances</h3>
+    ${BODY_BY[sel.zone]?.two ? `<div class="segmented" style="margin-top:var(--sp-3)">${[['', 'Les deux'], ['gauche', 'Gauche'], ['droit', 'Droite']].map(([v, l]) => `<button data-a="side" data-v="${v}" aria-pressed="${sel.side === v}">${l}</button>`).join('')}</div>` : ''}
+    <h3 style="margin:var(--sp-4) 0 var(--sp-3)">Dans les séances</h3>
     <div class="segmented">${Object.entries(LEVELS).map(([v, l]) => `<button data-a="level" data-v="${v}" aria-pressed="${sel.level === v}">${l}</button>`).join('')}</div>
-    <p class="small muted" style="margin:10px 0 20px">${sel.level === 'eviter' ? 'Tout exercice qui sollicite cette zone est remplacé ou retiré.' : 'Les exercices exigeants pour cette zone sont remplacés, les autres sont allégés.'}</p>
+    <p class="small muted" style="margin:var(--sp-3) 0 var(--sp-4)">${sel.level === 'eviter' ? 'Tout exercice qui sollicite cette zone est remplacé ou retiré.' : 'Les exercices exigeants pour cette zone sont remplacés, les autres sont allégés.'}</p>
     <div class="field"><label for="i-note">Note (facultatif)</label><textarea id="i-note" class="input" placeholder="Ex. gêne dans les escaliers">${esc(sel.note)}</textarea></div>
     <button class="btn block" data-a="save" ${sel.zone ? '' : 'disabled'}>Enregistrer</button>`;
   const s = openSheet({
@@ -65,10 +65,10 @@ export function injuriesView() {
         <button class="grow" style="text-align:left" data-a="editInjury" data-id="${i.id}"><span class="nm">${esc(injuryName(i))}</span><br><span class="subtle">${i.active === false ? 'Guérie ou en pause' : LEVELS[i.level]}${i.note ? `, ${esc(i.note)}` : ''}</span></button>
         <label class="switch"><input type="checkbox" data-c="injuryActive" data-id="${i.id}" ${i.active === false ? '' : 'checked'} aria-label="Adapter les séances : ${esc(injuryName(i))}"><span></span></label>
         <button class="icon-btn ghost" data-a="delInjury" data-id="${i.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : empty('Rien à signaler. Les séances suivent le programme normal.', { art: 'soleil', row: true })}
-      <button class="btn block" style="margin-top:18px" data-a="addInjury">${icon('plus')} Ajouter une blessure</button>`)}
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="addInjury">${icon('plus')} Ajouter une blessure</button>`)}
       ${sec('Mouvements désactivés', `<p class="muted">Un professionnel de santé te déconseille un type de mouvement ? Désactive-le : il ne sera plus jamais proposé.</p><div class="chips wrap">${BLOCKABLE.map((k) => `<button class="chip" data-a="block" data-v="${k}" aria-pressed="${(state.profile.blockedPatterns || []).includes(k)}">${PATTERNS[k][0]}</button>`).join('')}</div>`)}</div>
     <div>${ch.length ? sec('Ce qui change', `<div class="list">${ch.map((c) => `<div class="list-item"><span class="grow"><span class="nm">${esc(c.name)}</span><br><span class="subtle">Séance ${c.w}, <span class="adapt">${esc(c.v)}</span></span></span></div>`).join('')}</div>`) : ''}
-      <p class="hint" style="margin:22px 0 0">Ces adaptations sont générales. Pour une blessure récente ou qui dure, demande l’avis d’un médecin ou d’un kiné.</p></div></div>`);
+      <p class="hint" style="margin:var(--sp-4) 0 0">Ces adaptations sont générales. Pour une blessure récente ou qui dure, demande l’avis d’un médecin ou d’un kiné.</p></div></div>`);
 }
 
 export const injuryActions = {

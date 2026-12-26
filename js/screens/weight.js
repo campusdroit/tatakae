@@ -26,23 +26,23 @@ export function weightView(measurements) {
   const now = pts.length ? pts[pts.length - 1].y : null;
   if (start == null && !list.length) {
     return `<div class="narrow">${sec('Ton point de départ', `<p class="muted">Note ton poids d’aujourd’hui et, si tu veux, celui que tu vises. Tu te pèseras ensuite quand tu en as envie.</p>
-      <button class="btn block" style="margin-top:18px" data-a="weightSetup">${icon('scale')} Commencer</button>`)}</div>`;
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="weightSetup">${icon('scale')} Commencer</button>`)}</div>`;
   }
   const delta = now != null && start != null ? now - start : null;
   const left = goal != null && now != null ? Math.abs(goal - now) : null;
   const reached = goal != null && now != null && start != null && (goal <= start ? now <= goal : now >= goal);
   const line = delta == null ? 'Ajoute une première pesée pour démarrer la courbe.'
     : `${Math.abs(delta) < 0.05 ? 'Stable depuis le départ' : `${delta > 0 ? '+' : '−'}${kg(Math.abs(delta))} depuis le départ`}${goal == null ? '.' : reached ? ', objectif atteint.' : `, ${kg(left)} avant ton objectif.`}`;
-  return `<div class="split"><div>${sec('Où j’en suis', `<div class="facts" style="margin:0 0 14px">
+  return `<div class="split"><div>${sec('Où j’en suis', `<div class="facts" style="margin:0 0 var(--sp-3)">
         <div><b>${start == null ? '—' : fmtNum(start, 1)}<small> kg</small></b><span>départ</span></div>
         <div><b>${now == null ? '—' : fmtNum(now, 1)}<small> kg</small></b><span>${pts.length && pts[pts.length - 1].x === today() ? 'aujourd’hui' : 'dernière pesée'}</span></div>
         <div><b>${goal == null ? '—' : fmtNum(goal, 1)}<small> kg</small></b><span>objectif</span></div></div>
-      <p class="muted" style="margin-bottom:18px">${line}</p>
+      <p class="muted" style="margin-bottom:var(--sp-4)">${line}</p>
       ${pts.length ? lineChart(pts, { color: 'var(--coral)', unit: ' kg', label: 'Courbe de poids', goal }) : ''}
-      <button class="btn block" style="margin-top:18px" data-a="weighIn">${icon('plus')} Me peser</button>`, { link: '<button class="link" data-a="weightSetup">Modifier</button>' })}</div>
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="weighIn">${icon('plus')} Me peser</button>`, { link: '<button class="link" data-a="weightSetup">Modifier</button>' })}</div>
     <div>${sec('Mes pesées', list.length ? `<div class="list">${[...list].reverse().map((m) => `<div class="list-item"><span class="grow"><span class="nm num">${kg(m.weight)}</span><br><span class="subtle">${esc(longDate(m.date))}</span></span>
       <button class="icon-btn ghost" data-a="delWeight" data-id="${m.id}" aria-label="Supprimer la pesée du ${esc(shortDate(m.date))}">${icon('trash')}</button></div>`).join('')}</div>` : empty('Une fois par semaine, par mois, ou quand tu y penses.', { art: 'pierres', row: true }))}
-      <p class="hint" style="margin:14px 0 0">Le poids varie d’un jour à l’autre (eau, sel, cycle). C’est la tendance qui compte.</p></div></div>`;
+      <p class="hint" style="margin:var(--sp-3) 0 0">Le poids varie d’un jour à l’autre (eau, sel, cycle). C’est la tendance qui compte.</p></div></div>`;
 }
 
 export const weightActions = {
@@ -50,7 +50,7 @@ export const weightActions = {
     const last = list[list.length - 1];
     const s = openSheet({
       title: 'Me peser',
-      body: `${input('w-kg', 'Poids (kg)', null, last ? `Dernière pesée : ${kg(last.weight)}, ${esc(shortDate(last.date))}.` : '')}
+      body: `${input('w-kg', 'Poids (kg)', null, last ? `Dernière pesée : ${kg(last.weight)}, ${esc(shortDate(last.date).replace(/\.$/, ''))}.` : '')}
         <div class="field"><label for="w-date">Date</label><input id="w-date" class="input" type="date" value="${today()}" max="${today()}"></div>
         <button class="btn block" data-a="save">Enregistrer</button>`,
       actions: {

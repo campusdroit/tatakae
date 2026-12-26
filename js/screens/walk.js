@@ -56,12 +56,12 @@ export function walkHub(workouts) {
     <div class="split"><div>
       ${l.gentle ? sec('Aujourd’hui, en douceur', `<div class="note coral"><div>${cautionNote(l)}</div></div>`)
     : sec('Marche japonaise', `<p class="muted">On alterne marche tranquille et marche rapide. Commence par le format qui te paraît facile.</p>
-        ${up ? `<div class="note sage" style="margin:16px 0"><div>Trois fois « ${up.from.label} » en entier, sans gêne. Si tu en as envie, tu peux essayer « ${up.to.label} ». Rester sur le même format est très bien aussi.<br><button class="txt-btn" data-a="wkOpen" data-id="${up.to.id}">Voir « ${up.to.label} » ${icon('right')}</button></div></div>` : ''}
+        ${up ? `<div class="note sage" style="margin:var(--sp-4) 0"><div>Trois fois « ${up.from.label} » en entier, sans gêne. Si tu en as envie, tu peux essayer « ${up.to.label} ». Rester sur le même format est très bien aussi.<br><button class="txt-btn" data-a="wkOpen" data-id="${up.to.id}">Voir « ${up.to.label} » ${icon('right')}</button></div></div>` : ''}
         <div class="walk-rows">${INTERVALS.map(planRow).join('')}</div>`)}
       ${(l.gentle ? (t, b) => b : sec)('Autres marches', `<div class="walk-rows">${OTHERS.filter((o) => allowed(o, l)).map(planRow).join('')}</div><a class="txt-btn" href="#/sport/activite/tapis">Noter une marche sur tapis ${icon('right')}</a>`)}
     </div><div>
       ${sec('Mes marches', list.length ? `<div class="facts" style="margin-top:0"><div><b>${list.length}</b><span>${list.length > 1 ? 'marches' : 'marche'}</span></div><div><b>${min(week)}<small> min</small></b><span>cette semaine</span></div><div><b>${min(list)}<small> min</small></b><span>en tout</span></div></div>
-        <div class="list" style="margin-top:18px">${list.slice(0, 5).map((w) => `<${w.track ? `a href="#/parcours/sortie/${w.id}"` : 'div'} class="list-item"><span class="grow"><span class="nm">${esc(w.title)}</span><br><span class="subtle">${esc(shortDate(w.date))}, ${w.minutes} min${w.meters ? `, ${distText(w.meters, 'walk')}` : ''}${w.walk?.fastSec >= 30 ? `, dont ${Math.max(1, Math.round(w.walk.fastSec / 60))} rapides` : ''}${w.pain?.length ? ', gêne signalée' : ''}</span></span>${w.track ? icon('route', 'chev') : ''}</${w.track ? 'a' : 'div'}>`).join('')}</div>` : empty('Tes marches s’afficheront ici.', { art: 'sentier', row: true }), { link: list.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
+        <div class="list" style="margin-top:var(--sp-4)">${list.slice(0, 5).map((w) => `<${w.track ? `a href="#/parcours/sortie/${w.id}"` : 'div'} class="list-item"><span class="grow"><span class="nm">${esc(w.title)}</span><br><span class="subtle">${esc(shortDate(w.date))}, ${w.minutes} min${w.meters ? `, ${distText(w.meters, 'walk')}` : ''}${w.walk?.fastSec >= 30 ? `, dont ${Math.max(1, Math.round(w.walk.fastSec / 60))} rapides` : ''}${w.pain?.length ? ', gêne signalée' : ''}</span></span>${w.track ? icon('route', 'chev') : ''}</${w.track ? 'a' : 'div'}>`).join('')}</div>` : empty('Tes marches s’afficheront ici.', { art: 'sentier', row: true }), { link: list.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
       ${sec('Réglages', `
         <div class="row between walk-set"><span>Sons<br><span class="subtle">Au changement d’allure</span></span>${switchInput('wkSound', p.sound, 'Sons')}</div>
         ${canLocate ? `<div class="row between walk-set"><span>GPS<br><span class="subtle">${GPS_TEXT} <a class="link" href="#/parcours">Mes parcours</a></span></span>${switchInput('wkTrace', !!state.walkPrefs.trace, 'Suivre la marche avec le GPS')}</div>` : ''}
@@ -105,9 +105,9 @@ function scene(w, t, cls = '', who = '') {
 function readyView(w) {
   const p = PLAN[w.plan]; const interval = p.kind === 'interval';
   return `<div class="player">${scene(w, 0)}<div class="player-main"><h1>${p.label}</h1><p class="muted">${p.sub}</p>
-      ${interval ? `<p class="num" style="margin:14px 0 0"><b>${planMin(p)} minutes.</b> Le premier passage tranquille sert d’échauffement.</p>`
-    : p.kind === 'free' ? '' : `<div class="stepper" style="margin-top:16px"><button data-a="wkMin" data-d="-5" aria-label="Moins 5 minutes">${icon('minus')}</button><span class="val" style="min-width:96px">${w.minutes} min</span><button data-a="wkMin" data-d="5" aria-label="Plus 5 minutes">${icon('plus')}</button></div>`}
-      ${gpsSetup(w, !!state.walkPrefs.trace, 'wkGps')}<p class="hint" style="margin-top:18px">${lockHint(!!state.walkPrefs.trace)}${allowed({ kind: 'interval' }, lim()) && p.pace !== 'slow' ? ' Tu peux ralentir à tout moment. Arrête-toi en cas de douleur, de vertige ou d’essoufflement inhabituel.' : ''}</p></div>
+      ${interval ? `<p class="num" style="margin:var(--sp-3) 0 0"><b>${planMin(p)} minutes.</b> Le premier passage tranquille sert d’échauffement.</p>`
+    : p.kind === 'free' ? '' : `<div class="stepper" style="margin-top:var(--sp-4)"><button data-a="wkMin" data-d="-5" aria-label="Moins 5 minutes">${icon('minus')}</button><span class="val" style="min-width:96px">${w.minutes} min</span><button data-a="wkMin" data-d="5" aria-label="Plus 5 minutes">${icon('plus')}</button></div>`}
+      ${gpsSetup(w, !!state.walkPrefs.trace, 'wkGps')}<p class="hint" style="margin-top:var(--sp-4)">${lockHint(!!state.walkPrefs.trace)}${allowed({ kind: 'interval' }, lim()) && p.pace !== 'slow' ? ' Tu peux ralentir à tout moment. Arrête-toi en cas de douleur, de vertige ou d’essoufflement inhabituel.' : ''}</p></div>
     <div class="player-actions">${other(w) ? '' : `<button class="btn block" data-a="wkStart">${icon('play')} Partir</button>`}</div></div>`;
 }
 
@@ -117,7 +117,7 @@ function goView(w) {
   return `<div class="player">${scene(w, t, pace)}<div class="player-main"><h1>${w.pausedAt ? 'En pause' : label[0]}</h1>
       <div class="timer" role="timer"><div class="big"><span id="wk-t">${mmss(c ? Math.ceil(c.left) : t)}</span></div></div>
       ${w.gps ? `<p class="num rl-km" id="wk-km">${signalText(w)}</p>` : ''}<p class="muted" style="margin:0">${w.pausedAt ? `Le chrono${linked(w) ? ' et le GPS sont arrêtés' : ' est arrêté'}. Reprends quand tu veux.` : label[1]}</p>
-      ${T ? `<p class="subtle num" style="margin:12px 0 0">${next && next.p !== pace ? `Ensuite, ${PACE[next.p][0].toLowerCase()}. ` : ''}<span id="wk-left">${leftText(T - t)}</span></p>` : ''}</div>
+      ${T ? `<p class="subtle num" style="margin:var(--sp-3) 0 0">${next && next.p !== pace ? `Ensuite, ${PACE[next.p][0].toLowerCase()}. ` : ''}<span id="wk-left">${leftText(T - t)}</span></p>` : ''}</div>
     <div class="player-actions">${w.pausedAt ? `<button class="btn block" data-a="wkPause">${icon('play')} Reprendre</button><button class="btn secondary block" data-a="wkEnd">${icon('check')} Terminer</button>` : `<div class="two"><button class="btn" data-a="wkPause">${icon('pause')} Pause</button>${hasFastAhead(w.phases, t) ? '<button class="btn secondary" data-a="wkSoft">Ralentir</button>' : '<button class="btn secondary" data-a="wkEnd">Terminer</button>'}</div>`}
       <div class="player-links"><button class="txt-btn warn" data-a="wkPain">${icon('bandage')} Gêne ou douleur</button>${!w.pausedAt && hasFastAhead(w.phases, t) ? '<button class="txt-btn" data-a="wkEnd">Terminer</button>' : ''}</div></div></div>`;
 }
@@ -127,11 +127,11 @@ function doneView(w) {
   const prev = past[0]; const gap = prev ? diffDays(prev.date, w.date) : null;
   const [k, note] = afterEffort({ minutes: w.minutes, pain: w.pain.length > 0, feeling: w.feeling, gap, count: past.length + 1 });
   return `<div class="player">${scene(w, totalOf(w.phases), '', companion(k))}<div class="player-main"><h1>Marche terminée</h1>${phrase(k, note)}
-      <div class="row between" style="margin:22px 0 16px"><span>Durée</span><div class="stepper"><button data-a="wkFix" data-d="-1" aria-label="Une minute de moins">${icon('minus')}</button><span class="val" style="min-width:90px">${w.minutes} min</span><button data-a="wkFix" data-d="1" aria-label="Une minute de plus">${icon('plus')}</button></div></div>
-      <div class="row between" style="margin:0 0 16px"><label for="wk-d">Distance (facultatif)</label><span class="row" style="gap:8px"><input id="wk-d" class="input num" style="width:104px;text-align:right" inputmode="decimal" autocomplete="off" data-c="wkDist" value="${esc(w.dist || '')}" placeholder="Ex. 2,4"> km</span></div>
-      ${w.gps?.m >= 100 ? `<p class="hint" style="margin:-6px 0 14px;text-align:left">Mesurée par le GPS${w.gps.gap ? ', avec un passage sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : ''}
+      <div class="row between" style="margin:var(--sp-4) 0 var(--sp-4)"><span>Durée</span><div class="stepper"><button data-a="wkFix" data-d="-1" aria-label="Une minute de moins">${icon('minus')}</button><span class="val" style="min-width:90px">${w.minutes} min</span><button data-a="wkFix" data-d="1" aria-label="Une minute de plus">${icon('plus')}</button></div></div>
+      <div class="row between" style="margin:0 0 var(--sp-4)"><label for="wk-d">Distance (facultatif)</label><span class="row" style="gap:var(--sp-2)"><input id="wk-d" class="input num" style="width:104px;text-align:right" inputmode="decimal" autocomplete="off" data-c="wkDist" value="${esc(w.dist || '')}" placeholder="Ex. 2,4"> km</span></div>
+      ${w.gps?.m >= 100 ? `<p class="hint" style="margin:calc(-1 * var(--sp-2)) 0 var(--sp-3);text-align:left">Mesurée par le GPS${w.gps.gap ? ', avec un passage sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : ''}
       ${millEnd(w, 'wkMill', 'wkInc')}<div class="segmented" role="group" aria-label="Ressenti">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="wkFeel" data-v="${v}" aria-pressed="${w.feeling === v}">${l}</button>`).join('')}</div>
-      ${w.pain.length ? '<p class="note coral" style="text-align:left;margin-top:18px"><span>La prochaine fois, seule la marche douce sera proposée. Si la gêne dure, note-la dans Blessures et parles-en à un médecin ou à un kiné.</span></p>' : w.fastSec >= 60 ? '<p class="hint" style="margin-top:16px">Continue à marcher doucement une ou deux minutes avant de t’arrêter.</p>' : ''}</div>
+      ${w.pain.length ? '<p class="note coral" style="text-align:left;margin-top:var(--sp-4)"><span>La prochaine fois, seule la marche douce sera proposée. Si la gêne dure, note-la dans Blessures et parles-en à un médecin ou à un kiné.</span></p>' : w.fastSec >= 60 ? '<p class="hint" style="margin-top:var(--sp-4)">Continue à marcher doucement une ou deux minutes avant de t’arrêter.</p>' : ''}</div>
     <div class="player-actions"><button class="btn block" data-a="wkSave">Enregistrer</button></div></div>`;
 }
 
@@ -164,9 +164,9 @@ const onVisible = () => { if (document.visibilityState === 'visible' && W()?.sta
 function painSheet() {
   const sel = { zone: null, level: null };
   const body = () => `<p class="muted">On passe en marche tranquille. Si la douleur est vive, arrête-toi.</p>
-    <div class="label" style="margin:10px 0 8px">Où ?</div><div class="chips wrap">${[...BODY.map((b) => b.label), 'Autre'].map((z) => `<button class="chip" data-a="z" data-v="${z}" aria-pressed="${sel.zone === z}">${z}</button>`).join('')}</div>
-    <div class="label" style="margin:14px 0 8px">Intensité</div><div class="segmented">${['léger', 'modéré', 'fort'].map((l) => `<button data-a="l" data-v="${l}" aria-pressed="${sel.level === l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
-    <div class="stack-sm" style="margin-top:20px">${sel.level === 'fort' ? '' : '<button class="btn block" data-a="calm">Continuer doucement</button>'}<button class="btn ${sel.level === 'fort' ? '' : 'secondary'} block" data-a="stop">Arrêter la marche</button></div>`;
+    <div class="label" style="margin:var(--sp-3) 0 var(--sp-2)">Où ?</div><div class="chips wrap">${[...BODY.map((b) => b.label), 'Autre'].map((z) => `<button class="chip" data-a="z" data-v="${z}" aria-pressed="${sel.zone === z}">${z}</button>`).join('')}</div>
+    <div class="label" style="margin:var(--sp-3) 0 var(--sp-2)">Intensité</div><div class="segmented">${['léger', 'modéré', 'fort'].map((l) => `<button data-a="l" data-v="${l}" aria-pressed="${sel.level === l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
+    <div class="stack-sm" style="margin-top:var(--sp-4)">${sel.level === 'fort' ? '' : '<button class="btn block" data-a="calm">Continuer doucement</button>'}<button class="btn ${sel.level === 'fort' ? '' : 'secondary'} block" data-a="stop">Arrêter la marche</button></div>`;
   const note = () => { W().pain.push({ zone: sel.zone || 'Autre', level: sel.level || 'léger' }); softenNow(); };
   const s = openSheet({ title: 'Une gêne ?', body: body(), actions: {
     z(el) { sel.zone = el.dataset.v; s.update(body()); }, l(el) { sel.level = el.dataset.v; s.update(body()); },

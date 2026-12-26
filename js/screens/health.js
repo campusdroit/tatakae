@@ -23,12 +23,12 @@ export async function healthView() {
   const v = (x) => `<span class="tag">${x}</span>`;
   return page(banner({ tone: 'plain', back: 'reglages', title: 'Pas et sommeil', sub: 'Depuis l’app Santé de ton iPhone, quand tu le décides.' }), `
     <section class="sec"><button class="btn block" data-a="hePaste">${icon('plus')} Coller mes données</button>
-      <p class="hint" style="margin-top:12px">Lance d’abord ton raccourci, puis reviens ici. Rien ne passe par Internet : le raccourci copie, TATAKAE colle.</p></section>
+      <p class="hint" style="margin-top:var(--sp-3)">Lance d’abord ton raccourci, puis reviens ici. Rien ne passe par Internet : le raccourci copie, TATAKAE colle.</p></section>
     ${st.length ? sec('Mes pas', lineChart(st.map((d) => ({ x: d.id, y: d.health.steps })), { color: 'var(--coral)', decimals: 0, yMin: 0, label: 'Pas par jour' })) : ''}
     ${sl.length ? sec('Mon sommeil', lineChart(sl.map((d) => ({ x: d.id, y: d.health.sleepHours })), { color: 'var(--dusk)', unit: ' h', label: 'Heures de sommeil' })) : ''}
     ${sec('Créer le raccourci des pas', `<p class="muted">À faire une seule fois, environ cinq minutes. Les intitulés peuvent changer un peu selon ta version d’iOS.</p>${recipe('Pas', 'Mes pas', `pas ${v('Date de début')} = ${v('Valeur')}`, 'Regrouper par : <b>jour</b>.')}
-      <p class="note" style="margin-top:14px"><span>La première fois, l’iPhone demande l’accès à Santé : accepte seulement les pas. Compare ensuite un jour avec l’app Santé. Si le total est trop grand, vérifie le regroupement par jour.</span></p>`)}
-    ${sec('Et le sommeil, si tu veux', `<details><summary class="link">Voir les étapes</summary><div style="margin-top:14px">${recipe('Sommeil', 'Mon sommeil', `sommeil ${v('Date de fin')} = ${v('Durée')} ${v('Valeur')}`, 'Sans regroupement.')}<p class="hint">Une nuit déjà notée à la main dans Bien-être n’est pas remplacée.</p></div></details>`)}`);
+      <p class="note" style="margin-top:var(--sp-3)"><span>La première fois, l’iPhone demande l’accès à Santé : accepte seulement les pas. Compare ensuite un jour avec l’app Santé. Si le total est trop grand, vérifie le regroupement par jour.</span></p>`)}
+    ${sec('Et le sommeil, si tu veux', `<details><summary class="link">Voir les étapes</summary><div style="margin-top:var(--sp-3)">${recipe('Sommeil', 'Mon sommeil', `sommeil ${v('Date de fin')} = ${v('Durée')} ${v('Valeur')}`, 'Sans regroupement.')}<p class="hint">Une nuit déjà notée à la main dans Bien-être n’est pas remplacée.</p></div></details>`)}`);
 }
 
 function review(text) {
@@ -36,7 +36,7 @@ function review(text) {
   if (!list.length) return manual('Je n’ai pas reconnu de pas ni de sommeil. Chaque ligne doit commencer par « pas » ou « sommeil ».', text);
   openSheet({ title: 'C’est bien ça ?', body: `<div class="list">${list.slice(0, 31).map((d) => `<div class="list-item"><span class="grow nm">${esc(d.date === today() ? 'Aujourd’hui' : longDate(d.date))}</span><span class="num">${[d.steps != null && `${fmtNum(d.steps, 0)} pas`, d.sleepHours != null && hours(d.sleepHours)].filter(Boolean).join(', ')}</span></div>`).join('')}</div>
       ${list.length > 31 ? `<p class="hint">Et ${list.length - 31} jours plus anciens.</p>` : ''}${skipped ? `<p class="hint">${skipped} ligne${skipped > 1 ? 's' : ''} non comprise${skipped > 1 ? 's' : ''}, laissée${skipped > 1 ? 's' : ''} de côté.</p>` : ''}
-      <button class="btn block" style="margin-top:16px" data-a="heSave">Enregistrer</button>`,
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="heSave">Enregistrer</button>`,
   actions: { async heSave(el) {
     el.disabled = true;
     const oldest = list[list.length - 1].date; // la fenêtre du raccourci peut couper ce jour-là en deux : ne jamais y réduire un total connu
@@ -49,7 +49,7 @@ function review(text) {
   } } });
 }
 function manual(msg, text = '') {
-  openSheet({ title: 'Coller ici', body: `<p class="muted">${esc(msg)}</p><textarea id="he-t" class="input" rows="6" aria-label="Données copiées" placeholder="pas 25/12/2026 = 8432">${esc(text.slice(0, 2000))}</textarea><button class="btn block" style="margin-top:14px" data-a="heRead">Continuer</button>`,
+  openSheet({ title: 'Coller ici', body: `<p class="muted">${esc(msg)}</p><textarea id="he-t" class="input" rows="6" aria-label="Données copiées" placeholder="pas 25/12/2026 = 8432">${esc(text.slice(0, 2000))}</textarea><button class="btn block" style="margin-top:var(--sp-3)" data-a="heRead">Continuer</button>`,
     actions: { heRead() { const t = document.getElementById('he-t').value; document.querySelector('.sheet:not(.closing) [data-a=__close]')?.click(); review(t); } } });
 }
 export const healthActions = {

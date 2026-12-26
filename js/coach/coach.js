@@ -50,12 +50,12 @@ export function openCoach() {
   }
   const body = () => `
     <div class="chat" id="chat">${history.map((m) => `<div class="bubble ${m.who}">${m.html}</div>`).join('')}</div>
-    <div class="chips ${history.length === 1 ? 'wrap' : ''}" style="margin-top:22px;margin-bottom:8px">${QUICK_QUESTIONS.map((q) => `<button class="chip" data-a="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="chips ${history.length === 1 ? 'wrap' : ''}" style="margin-top:var(--sp-4);margin-bottom:var(--sp-2)">${QUICK_QUESTIONS.map((q) => `<button class="chip" data-a="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <div class="chat-input">
       <input id="coach-q" class="input grow" placeholder="Écris ta question" aria-label="Ta question" autocomplete="off" enterkeyhint="send">
       <button class="icon-btn solid" data-a="send" aria-label="Envoyer">${icon('right')}</button>
     </div>
-    <p class="hint" style="text-align:center;margin-top:6px">${esc(activeProvider().label)}. Conseils généraux, pas un avis médical.</p>`;
+    <p class="hint" style="text-align:center;margin-top:var(--sp-2)">${esc(activeProvider().label)}. Conseils généraux, pas un avis médical.</p>`;
 
   const ask = async (q) => {
     if (!q.trim()) return;

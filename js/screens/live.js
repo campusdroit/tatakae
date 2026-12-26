@@ -134,8 +134,8 @@ function readyView() {
   return `<div class="player"><div class="stage ${ZONES[EX[l.items[0].ex].zone].color}">${top(0, '')}${exo(l.items[0].ex, { live: true })}${edge}</div>
     <div class="player-main"><h1>${esc(l.name)}</h1><p class="muted">${plural(l.items.length, 'exercice', 'exercices')}${l.short ? `, version courte, environ ${shortMin(l.items)} min` : ''}</p>
       <div class="list" style="text-align:left">${l.items.map((i) => `<div class="list-item" style="min-height:50px"><span class="grow nm">${esc(EX[i.ex].name)}</span><span class="subtle num">${paramText(i)}</span></div>`).join('')}</div>
-      ${canFrame() && !l.short ? `<div class="chips wrap" style="margin-top:16px"><button class="chip" data-a="lvFrame" data-v="warm" aria-pressed="${framed('warm')}">Échauffement, ${shortMin(warmupFor(l.items.filter((i) => !i.w), l.place))} min</button><button class="chip" data-a="lvFrame" data-v="cool" aria-pressed="${framed('cool')}">Retour au calme, ${shortMin(cooldownFor(l.items.filter((i) => !i.w), l.place))} min</button></div>` : ''}
-      <p class="hint" style="margin-top:14px">${framed('warm') ? 'Commence' : 'Échauffe-toi 5 minutes, et commence'} chaque exercice chargé par une série légère. Une douleur ? Arrête et touche « Remplacer ».</p></div>
+      ${canFrame() && !l.short ? `<div class="chips wrap" style="margin-top:var(--sp-4)"><button class="chip" data-a="lvFrame" data-v="warm" aria-pressed="${framed('warm')}">Échauffement, ${shortMin(warmupFor(l.items.filter((i) => !i.w), l.place))} min</button><button class="chip" data-a="lvFrame" data-v="cool" aria-pressed="${framed('cool')}">Retour au calme, ${shortMin(cooldownFor(l.items.filter((i) => !i.w), l.place))} min</button></div>` : ''}
+      <p class="hint" style="margin-top:var(--sp-3)">${framed('warm') ? 'Commence' : 'Échauffe-toi 5 minutes, et commence'} chaque exercice chargé par une série légère. Une douleur ? Arrête et touche « Remplacer ».</p></div>
     <div class="player-actions"><button class="btn block" data-a="lvBegin">${icon('play')} Commencer</button></div></div>`;
 }
 
@@ -144,10 +144,10 @@ function lastTime(it) {
   const goal = L().path && it.main ? PATH[L().path.id].steps[L().path.step] : null; // dans un parcours, c'est l'étape qui fixe l'objectif
   const top1 = goal && sg.kind === 'up' && (it.mode === 'reps' ? it.reps : it.sec) >= goal.goal;
   const tip = goal ? `<b>Objectif de l’étape :</b> ${goal.sets} × ${goal.goal}${it.mode === 'reps' ? ' répétitions' : ' s'}. Fais moins si le geste se dégrade.<br>` : '';
-  if (it.varied) return `<div class="note sage" style="text-align:left;margin-top:18px"><div>${h ? `<b>La dernière fois :</b> ${esc(setsText(h))}.<br>` : ''}Variante plus exigeante : garde un geste propre, quitte à en faire moins.</div></div>`;
-  if (top1) return `<div class="note sage" style="text-align:left;margin-top:18px"><div>${tip}<b>La dernière fois :</b> ${esc(setsText(h))}.</div></div>`;
+  if (it.varied) return `<div class="note sage" style="text-align:left;margin-top:var(--sp-4)"><div>${h ? `<b>La dernière fois :</b> ${esc(setsText(h))}.<br>` : ''}Variante plus exigeante : garde un geste propre, quitte à en faire moins.</div></div>`;
+  if (top1) return `<div class="note sage" style="text-align:left;margin-top:var(--sp-4)"><div>${tip}<b>La dernière fois :</b> ${esc(setsText(h))}.</div></div>`;
   const change = sg.patch && Object.entries(sg.patch).some(([k, v]) => v !== (k === 'kg' ? L().now.kg : it[k]));
-  return `<div class="note ${sg.kind === 'stop' || sg.kind === 'down' ? 'coral' : 'sage'}" style="text-align:left;margin-top:18px"><div>${tip}${h ? `<b>La dernière fois :</b> ${esc(setsText(h))}.<br>` : ''}${it.log.length ? '' : `${esc(sg.text)} ${esc(sg.why)}${change ? `<br><button class="txt-btn" data-a="lvApply">Appliquer</button>` : ''}${sg.variant ? `<br><button class="txt-btn" data-a="lvVariant" data-id="${sg.variant}">Essayer : ${esc(EX[sg.variant].name.toLowerCase())}</button>` : ''}${pref(it.ex).vary ? '<br>Tu voulais varier cet exercice : touche « Remplacer » si tu en as envie.' : ''}`}</div></div>`;
+  return `<div class="note ${sg.kind === 'stop' || sg.kind === 'down' ? 'coral' : 'sage'}" style="text-align:left;margin-top:var(--sp-4)"><div>${tip}${h ? `<b>La dernière fois :</b> ${esc(setsText(h))}.<br>` : ''}${it.log.length ? '' : `${esc(sg.text)} ${esc(sg.why)}${change ? `<br><button class="txt-btn" data-a="lvApply">Appliquer</button>` : ''}${sg.variant ? `<br><button class="txt-btn" data-a="lvVariant" data-id="${sg.variant}">Essayer : ${esc(EX[sg.variant].name.toLowerCase())}</button>` : ''}${pref(it.ex).vary ? '<br>Tu voulais varier cet exercice : touche « Remplacer » si tu en as envie.' : ''}`}</div></div>`;
 }
 
 function workView() {
@@ -155,11 +155,11 @@ function workView() {
   const kg = isLoaded(e) || n.kg != null || (e.custom && it.mode === 'reps');
   return `<div class="player">${stage(e)}<div class="player-main">
       <p class="over" style="margin:0">${it.mode === 'cardio' && it.sets === 1 ? 'Cardio' : `Série ${it.log.length + 1} sur ${it.sets}`}</p><h1>${esc(e.name)}</h1><p class="subtle" style="margin:0">${esc(muscles(e.prim))}</p>${setDots(it)}
-      ${sore ? `<p class="note coral" style="text-align:left;margin:14px 0"><span>Cet exercice sollicite aussi la zone signalée (${esc(sore.zone.toLowerCase())}). Mieux vaut le remplacer.</span></p>` : ''}
+      ${sore ? `<p class="note coral" style="text-align:left;margin:var(--sp-3) 0"><span>Cet exercice sollicite aussi la zone signalée (${esc(sore.zone.toLowerCase())}). Mieux vaut le remplacer.</span></p>` : ''}
       ${it.mode === 'reps' ? `<div class="twin ${kg ? '' : 'one'}"><div><div class="rep"><button data-a="lvReps" data-d="-1" aria-label="Une répétition de moins">${icon('minus')}</button><div class="big">${n.reps}</div><button data-a="lvReps" data-d="1" aria-label="Une répétition de plus">${icon('plus')}</button></div><p class="subtle num">rép., prévu ${it.reps}${it.repsMax > it.reps ? `–${it.repsMax}` : ''}</p></div>
         ${kg ? `<div><div class="rep"><button data-a="lvKg" data-d="-1" aria-label="Moins lourd">${icon('minus')}</button><input class="big kg" inputmode="decimal" data-c="lvKgIn" value="${n.kg == null ? '' : String(n.kg).replace('.', ',')}" placeholder="–" aria-label="Charge en kilos"><button data-a="lvKg" data-d="1" aria-label="Plus lourd">${icon('plus')}</button></div><p class="subtle">kg${e.gear.includes('haltères') ? ' par haltère' : e.id === 'assisted-pullup' ? ' d’assistance' : ''}${it.kg ? `, prévu ${kgText(it.kg)}` : ''}</p></div>` : ''}</div>`
     : `${timer(setLeft(), it.sec)}<button class="btn secondary" data-a="lvRun">${run?.since ? `${icon('pause')} Pause` : `${icon('play')} ${run ? 'Reprendre' : 'Démarrer'}`}</button>`}
-      ${it.note ? `<p style="margin:12px 0 0"><b>Note :</b> ${esc(it.note)}</p>` : ''}${lastTime(it)}</div>
+      ${it.note ? `<p style="margin:var(--sp-3) 0 0"><b>Note :</b> ${esc(it.note)}</p>` : ''}${lastTime(it)}</div>
     <div class="player-actions"><button class="btn block" data-a="lvDone">${icon('check')} ${it.mode === 'reps' ? 'Série faite' : 'Terminé'}</button>
       <div class="player-links"><button class="txt-btn warn" data-a="lvReplace">${icon('refresh')} Remplacer</button>${hasFigure(e.id) || e.steps.length ? '<button class="txt-btn" data-a="lvHow">Expliquer</button>' : ''}<button class="txt-btn" data-a="lvSet">Régler</button><button class="txt-btn" data-a="lvSkip">Passer</button></div></div></div>`;
 }
@@ -167,14 +167,14 @@ function workView() {
 function restView() {
   const it = cur(); const e = EX[it.ex]; const same = it.log.length > 0; const prev = it.log[it.log.length - 1];
   return `<div class="player">${stage(e, 'sky')}<div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(restLeft(), L().restTotal)}
-      <p class="subtle" style="margin:18px 0 2px">${same ? `À suivre, série ${it.log.length + 1} sur ${it.sets}` : 'À suivre'}</p><h2>${esc(e.name)}</h2><p class="muted num">${paramText({ ...it, sets: 1, kg: same ? prev.kg : it.kg }).replace('1 × ', '')}</p>
+      <p class="subtle" style="margin:var(--sp-4) 0 2px">${same ? `À suivre, série ${it.log.length + 1} sur ${it.sets}` : 'À suivre'}</p><h2>${esc(e.name)}</h2><p class="muted num">${paramText({ ...it, sets: 1, kg: same ? prev.kg : it.kg }).replace('1 × ', '')}</p>
       ${same ? `<button class="txt-btn" data-a="lvUndo">Corriger la série précédente</button>` : `<button class="txt-btn" data-a="lvReplace">${icon('refresh')} Remplacer</button>`}</div>
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="lvMore">+15 s</button><button class="btn" data-a="lvGo">C’est reparti</button></div></div></div>`;
 }
 
 // Tapis : ce que l'appareil affiche, noté à la main. Vide, la séance compte quand même en minutes.
-const millForm = (it) => { const v = it.millIn || {}; const one = it.log.length === 1; return `<h3 class="mini-h">Ce qu’affiche le tapis</h3>${one ? `<div class="mill-row"><label for="mill-min">Durée</label><span class="row" style="gap:8px"><input id="mill-min" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="min" data-live value="${esc(v.min ?? fmtNum(it.log[0].sec / 60, 1))}"> min</span></div>` : ''}
-    <div class="mill-row"><label for="mill-km">Distance <span class="subtle">(facultatif)</span></label><span class="row" style="gap:8px"><input id="mill-km" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="km" data-live value="${esc(v.km || '')}" placeholder="Ex. 2,5"> km</span></div>${incField(v.inc || '', 'lvMill')}<p class="hint" style="margin-top:8px">${INC_HINT}</p>`; };
+const millForm = (it) => { const v = it.millIn || {}; const one = it.log.length === 1; return `<h3 class="mini-h">Ce qu’affiche le tapis</h3>${one ? `<div class="mill-row"><label for="mill-min">Durée</label><span class="row" style="gap:var(--sp-2)"><input id="mill-min" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="min" data-live value="${esc(v.min ?? fmtNum(it.log[0].sec / 60, 1))}"> min</span></div>` : ''}
+    <div class="mill-row"><label for="mill-km">Distance <span class="subtle">(facultatif)</span></label><span class="row" style="gap:var(--sp-2)"><input id="mill-km" class="input num" inputmode="decimal" autocomplete="off" data-c="lvMill" data-k="km" data-live value="${esc(v.km || '')}" placeholder="Ex. 2,5"> km</span></div>${incField(v.inc || '', 'lvMill')}<p class="hint" style="margin-top:var(--sp-2)">${INC_HINT}</p>`; };
 function readMill(it) { // { sec, mill } ou { error }
   const v = it.millIn; if (!v) return {}; const one = it.log.length === 1; const min = one && v.min != null ? parseNum(v.min) : null; if (Number.isNaN(min) || min > 600) return { error: 'La durée n’est pas lisible. Exemple : 20.' };
   const km = parseNum(v.km); if (Number.isNaN(km)) return { error: 'La distance n’est pas lisible. Exemple : 2,5.' }; const inc = parseInc(v.inc); if (Number.isNaN(inc)) return { error: INC_BAD };
@@ -185,18 +185,18 @@ const seg = (k, title, o, v) => `<h3 class="mini-h">${title}</h3><div class="seg
 function feedbackView() {
   const it = cur(); const f = it.fb; const last = pendingAfter(L().i) < 0;
   return `<div class="player plain"><div>${head()}</div><div class="player-main left"><p class="over" style="margin:0">${esc(EX[it.ex].name)}</p><h1>Comment c’était ?</h1>
-      <p class="muted num">${esc(setsText({ sets: it.log, mode: it.mode }))} <button class="txt-btn" style="margin-left:8px" data-a="lvUndo">Corriger</button></p>
+      <p class="muted num">${esc(setsText({ sets: it.log, mode: it.mode }))} <button class="txt-btn" style="margin-left:var(--sp-2)" data-a="lvUndo">Corriger</button></p>
       ${millAct(it.ex) && it.log.length ? millForm(it) : ''}
       ${seg('diff', 'Difficulté', [['facile', 'Facile'], ['moderee', 'Modérée'], ['difficile', 'Difficile']], f.diff)}
       ${seg('tech', 'Technique', [['bonne', 'Bonne'], ['ameliorer', 'À améliorer'], ['incertaine', 'Incertaine']], f.tech)}
       ${seg('energy', 'Énergie', [['faible', 'Faible'], ['moyenne', 'Moyenne'], ['bonne', 'Bonne']], f.energy)}
       ${seg('pain', 'Douleur', [['aucune', 'Aucune'], ['legere', 'Légère'], ['importante', 'Importante']], f.pain)}
-      ${f.pain !== 'aucune' ? `<div class="chips wrap" style="margin-top:12px">${BODY.map((b) => `<button class="chip" data-a="lvFb" data-k="zone" data-v="${b.id}" aria-pressed="${f.zone === b.id}">${b.label}</button>`).join('')}</div>` : ''}
-      ${f.pain === 'importante' ? '<p class="note coral" style="margin-top:14px"><span><b>Arrête-toi là pour cette zone.</b> Ne force pas. Si la douleur persiste ou t’inquiète, consulte un médecin ou un kiné.</span></p>' : ''}
+      ${f.pain !== 'aucune' ? `<div class="chips wrap" style="margin-top:var(--sp-3)">${BODY.map((b) => `<button class="chip" data-a="lvFb" data-k="zone" data-v="${b.id}" aria-pressed="${f.zone === b.id}">${b.label}</button>`).join('')}</div>` : ''}
+      ${f.pain === 'importante' ? '<p class="note coral" style="margin-top:var(--sp-3)"><span><b>Arrête-toi là pour cette zone.</b> Ne force pas. Si la douleur persiste ou t’inquiète, consulte un médecin ou un kiné.</span></p>' : ''}
       <details class="more" ${f.like || f.next ? 'open' : ''}><summary>Mes goûts <span class="subtle">(facultatif)</span></summary>
         ${seg('like', 'Tu l’as aimé ?', [['oui', 'Oui'], ['non', 'Pas trop']], f.like)}${seg('next', 'Les prochaines fois', [['garder', 'Le garder'], ['varier', 'Varier']], f.next)}
-        <p class="hint" style="margin-top:10px">Un exercice utile à ta progression n’est jamais retiré tout seul.</p></details>
-      <div class="field" style="margin-top:22px"><label for="lv-note">Commentaire (facultatif)</label><input id="lv-note" class="input" data-c="lvNote" value="${esc(f.note)}"></div></div>
+        <p class="hint" style="margin-top:var(--sp-3)">Un exercice utile à ta progression n’est jamais retiré tout seul.</p></details>
+      <div class="field" style="margin-top:var(--sp-4)"><label for="lv-note">Commentaire (facultatif)</label><input id="lv-note" class="input" data-c="lvNote" value="${esc(f.note)}"></div></div>
     <div class="player-actions"><button class="btn block" data-a="lvNext">${last ? 'Voir le bilan' : 'Exercice suivant'}</button><button class="txt-btn" style="justify-content:center" data-a="lvAdd">${icon('plus')} Ajouter une série</button></div></div>`;
 }
 
@@ -214,12 +214,12 @@ export function recap(w, before) {
   const prev = !w.short && before.find((x) => !x.short && x.kind === 'custom' && x.sessionId === w.sessionId && x.id !== w.id); const pv = prev ? workoutVolume(prev) : 0; const ps = prev ? prev.ex.filter((i) => !i.w).reduce((t, i) => t + i.sets.length, 0) : 0;
   const hist = before.filter((x) => x.id !== w.id); const d = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n), 0)}`;
   return `<div class="facts" style="margin-top:0"><div><b>${w.minutes}<small> min</small></b><span>durée</span></div><div><b>${sets}</b><span>${sets > 1 ? 'séries' : 'série'}</span></div><div><b>${reps}</b><span>répétitions</span></div></div>
-    ${vol ? `<p style="margin:20px 0 0"><b class="num">${fmtNum(vol, 0)} kg</b> soulevés au total <span class="subtle">(charge notée × répétitions)</span></p>` : ''}
-    ${prev ? `<p class="note sage" style="margin-top:16px"><span><b>Par rapport au ${esc(shortDate(prev.date))} :</b> ${d(sets - ps)} série${Math.abs(sets - ps) > 1 ? 's' : ''}${vol && pv ? `, ${d(vol - pv)} kg au total` : ''}, ${d(w.minutes - prev.minutes)} min.</span></p>` : ''}
-    <div class="list" style="margin-top:14px">${list.map((i) => { const e = EX[i.ex]; const h = exHistory(i.ex, hist).find((x) => x.sets.length); const f = i.fb || {}; const kg = topKg(i); const hk = h && topKg(h); const why = [REPDIFF[f.diff], TECH[f.tech]].filter(Boolean).join(', ');
+    ${vol ? `<p style="margin:var(--sp-4) 0 0"><b class="num">${fmtNum(vol, 0)} kg</b> soulevés au total <span class="subtle">(charge notée × répétitions)</span></p>` : ''}
+    ${prev ? `<p class="note sage" style="margin-top:var(--sp-4)"><span><b>Par rapport au ${esc(shortDate(prev.date))} :</b> ${d(sets - ps)} série${Math.abs(sets - ps) > 1 ? 's' : ''}${vol && pv ? `, ${d(vol - pv)} kg au total` : ''}, ${d(w.minutes - prev.minutes)} min.</span></p>` : ''}
+    <div class="list" style="margin-top:var(--sp-3)">${list.map((i) => { const e = EX[i.ex]; const h = exHistory(i.ex, hist).find((x) => x.sets.length); const f = i.fb || {}; const kg = topKg(i); const hk = h && topKg(h); const why = [REPDIFF[f.diff], TECH[f.tech]].filter(Boolean).join(', ');
     return `<div class="list-item"><span class="thumb fg ${e ? ZONES[e.zone].color : ''}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(e?.name || i.name || 'Exercice')}</span><br><span class="num">${i.sets.length ? esc(setsText(i) + millLine(i)) : 'Non fait'}</span>
       ${why ? `<br><span class="subtle">${why}</span>` : ''}${f.pain && f.pain !== 'aucune' ? `<br><span class="adapt small">Douleur ${f.pain === 'legere' ? 'légère' : 'importante'}${f.zone ? ` : ${BODY_BY[f.zone].label.toLowerCase()}` : ''}</span>` : ''}${f.note ? `<br><span class="subtle">« ${esc(f.note)} »</span>` : ''}
-      ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>${extra ? `<p class="small muted" style="margin:12px 0 0">Et ${plural(extra, 'exercice', 'exercices')} d’échauffement ou de retour au calme.</p>` : ''}`;
+      ${i.from && EX[i.from] ? `<br><span class="subtle">À la place de ${esc(EX[i.from].name.toLowerCase())}</span>` : ''}${h && i.sets.length ? `<br><span class="subtle">Avant : ${esc(setsText(h))}${kg && hk && kg !== hk ? ` (${kg > hk ? '+' : '−'}${kgText(Math.abs(kg - hk))})` : ''}</span>` : ''}</span></div>`; }).join('')}</div>${extra ? `<p class="small muted" style="margin:var(--sp-3) 0 0">Et ${plural(extra, 'exercice', 'exercices')} d’échauffement ou de retour au calme.</p>` : ''}`;
 }
 const millMin = (l) => l.items.filter((i) => i.mill).reduce((t, i) => t + i.log.reduce((a, x) => a + (x.sec || 0), 0) / 60, 0);
 const asWorkout = () => { const l = L(); const m = Math.max(l.minutes || activeMin(), Math.round(millMin(l))); return { // une durée de tapis corrigée à la main ne dépasse jamais celle de la séance
@@ -230,7 +230,7 @@ const asWorkout = () => { const l = L(); const m = Math.max(l.minutes || activeM
 function pathNote(w) {
   const l = L(); const m = l.path && mine(l.path.id); if (!m || m.stopped || m.finished || m.step !== l.path.step) return '';
   const g = progressOf(l.path.id, [w, ...past]); const t = g.advice ? g.advice.text : g.why ? g.why.replace('La dernière fois, l’objectif était atteint', 'Objectif atteint') : g.ready ? 'Objectif de l’étape atteint. Tu pourras choisir de passer à la suite.' : g.n ? `Objectif atteint ${g.n} fois sur ${g.need}. Encore ${plural(g.need - g.n, 'séance réussie', 'séances réussies')}, un autre jour, et l’étape sera solide.` : 'Cette séance compte, même si l’objectif de l’étape n’est pas encore atteint. Répète-la autant que tu veux.';
-  return `<p class="note ${g.advice ? 'coral' : 'sage'}" style="margin-top:16px"><span><b>${esc(PATH[l.path.id].steps[m.step].name)}.</b> ${esc(t)}</span></p>`;
+  return `<p class="note ${g.advice ? 'coral' : 'sage'}" style="margin-top:var(--sp-4)"><span><b>${esc(PATH[l.path.id].steps[m.step].name)}.</b> ${esc(t)}</span></p>`;
 }
 // Goûts notés après un exercice : gardés dans les préférences, modifiables dans la fiche
 async function saveTastes(items) {
@@ -251,9 +251,9 @@ function doneView() {
   const w = asWorkout(); const l = L(); const none = !w.ex.some((i) => i.sets.length);
   return `<div class="player plain"><div>${top(1, '')}</div><div class="player-main left"><h1>${none ? 'Rien d’enregistré' : 'Ton bilan'}</h1><p class="muted">${esc(l.name)}</p>${none ? '<p>Aucune série notée pour l’instant.</p>' : `${phrase(...afterEffort({ minutes: w.minutes || 1, pain: l.pain.length > 0, feeling: l.feeling, gap: past[0] ? diffDays(past[0].date, today()) : null, count: past.length + 1 }), { who: true })}${endWins(w, past)}<div style="height:18px"></div>${recap(w, past)}${pathNote(w)}
       <h3 class="mini-h">Ressenti global</h3><div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, t]) => `<button data-a="lvFeel" data-v="${v}" aria-pressed="${l.feeling === v}">${t}</button>`).join('')}</div>
-      ${l.pain.length ? `<p class="note coral" style="margin-top:18px"><span>Tu as signalé une douleur. Note-la dans <a class="link" href="#/sport/blessures">Blessures</a> pour que les prochaines séances en tiennent compte.</span></p>` : ''}
-      <div class="field" style="margin-top:20px"><label for="lv-gnote">Note (facultatif)</label><input id="lv-gnote" class="input" data-c="lvGNote" value="${esc(l.note || '')}"></div>
-      ${changed() ? `<label class="row between" style="margin:4px 0 12px;gap:16px"><span>Garder ces réglages pour la prochaine fois<br><span class="subtle">Charges utilisées et exercices remplacés</span></span><span class="switch"><input type="checkbox" data-c="lvKeep" ${l.keep ? 'checked' : ''}><span></span></span></label>` : ''}`}</div>
+      ${l.pain.length ? `<p class="note coral" style="margin-top:var(--sp-4)"><span>Tu as signalé une douleur. Note-la dans <a class="link" href="#/sport/blessures">Blessures</a> pour que les prochaines séances en tiennent compte.</span></p>` : ''}
+      <div class="field" style="margin-top:var(--sp-4)"><label for="lv-gnote">Note (facultatif)</label><input id="lv-gnote" class="input" data-c="lvGNote" value="${esc(l.note || '')}"></div>
+      ${changed() ? `<label class="row between" style="margin:var(--sp-1) 0 var(--sp-3);gap:var(--sp-3)"><span>Garder ces réglages pour la prochaine fois<br><span class="subtle">Charges utilisées et exercices remplacés</span></span><span class="switch"><input type="checkbox" data-c="lvKeep" ${l.keep ? 'checked' : ''}><span></span></span></label>` : ''}`}</div>
     <div class="player-actions">${none ? '<button class="btn block" data-a="lvDrop">Fermer</button>' : `<button class="btn block" data-a="lvSave">${icon('check')} Enregistrer</button>`}${pendingAfter(l.i) >= 0 ? '<button class="txt-btn" style="justify-content:center" data-a="lvBack">Continuer la séance</button>' : ''}</div></div>`;
 }
 

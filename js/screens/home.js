@@ -73,17 +73,17 @@ function daySummary(planned, done, day, dayPlan) {
 const adv = () => applied(ctx.dec);
 function advice() {
   const x = ctx.dec.train; const b = choiceButtons(ctx.dec); if (!b) return ''; const kept = ctx.dec.choice === 'plan';
-  return `<div class="note" style="margin:0 0 14px"><div>${kept ? 'Tu gardes le programme prévu. Écoute-toi.' : `<b>${esc(x.title)}.</b> ${esc(x.text)}`}<div class="row wrap" style="gap:0 18px">${kept || x.swap !== 'soft' ? '' : '<a class="txt-btn" href="#/sport/marche">Marcher</a>'}${b}</div></div></div>`;
+  return `<div class="note" style="margin:0 0 var(--sp-3)"><div>${kept ? 'Tu gardes le programme prévu. Écoute-toi.' : `<b>${esc(x.title)}.</b> ${esc(x.text)}`}<div class="row wrap" style="gap:0 var(--sp-4)">${kept || x.swap !== 'soft' ? '' : '<a class="txt-btn" href="#/sport/marche">Marcher</a>'}${b}</div></div></div>`;
 }
 function session(planned, done, away) {
   if (state.live) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(state.live.name)}</p><a class="btn block" href="#/live">${icon('play')} Reprendre</a></section>`;
-  if (state.walk?.startedAt) return `<section class="sec act"><h2>Marche en cours</h2><a class="btn block" href="#/marche" style="margin-top:16px">${icon('play')} Reprendre</a></section>`;
+  if (state.walk?.startedAt) return `<section class="sec act"><h2>Marche en cours</h2><a class="btn block" href="#/marche" style="margin-top:var(--sp-4)">${icon('play')} Reprendre</a></section>`;
   if (state.guided) return `<section class="sec act"><h2>Séance en cours</h2><p class="tagline">${esc(guidedName())}</p><a class="btn block" href="#/${guidedPath()}">${icon('play')} Reprendre</a></section>`;
   if (state.runLive) return `<section class="sec act"><h2>${state.runLive.done ? 'Course à enregistrer' : 'Course en cours'}</h2><p class="tagline">${esc(state.runLive.name)}</p><a class="btn block" href="#/course">${icon('play')} Reprendre</a></section>`;
   if (ctx.run && !ctx.run.done) {
     const r = ctx.run; const fit = fitToday(r.s, ctx.workouts, r.date); const s = fit.s; const at = `sport/course/seance/${r.entry.i}-${r.slot}`; const other = planned && !done.length;
-    return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>${s && fit.note ? `<div class="note" style="margin:0 0 14px"><div>${esc(fit.note)}<br>${adv() || ctx.dec.choice === 'plan' ? choiceButtons(ctx.dec) : ''}</div></div>` : ''}
-      ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:4px"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.prog ? `programme/seance/${planned.date}` : planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
+    return `<section class="sec act"><h2>${esc(s ? s.name : 'Course à pied')}</h2><p class="tagline">${s ? `Course à pied, ${Math.round(totalSec(s.blocks) / 60)} min. ${esc(s.aim)}` : 'Tu as signalé une douleur forte. Laisse-la passer avant de courir.'}</p>${s && fit.note ? `<div class="note" style="margin:0 0 var(--sp-3)"><div>${esc(fit.note)}<br>${adv() || ctx.dec.choice === 'plan' ? choiceButtons(ctx.dec) : ''}</div></div>` : ''}
+      ${s ? `<button class="btn block" data-a="runGo" data-i="${r.entry.i}" data-slot="${r.slot}">${icon('play')} Commencer</button>` : ''}<div class="row wrap" style="gap:0 var(--sp-4);margin-top:var(--sp-1)"><a class="txt-btn" href="#/${s ? at : 'sport/course'}">${s ? 'Voir la fiche' : 'Ouvrir la course à pied'} ${icon('right')}</a>${other ? `<a class="txt-btn" href="#/${planned.prog ? `programme/seance/${planned.date}` : planned.custom ? `sport/modele/${planned.id}` : `sport/seance/${planned.id}`}">Aussi prévu : ${esc(planned.name)}</a>` : ''}</div></section>`;
   }
   if (planned?.prog && slotState(planned.slot, done) !== 'done' && !paused('seances')) { const half = slotState(planned.slot, done) === 'part'; if (half || !done.length) return progCard(planned.date, ctx.dec, done).replace(/(<p class="tagline">.*?<\/p>)/s, (m) => m + (half ? '' : advice())); }
   if (done.length) {
@@ -101,7 +101,7 @@ function session(planned, done, away) {
   if (planned?.custom) {
     const s = planned.session;
     return `<section class="sec act"><h2>${esc(s.name)}</h2><p class="tagline">${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min${soft && shortTimes(s.items).length ? '. Après une coupure, une version courte suffit pour reprendre' : ''}</p>${advice()}
-      ${adv() && shortTimes(s.items).length ? `<button class="btn block" data-a="sesShort" data-id="${s.id}" data-m="${Math.max(10, Math.round(minutesOf(s.items) * adv().k))}">${icon('play')} Version allégée</button>` : `<button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button>`}<div class="row wrap" style="gap:0 22px;margin-top:4px">${adv() && shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesGo" data-id="${s.id}">Séance complète</button>` : shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
+      ${adv() && shortTimes(s.items).length ? `<button class="btn block" data-a="sesShort" data-id="${s.id}" data-m="${Math.max(10, Math.round(minutesOf(s.items) * adv().k))}">${icon('play')} Version allégée</button>` : `<button class="btn block" data-a="sesGo" data-id="${s.id}">${icon('play')} Commencer</button>`}<div class="row wrap" style="gap:0 var(--sp-4);margin-top:var(--sp-1)">${adv() && shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesGo" data-id="${s.id}">Séance complète</button>` : shortTimes(s.items).length ? `<button class="txt-btn" data-a="sesShort" data-id="${s.id}">J’ai moins de temps</button>` : ''}<a class="txt-btn" href="#/sport/modele/${s.id}">Voir les exercices ${icon('right')}</a></div></section>`;
   }
   const w = planned || ctx.fallback;
   const lvl = wkLevel(w.id);
@@ -111,7 +111,7 @@ function session(planned, done, away) {
     <p class="tagline">${esc(back ? comebackMessage(away) : w.tagline)}</p>${planned ? advice() : ''}
     <div class="dur" role="group" aria-label="Durée">${Object.values(FORMATS).map((x) => `<button data-a="format" data-v="${x.key}" aria-pressed="${f === x.key}"><b>${est(x.key)}<small> min</small></b>${x.label}</button>`).join('')}</div>
     <button class="btn block" data-a="start" data-w="${w.id}" data-f="${f}">${icon('play')} Commencer</button>
-    <a class="txt-btn" href="#/sport/seance/${w.id}" style="margin-top:4px">Voir les exercices ${icon('right')}</a></section>`;
+    <a class="txt-btn" href="#/sport/seance/${w.id}" style="margin-top:var(--sp-1)">Voir les exercices ${icon('right')}</a></section>`;
 }
 
 function meals(dayPlan, day, slot) {
@@ -174,7 +174,7 @@ function progress(sum, level, days, workouts) {
     ${span === 'mois' ? `<a class="txt-btn" href="#/progres/bilan">Voir le bilan du mois ${icon('right')}</a>` : ''}
     ${wins.length ? `<h3 class="mini-h">Petites victoires</h3>${winList(wins)}` : ''}
     <a class="row stagebar" href="#/progres"><span style="width:52px">${rise(level.index)}</span>
-      <span class="grow"><span class="row between small" style="margin-bottom:7px"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}`,
+      <span class="grow"><span class="row between small" style="margin-bottom:var(--sp-2)"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}`,
   { link: `<div class="segmented" role="group" aria-label="Période">${[['semaine', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button data-a="span" data-v="${k}" aria-pressed="${span === k}">${l}</button>`).join('')}</div>`, cls: 'prog-sec' });
 }
 
@@ -187,7 +187,7 @@ function milestone() {
 }
 
 const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une copie de tes données', `<p class="muted">Elles ne sont que sur cet appareil. Une sauvegarde prend quelques secondes.</p>
-  <div class="row wrap" style="margin-top:14px"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
+  <div class="row wrap" style="margin-top:var(--sp-3)"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
 
 export default {
   title: 'Accueil',

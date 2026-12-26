@@ -56,7 +56,7 @@ export function confirmSheet({ title, message, confirm = 'Confirmer', cancel = '
     const s = openSheet({
       title,
       body: `<p class="muted">${message}</p>
-        <div class="stack-sm" style="margin-top:16px">
+        <div class="stack-sm" style="margin-top:var(--sp-4)">
           <button class="btn block ${danger ? 'solid-danger' : ''}" data-a="yes">${esc(confirm)}</button>
           <button class="btn block secondary" data-a="no">${esc(cancel)}</button>
         </div>`,

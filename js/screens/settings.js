@@ -29,7 +29,7 @@ import { providerStatus } from '../coach/providers.js';
 
 const EQUIPMENT = [
   { v: 'tapis', l: 'Tapis' }, { v: 'élastiques', l: 'Élastiques' }, { v: 'haltères', l: 'Haltères' },
-  { v: 'traction', l: 'Barre de traction' }, { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
+  { v: 'traction', l: 'Barre de traction' }, { v: 'parallèles', l: 'Barres parallèles' }, { v: 'banc', l: 'Banc' }, { v: 'barre', l: 'Barre et disques' },
 ];
 
 const field = (label, k, value, { type = 'text', hint = '', ph = '', kind = 'p', step } = {}) => `
@@ -39,13 +39,13 @@ const field = (label, k, value, { type = 'text', hint = '', ph = '', kind = 'p',
     ${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
 
 const rowSwitch = (label, sub, name, checked) => `
-  <div class="row between" style="padding:8px 0">
+  <div class="row between" style="padding:var(--sp-2) 0">
     <div class="grow"><div style="font-weight:600">${label}</div>${sub ? `<div class="subtle">${sub}</div>` : ''}</div>
     ${switchInput(name, checked, label)}
   </div>`;
 
 const stepperRow = (label, k, value, suffix = '') => `
-  <div class="row between" style="padding:8px 0">
+  <div class="row between" style="padding:var(--sp-2) 0">
     <div style="font-weight:600">${label}</div>
     <div class="stepper">
       <button data-a="goal" data-k="${k}" data-d="-1" aria-label="Moins">${icon('minus')}</button>
@@ -77,7 +77,7 @@ export default {
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
         <section class="sec"><div class="list">${accountLink()}<a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
-        <section class="sec"><h2 style="margin-bottom:16px">Profil</h2>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Profil</h2>
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
             ${field('Âge', 'age', p.age, { type: 'number' })}
@@ -93,40 +93,40 @@ export default {
           </div>
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Sport</h2>
-          <div class="label" style="margin-bottom:8px">Jours de séance prévus</div>
-          <div class="chips wrap" style="margin-bottom:14px">${DAY_LABELS.map((d) =>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Sport</h2>
+          <div class="label" style="margin-bottom:var(--sp-2)">Jours de séance prévus</div>
+          <div class="chips wrap" style="margin-bottom:var(--sp-3)">${DAY_LABELS.map((d) =>
             `<button class="chip" data-a="day" data-v="${d.js}" aria-pressed="${(p.trainingDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
-          <div class="label" style="margin-bottom:8px">Mon matériel</div>
-          <div class="chips wrap" style="margin-bottom:14px">${EQUIPMENT.map((e) =>
+          <div class="label" style="margin-bottom:var(--sp-2)">Mon matériel</div>
+          <div class="chips wrap" style="margin-bottom:var(--sp-3)">${EQUIPMENT.map((e) =>
             `<button class="chip" data-a="equip" data-v="${e.v}" aria-pressed="${(p.equipment || []).includes(e.v)}">${e.l}</button>`).join('')}</div>
           ${(p.equipment || []).includes('haltères') || ownedKg(p).length ? `<div class="field"><label for="f-db">Poids de mes haltères</label>
             ${ownedKg(p).length ? `<div class="chips wrap">${ownedKg(p).map((k) => `<button class="chip" data-a="dbDel" data-v="${k}" aria-label="Retirer ${kgText(k)}">${kgText(k)} ${icon('x')}</button>`).join('')}</div>` : ''}
-            <div class="row" style="gap:10px"><input id="f-db" class="input" inputmode="decimal" placeholder="Ex. 2,5" style="width:120px"><button class="btn secondary small" data-a="dbAdd">Ajouter</button></div>
+            <div class="row" style="gap:var(--sp-2)"><input id="f-db" class="input" inputmode="decimal" placeholder="Ex. 2,5" style="width:120px"><button class="btn secondary small" data-a="dbAdd">Ajouter</button></div>
             <span class="hint">Le poids d’un seul haltère, en kg. À la maison, l’app ne te suggère que ceux-là.</span></div>` : ''}
           <a class="list-item" href="#/sport/blessures"><span class="thumb coral">${icon('bandage')}</span><span class="grow"><span class="nm">Blessures</span><br><span class="subtle">${activeInjuries(p.injuries).map(injuryName).map(esc).join(', ') || 'Aucune notée'}</span></span>${icon('right', 'chev')}</a>
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Nutrition</h2>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Nutrition</h2>
           ${rowSwitch('Petit-déjeuner dans les menus', 'Prévu chaque jour et ajouté aux courses. Sinon, tu en notes un quand tu en prends.', 'breakfast', p.breakfast)}
           ${rowSwitch('Collations', 'Ajoutées aux menus de la semaine, en dehors des repas.', 'snacks', p.snacks)}
           ${rowSwitch('Desserts', 'Un petit dessert avec chaque déjeuner et dîner. Sinon, tu en ajoutes un quand tu veux.', 'desserts', p.desserts)}
           ${field('Je n’aime pas', 'dislikes', (p.dislikes || []).join(', '), { kind: 'plist', hint: 'Les recettes qui en contiennent sont écartées. Séparés par des virgules.' })}
           ${field('J’adore', 'likes', (p.likes || []).join(', '), { kind: 'plist' })}
-          <div class="label" style="margin-bottom:8px">Soirs de batch cooking</div>
-          <div class="chips wrap" style="margin-bottom:10px">${DAY_LABELS.map((d) =>
+          <div class="label" style="margin-bottom:var(--sp-2)">Soirs de batch cooking</div>
+          <div class="chips wrap" style="margin-bottom:var(--sp-3)">${DAY_LABELS.map((d) =>
             `<button class="chip" data-a="batch" data-v="${d.js}" aria-pressed="${(s.menuBatchDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
           <button class="btn secondary small" data-a="regen">${icon('refresh')} Régénérer les menus de la semaine</button>
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:6px">Courses</h2><div class="list">
+        <section class="sec"><h2 style="margin-bottom:var(--sp-2)">Courses</h2><div class="list">
           <a class="list-item" href="#/reglages/enseignes"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Mes enseignes préférées</span><br><span class="subtle">${(p.stores || []).map((id) => esc(storeName(id, p))).join(', ') || 'Aucune choisie'}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/materiel"><span class="thumb sky">${icon('plate')}</span><span class="grow"><span class="nm">Mon matériel de cuisine</span><br><span class="subtle">${gearSummary()}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Ce que j’ai déjà</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
           ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Objectifs</h2>
-          <p class="subtle" style="margin-bottom:6px">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Objectifs</h2>
+          <p class="subtle" style="margin-bottom:var(--sp-2)">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
           ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
           ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
           ${stepperRow('Jours bien hydratés / semaine', 'waterDays', g.waterDays)}
@@ -134,14 +134,14 @@ export default {
           ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Apparence</h2>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Apparence</h2>
           <div class="segmented">${['auto', 'clair', 'sombre'].map((t) =>
             `<button data-a="theme" data-v="${t}" aria-pressed="${s.theme === t}">${t === 'auto' ? 'Automatique' : t === 'clair' ? 'Clair' : 'Sombre'}</button>`).join('')}</div>
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Mes données</h2>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Mes données</h2>
           <p class="subtle">${icon('lock', '')} Tout est stocké <b>uniquement sur cet appareil</b>, dans le navigateur. ${usage ? esc(usage) + '.' : ''}</p>
-          <div class="note" style="margin:16px 0 20px">Pas de synchronisation automatique entre iPhone, iPad et Mac : enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil.<br><b>${lastBackup()}</b></div>
+          <div class="note" style="margin:var(--sp-4) 0 var(--sp-4)">Pas de synchronisation automatique entre iPhone, iPad et Mac : enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil.<br><b>${lastBackup()}</b></div>
           <div class="stack-sm">
             <button class="btn secondary block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button>
             <button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
@@ -151,7 +151,7 @@ export default {
           </div>
         </section>
 
-        <section class="sec"><h2 style="margin-bottom:16px">Intégrations</h2>
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Intégrations</h2>
           <div class="list">
             <a class="list-item" href="#/reglages/sante">
               <div class="thumb coral">${icon('love')}</div>
@@ -169,7 +169,7 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
           <p>« Bats-toi ! », « Continue de te battre ! ». Contre ce qui te freine : la flemme, le doute, l’envie d’arrêter. Jamais contre ton corps. Une journée ratée ou un nouveau départ ne sont pas des échecs.</p>
           <div class="lex">${Object.values(JA).map((p) => `<div><p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p></div>`).join('')}</div></section>
 
-        <p class="hint" style="padding:34px 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>
+        <p class="hint" style="padding:var(--sp-5) 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>
       </div>`);
   },
 

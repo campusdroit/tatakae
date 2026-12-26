@@ -128,7 +128,7 @@ async function render(keepScroll = false) {
     await syncProgram().catch((e) => console.error(e)); html = await screen.render(params, query);
   } catch (err) {
     console.error(err);
-    html = `<div class="wrap"><section class="sec" style="padding-top:60px"><h2>Cet écran n’a pas pu s’afficher</h2><p class="muted">Tes données ne sont pas touchées.</p><pre class="small" style="white-space:pre-wrap">${esc(err.message)}</pre></section></div>`;
+    html = `<div class="wrap"><section class="sec" style="padding-top:var(--sp-6)"><h2>Cet écran n’a pas pu s’afficher</h2><p class="muted">Tes données ne sont pas touchées.</p><pre class="small" style="white-space:pre-wrap">${esc(err.message)}</pre></section></div>`;
   }
   if (token !== renderToken) return; // un autre rendu a pris le relais
   view.classList.toggle('fullscreen', !!screen.fullscreen);
@@ -200,11 +200,11 @@ function welcome() {
     body: `
       <p class="muted"><span class="kana" lang="ja">${APP_JA}</span> (<i>tatakae</i>) veut dire « Bats-toi ! ». Pas contre toi ni contre ton corps : contre ce qui te freine. Tout est ici, et tout est facultatif.</p>
       ${phrase('rythme')}
-      <div class="field" style="margin-top:18px"><label for="w-name">Comment veux-tu que je t’appelle ?</label>
+      <div class="field" style="margin-top:var(--sp-4)"><label for="w-name">Comment veux-tu que je t’appelle ?</label>
         <input id="w-name" class="input" placeholder="Ton prénom (facultatif)" autocomplete="given-name" value="${esc(state.profile.firstName)}"></div>
-      <p class="note sage" style="margin-bottom:16px">${icon('lock')}<span><b>Tes données restent sur cet appareil.</b> Rien sur toi n’est envoyé sur Internet. Pense à faire une sauvegarde de temps en temps, dans les réglages.</span></p>
+      <p class="note sage" style="margin-bottom:var(--sp-4)">${icon('lock')}<span><b>Tes données restent sur cet appareil.</b> Rien sur toi n’est envoyé sur Internet. Pense à faire une sauvegarde de temps en temps, dans les réglages.</span></p>
       <p class="note">${icon('bandage')}<span>Une blessure ou une fragilité ? Note-la dans Sport, Blessures : les séances s’adaptent.</span></p>
-      <button class="btn block" style="margin-top:22px" data-a="start">Commencer</button>`,
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="start">Commencer</button>`,
     actions: {
       start: async () => {
         const name = document.getElementById('w-name').value.trim();

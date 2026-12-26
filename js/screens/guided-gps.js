@@ -20,7 +20,7 @@ export const gpsMeters = (x) => (linked(x) ? Math.max(out.m, x.gps?.off ? x.gps.
 // ---------------- Avant de partir ----------------
 export const GPS_TEXT = 'Distance, allure et tracé. Tes positions restent sur cet appareil.';
 export function gpsSetup(x, on, name) {
-  if (other(x)) return `<p class="note coral" style="margin-top:18px;text-align:left"><span>Une sortie GPS est déjà en cours. Termine-la d’abord, pour ne pas compter deux fois. <a class="link" href="#/sortie">L’ouvrir</a></span></p>`;
+  if (other(x)) return `<p class="note coral" style="margin-top:var(--sp-4);text-align:left"><span>Une sortie GPS est déjà en cours. Termine-la d’abord, pour ne pas compter deux fois. <a class="link" href="#/sortie">L’ouvrir</a></span></p>`;
   if (!canLocate) return ''; const r = x.route;
   return `<div class="gps-set"><div class="row between walk-set"><span>Suivre avec le GPS<br><span class="subtle">${GPS_TEXT}</span></span>${switchInput(name, on, 'Suivre la séance avec le GPS')}</div>${on ? `<button class="row between walk-set" data-a="gRoute"><span>${r ? esc(r.name) : 'Suivre un de mes parcours'}<br><span class="subtle">${r ? distText(r.meters, 'walk') : 'Facultatif'}</span></span>${icon('right', 'chev')}</button>` : ''}</div>`;
 }
@@ -58,7 +58,7 @@ export const mapBtn = (x) => (linked(x) ? `<a class="btn small secondary" href="
 
 // ---------------- Sur tapis ----------------
 // Fin de séance sans GPS : la même séance faite sur un tapis, avec sa pente
-export const millEnd = (x, sw, change) => (linked(x) || x.gps?.m >= 100 ? '' : `<div class="row between walk-set" style="text-align:left"><span>Faite sur tapis<br><span class="subtle">Note les km affichés par l’appareil</span></span>${switchInput(sw, !!x.mill, 'Séance faite sur tapis')}</div>${x.mill ? `${incField(x.inc || '', change)}<p class="hint" style="margin:8px 0 14px;text-align:left">${INC_HINT}</p>` : ''}`);
+export const millEnd = (x, sw, change) => (linked(x) || x.gps?.m >= 100 ? '' : `<div class="row between walk-set" style="text-align:left"><span>Faite sur tapis<br><span class="subtle">Note les km affichés par l’appareil</span></span>${switchInput(sw, !!x.mill, 'Séance faite sur tapis')}</div>${x.mill ? `${incField(x.inc || '', change)}<p class="hint" style="margin:var(--sp-2) 0 var(--sp-3);text-align:left">${INC_HINT}</p>` : ''}`);
 export const readMill = (x) => { if (!x.mill) return {}; const inc = parseInc(x.inc); return Number.isNaN(inc) ? { error: INC_BAD } : { mill: { inc } }; };
 
 // ---------------- Fin ----------------

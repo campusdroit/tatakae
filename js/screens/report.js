@@ -24,15 +24,15 @@ function muscleBody(m, max = 6) {
   const top = m.main[0]?.[1] || 1; const rest = m.main.slice(max).map(([k]) => k);
   return `<div class="mus-row wk">${muscleMap([...m.main.map(([k]) => k), ...(m.heart ? ['coeur'] : [])], m.help.map(([k]) => k))}
     <div>${m.main.slice(0, max).map(([k, n]) => `<div class="mu"><span>${MUSCLES[k]}</span><span class="num subtle">${plural(n, 'série', 'séries')}</span>${bar(n / top)}</div>`).join('') || '<p class="muted">Du cardio, sans travail musculaire ciblé.</p>'}</div></div>
-    ${rest.length ? `<p class="small" style="margin:14px 0 0">Aussi travaillés : ${esc(low(names(rest)))}.</p>` : ''}
-    <p class="small muted" style="margin:14px 0 0"><span class="key k1"></span>Visés${m.help.length ? ` <span class="key k2" style="margin-left:14px"></span>Ont aidé : ${esc(low(names(m.help.map(([k]) => k))))}` : ''}</p>`;
+    ${rest.length ? `<p class="small" style="margin:var(--sp-3) 0 0">Aussi travaillés : ${esc(low(names(rest)))}.</p>` : ''}
+    <p class="small muted" style="margin:var(--sp-3) 0 0"><span class="key k1"></span>Visés${m.help.length ? ` <span class="key k2" style="margin-left:var(--sp-3)"></span>Ont aidé : ${esc(low(names(m.help.map(([k]) => k))))}` : ''}</p>`;
 }
 
 export function musclesSec(workouts) {
   const t = today(); const from = addDays(weekStart(t), week === 'now' ? 0 : -7); const m = musclesOf(workouts.filter((w) => w.date >= from && w.date <= addDays(from, 6)));
   const rec = recovery(workouts); const tired = Object.keys(rec).filter((k) => rec[k].date >= addDays(t, -1));
   return sec('Muscles travaillés', `${m.main.length || m.heart ? muscleBody(m) : empty(`${week === 'now' ? 'Rien de noté pour l’instant cette semaine. Ta prochaine séance s’affichera ici.' : 'Aucune séance notée la semaine dernière.'}`, { art: 'sentier', row: true })}
-    ${week === 'now' && tired.length ? `<p class="note" style="margin-top:18px">${icon('leaf')}<span>Travaillés hier ou aujourd’hui, à laisser récupérer : ${esc(low(names(tired)))}.</span></p>` : ''}`,
+    ${week === 'now' && tired.length ? `<p class="note" style="margin-top:var(--sp-4)">${icon('leaf')}<span>Travaillés hier ou aujourd’hui, à laisser récupérer : ${esc(low(names(tired)))}.</span></p>` : ''}`,
   { link: `<div class="segmented" role="group" aria-label="Semaine">${[['now', 'Cette semaine'], ['last', 'Semaine passée']].map(([k, l]) => `<button data-a="muWeek" data-v="${k}" aria-pressed="${week === k}">${l}</button>`).join('')}</div>`, cls: 'mus-sec' });
 }
 
@@ -50,14 +50,14 @@ export function monthView({ days, workouts }, query = {}) {
   const span = Math.max(1, c.span); const hs = c.habits.filter((x) => x.n); const old = Object.fromEntries((p?.habits || []).map((x) => [x.h.id, x.n]));
   return `<div class="split"><div><section class="sec">${nav}${monthGrid(workouts, month)}
       <div class="facts mo">${cell(c.sessions, '', c.sessions > 1 ? 'séances et activités' : 'séance ou activité', was(p?.sessions))}${cell(tv, tu, 'en mouvement', was(p && time(p.minutes)))}${cell(c.water, '', c.water > 1 ? 'jours bien hydratés' : 'jour bien hydraté', was(p?.water))}</div>
-      ${c.active ? `<p style="margin:20px 0 0">Tu as bougé ${plural(c.active, 'jour', 'jours')}${c.muscles.main.length ? `. Muscles les plus travaillés : ${esc(join(c.muscles.main.slice(0, 2).map(([k]) => low(MUSCLES[k]))))}` : ''}.</p>` : ''}
-      ${dist(c) ? `<p style="margin:6px 0 0">Distances : ${dist(c)}.${p && dist(p) ? ` <span class="subtle">En ${esc(before)} : ${dist(p)}.</span>` : ''}</p>` : ''}
-      <p class="hint" style="margin:10px 0 0">${p ? (r.partial ? `Comparé aux mêmes jours, du 1er au ${Number(p.to.slice(8))} ${esc(before)}. Un mois plus calme n’efface rien.` : `Comparé au mois de ${esc(before)}. Un mois plus calme n’efface rien.`) : c.paused ? `${plural(c.paused, 'jour', 'jours')} de pause ce mois-ci : pas de comparaison, ce ne serait pas juste.` : r.pausePrev ? `Tu as fait une pause en ${esc(before)} : pas de comparaison, ce ne serait pas juste.` : r.now ? 'La comparaison viendra le mois prochain.' : 'Le mois d’avant n’était pas encore suivi : rien à comparer.'}</p></section>
+      ${c.active ? `<p style="margin:var(--sp-4) 0 0">Tu as bougé ${plural(c.active, 'jour', 'jours')}${c.muscles.main.length ? `. Muscles les plus travaillés : ${esc(join(c.muscles.main.slice(0, 2).map(([k]) => low(MUSCLES[k]))))}` : ''}.</p>` : ''}
+      ${dist(c) ? `<p style="margin:var(--sp-2) 0 0">Distances : ${dist(c)}.${p && dist(p) ? ` <span class="subtle">En ${esc(before)} : ${dist(p)}.</span>` : ''}</p>` : ''}
+      <p class="hint" style="margin:var(--sp-3) 0 0">${p ? (r.partial ? `Comparé aux mêmes jours, du 1er au ${Number(p.to.slice(8))} ${esc(before)}. Un mois plus calme n’efface rien.` : `Comparé au mois de ${esc(before)}. Un mois plus calme n’efface rien.`) : c.paused ? `${plural(c.paused, 'jour', 'jours')} de pause ce mois-ci : pas de comparaison, ce ne serait pas juste.` : r.pausePrev ? `Tu as fait une pause en ${esc(before)} : pas de comparaison, ce ne serait pas juste.` : r.now ? 'La comparaison viendra le mois prochain.' : 'Le mois d’avant n’était pas encore suivi : rien à comparer.'}</p></section>
       ${r.wins.length ? sec('Ce qui a progressé', winList(r.wins.slice(0, 4))) : ''}
     </div><div>
       ${c.muscles.main.length || c.muscles.heart ? sec('Muscles travaillés', muscleBody(c.muscles)) : ''}
-      ${hs.length ? sec('Habitudes', hs.map((x) => `<div class="goal" style="--c:var(--sage)"><div class="row between"><span class="row" style="gap:9px">${habitIcon(x.h)}${esc(x.h.label)}</span><span class="num">${plural(x.n, 'jour', 'jours')}</span></div>${bar(Math.min(1, x.n / span))}${p ? `<small class="was num">${old[x.h.id] || 0} en ${esc(before)}</small>` : ''}</div>`).join(''), { link: '<a class="link" href="#/progres/habitudes">Mes habitudes</a>' }) : ''}
-      ${feel.length ? sec('Comment tu allais', `<div class="list">${feel.map(([ic, l, k, u]) => `<div class="list-item"><span class="thumb fg-ic">${icon(ic)}</span><span class="grow"><span class="nm">${l}</span>${p?.[k] != null ? `<br><span class="subtle num">${fmtNum(p[k], 1)}${u} en ${esc(before)}</span>` : ''}</span><b class="num">${fmtNum(c[k], 1)}${u}</b></div>`).join('')}</div><p class="hint" style="margin:8px 0 0">Moyennes des jours où tu l’as noté.</p>`) : ''}
+      ${hs.length ? sec('Habitudes', hs.map((x) => `<div class="goal" style="--c:var(--sage)"><div class="row between"><span class="row" style="gap:var(--sp-2)">${habitIcon(x.h)}${esc(x.h.label)}</span><span class="num">${plural(x.n, 'jour', 'jours')}</span></div>${bar(Math.min(1, x.n / span))}${p ? `<small class="was num">${old[x.h.id] || 0} en ${esc(before)}</small>` : ''}</div>`).join(''), { link: '<a class="link" href="#/progres/habitudes">Mes habitudes</a>' }) : ''}
+      ${feel.length ? sec('Comment tu allais', `<div class="list">${feel.map(([ic, l, k, u]) => `<div class="list-item"><span class="thumb fg-ic">${icon(ic)}</span><span class="grow"><span class="nm">${l}</span>${p?.[k] != null ? `<br><span class="subtle num">${fmtNum(p[k], 1)}${u} en ${esc(before)}</span>` : ''}</span><b class="num">${fmtNum(c[k], 1)}${u}</b></div>`).join('')}</div><p class="hint" style="margin:var(--sp-2) 0 0">Moyennes des jours où tu l’as noté.</p>`) : ''}
     </div></div>`;
 }
 

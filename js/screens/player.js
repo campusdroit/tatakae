@@ -163,7 +163,7 @@ function readyView() {
   return `<div class="player">${stage(WK[S.wid].color, figure(COVER[WK[S.wid].id], { live: true }))}
     <div class="player-main"><h1>${esc(WK[S.wid].name)}</h1>
       <p class="muted num">Séance ${FORMATS[S.format].label.toLowerCase()}, ${plural(exCount, 'exercice', 'exercices')} en ${S.steps.length} étapes</p>
-      <p class="muted" style="margin-top:20px">Prépare ${gear.slice(0, -1).join(', ')} et ${gear[gear.length - 1]}. En cas de gêne, le bouton <b>Inconfort</b> adapte la séance.</p></div>
+      <p class="muted" style="margin-top:var(--sp-4)">Prépare ${gear.slice(0, -1).join(', ')} et ${gear[gear.length - 1]}. En cas de gêne, le bouton <b>Inconfort</b> adapte la séance.</p></div>
     <div class="player-actions"><button class="btn block" data-a="begin">${icon('play')} Commencer</button></div></div>`;
 }
 
@@ -177,7 +177,7 @@ function workView() {
         <button class="btn secondary" data-a="toggleTimer">${S.running ? `${icon('pause')} Pause` : `${icon('play')} ${left() < st.target ? 'Reprendre' : 'Démarrer'}`}</button>`
       : `<div class="rep"><button data-a="reps" data-d="-1" aria-label="Une de moins">${icon('minus')}</button><div class="big">${S.reps}</div><button data-a="reps" data-d="1" aria-label="Une de plus">${icon('plus')}</button></div>
         <p class="subtle">répétitions, objectif ${st.target}</p>`}
-      <p class="muted" style="margin:14px 0 0">${st.light ? `<span class="adapt">Version allégée.</span> ${esc(ex.easier)}` : esc(ex.cues[0] || '')}</p></div>
+      <p class="muted" style="margin:var(--sp-3) 0 0">${st.light ? `<span class="adapt">Version allégée.</span> ${esc(ex.easier)}` : esc(ex.cues[0] || '')}</p></div>
     <div class="player-actions">
       <button class="btn block" data-a="done">${icon('check')} ${isTime ? 'Terminé' : 'Série faite'}</button>
       <div class="player-links"><button class="txt-btn" data-a="howto">Expliquer</button><button class="txt-btn" data-a="easier">Plus facile</button><button class="txt-btn" data-a="swap">Remplacer</button><button class="txt-btn warn" data-a="pain">Inconfort</button><button class="txt-btn" data-a="skip">Passer</button></div>
@@ -188,7 +188,7 @@ function restView() {
   const next = S.steps[S.nextI]; const ex = EX[next.exId];
   return `<div class="player">${stage('sky', exo(ex.id, { live: true }))}
     <div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(left(), cur().rest)}
-      <p class="subtle" style="margin:18px 0 2px">À suivre</p><h2>${esc(ex.name)}</h2><p class="muted num">${targetLabel(ex, next.target)}</p></div>
+      <p class="subtle" style="margin:var(--sp-4) 0 2px">À suivre</p><h2>${esc(ex.name)}</h2><p class="muted num">${targetLabel(ex, next.target)}</p></div>
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="moreRest">+15 s</button><button class="btn" data-a="skipRest">C’est reparti</button></div></div></div>`;
 }
 
@@ -206,10 +206,10 @@ function doneView() {
       <p class="muted num">${minutes} min, ${plural(doneCount, 'série réalisée', 'séries réalisées')}${S.pain.length ? `, ${plural(S.pain.length, 'inconfort noté', 'inconforts notés')}` : ''}</p>
       ${phrase(...afterEffort({ minutes, pain: S.pain.length > 0, feeling: S.feeling, ...S.before }))}
       ${endWins({ id: S.id, date: S.date, kind: 'workout', results: S.results, pain: S.pain }, past)}
-      <div style="text-align:left;margin-top:22px"><h3 style="margin-bottom:10px">Comment c’était ?</h3>
+      <div style="text-align:left;margin-top:var(--sp-4)"><h3 style="margin-bottom:var(--sp-3)">Comment c’était ?</h3>
         <div class="segmented">${[[1, 'Dur'], [2, 'Bien'], [3, 'En forme']].map(([v, l]) => `<button data-a="feeling" data-v="${v}" aria-pressed="${S.feeling === v}">${l}</button>`).join('')}</div>
-        <div class="field" style="margin:20px 0 0"><label for="pl-note">Une note (facultatif)</label><input id="pl-note" class="input" data-c="note" value="${esc(S.note)}" placeholder="Ex. haltères plus lourds la prochaine fois"></div>
-        ${S.pain.length ? `<div class="note coral" style="margin-top:18px">${icon('bandage')}<div>Tu as signalé une gêne. Pour que les prochaines séances en tiennent compte, ajoute-la dans Sport, Blessures. Si elle persiste, parles-en à un médecin ou à un kiné.</div></div>` : ''}</div></div>
+        <div class="field" style="margin:var(--sp-4) 0 0"><label for="pl-note">Une note (facultatif)</label><input id="pl-note" class="input" data-c="note" value="${esc(S.note)}" placeholder="Ex. haltères plus lourds la prochaine fois"></div>
+        ${S.pain.length ? `<div class="note coral" style="margin-top:var(--sp-4)">${icon('bandage')}<div>Tu as signalé une gêne. Pour que les prochaines séances en tiennent compte, ajoute-la dans Sport, Blessures. Si elle persiste, parles-en à un médecin ou à un kiné.</div></div>` : ''}</div></div>
     <div class="player-actions"><button class="btn block" data-a="save">Enregistrer la séance</button></div></div>`;
 }
 
@@ -221,13 +221,13 @@ function painSheet() {
   const levels = ['léger', 'modéré', 'fort'];
   const body = () => `
     <p class="muted">Pendant « ${esc(ex.name)} ».</p>
-    <div class="label" style="margin:10px 0 8px">Où ?</div>
+    <div class="label" style="margin:var(--sp-3) 0 var(--sp-2)">Où ?</div>
     <div class="chips wrap">${zones.map((z) => `<button class="chip" data-a="z" data-v="${z}" aria-pressed="${sel.zone === z}">${z}</button>`).join('')}</div>
-    <div class="label" style="margin:14px 0 8px">Intensité</div>
+    <div class="label" style="margin:var(--sp-3) 0 var(--sp-2)">Intensité</div>
     <div class="segmented">${levels.map((l) => `<button data-a="l" data-v="${l}" aria-pressed="${sel.level === l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
-    ${sel.zone && sel.level === 'modéré' ? `<div class="note coral" style="margin-top:14px">${icon('alert')}<div><b>On arrête ce mouvement pour aujourd’hui.</b> Ne force pas : remplace-le ou retire-le.</div></div>` : ''}
-    ${sel.level === 'fort' ? `<div class="note coral" style="margin-top:12px">Douleur forte : mieux vaut arrêter la séance. Si elle est intense, inhabituelle ou s’accompagne d’un gonflement, consulte un professionnel de santé.</div>` : ''}
-    <div class="stack-sm" style="margin-top:16px">
+    ${sel.zone && sel.level === 'modéré' ? `<div class="note coral" style="margin-top:var(--sp-3)">${icon('alert')}<div><b>On arrête ce mouvement pour aujourd’hui.</b> Ne force pas : remplace-le ou retire-le.</div></div>` : ''}
+    ${sel.level === 'fort' ? `<div class="note coral" style="margin-top:var(--sp-3)">Douleur forte : mieux vaut arrêter la séance. Si elle est intense, inhabituelle ou s’accompagne d’un gonflement, consulte un professionnel de santé.</div>` : ''}
+    <div class="stack-sm" style="margin-top:var(--sp-4)">
       ${ex.alt && verdict(ex.alt, state.profile.injuries) === 'ok' ? `<button class="btn secondary block" data-a="alt" ${sel.zone ? '' : 'disabled'}>Remplacer par « ${esc(EX[ex.alt].name)} »</button>` : ''}
       <button class="btn secondary block" data-a="skipEx" ${sel.zone ? '' : 'disabled'}>Retirer cet exercice de la séance</button>
       <button class="btn block" data-a="stop" ${sel.zone ? '' : 'disabled'}>Terminer la séance ici</button>
@@ -305,7 +305,7 @@ const screen = {
     easier() {
       const ex = curEx();
       const v = variant(ex.id, -1); // variante plus accessible du même geste
-      const sh = openSheet({ title: 'Version plus facile', actions: { use: () => { S.steps.forEach((x, k) => { if (k >= S.i && x.exId === ex.id) Object.assign(x, { exId: v, target: EX[v].target, light: false, instead: ex.id }); }); sh.close(); toast('Variante choisie'); enterStep(S.i); } }, body: `<p>${esc(ex.easier)}</p>${ex.kneeNote && activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou') ? `<div class="note coral">${icon('bandage')}<div>${esc(ex.kneeNote)}</div></div>` : ''}<p class="subtle" style="margin-top:12px">Tu ajusteras le nombre de répétitions à la fin de la série.</p>${v ? `<button class="btn secondary block" style="margin-top:14px" data-a="use">Faire plutôt : ${esc(EX[v].name.toLowerCase())}</button>` : ''}` });
+      const sh = openSheet({ title: 'Version plus facile', actions: { use: () => { S.steps.forEach((x, k) => { if (k >= S.i && x.exId === ex.id) Object.assign(x, { exId: v, target: EX[v].target, light: false, instead: ex.id }); }); sh.close(); toast('Variante choisie'); enterStep(S.i); } }, body: `<p>${esc(ex.easier)}</p>${ex.kneeNote && activeInjuries(state.profile.injuries).some((i) => i.zone === 'genou') ? `<div class="note coral">${icon('bandage')}<div>${esc(ex.kneeNote)}</div></div>` : ''}<p class="subtle" style="margin-top:var(--sp-3)">Tu ajusteras le nombre de répétitions à la fin de la série.</p>${v ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="use">Faire plutôt : ${esc(EX[v].name.toLowerCase())}</button>` : ''}` });
     },
     howto(el, ev) {
       ev.preventDefault();

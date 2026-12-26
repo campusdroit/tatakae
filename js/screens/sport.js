@@ -39,7 +39,7 @@ const COVER = { A: 'biceps-curl', B: 'side-plank', C: 'shadow-box' };
 const FEEL = ['', 'dur', 'bien', 'en forme'];
 
 const hurt = () => activeInjuries(state.profile.injuries);
-const injuryNote = () => (hurt().length ? `<p class="note" style="margin-top:24px">${icon('bandage')}<span><b>Séance adaptée</b> pour : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}. <a class="link" href="#/sport/blessures">Modifier</a></span></p>` : '');
+const injuryNote = () => (hurt().length ? `<p class="note" style="margin-top:var(--sp-4)">${icon('bandage')}<span><b>Séance adaptée</b> pour : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}. <a class="link" href="#/sport/blessures">Modifier</a></span></p>` : '');
 
 function workoutCard(w, workouts) {
   const lvl = wkLevel(w.id);
@@ -94,7 +94,7 @@ async function overview() {
     ]))]),
     cell(7, 12, musclesSec(workouts)),
     cell(12, 12, sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
-      <p class="hint" style="margin:10px 0 0">${prog() ? '« Mon programme » organise ta semaine : ces séances restent disponibles quand tu veux.' : state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
+      <p class="hint" style="margin:var(--sp-3) 0 0">${prog() ? '« Mon programme » organise ta semaine : ces séances restent disponibles quand tu veux.' : state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
     cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : empty('Tes séances et activités s’afficheront ici.', { art: 'sentier', link: ['sport/activite', 'Noter une activité'] }), { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
 }
 
@@ -117,16 +117,16 @@ async function workoutDetail(id) {
     : ui.energy === 'high' ? 'Tu peux partir sur la séance complète.' : '';
   return page(banner({ tone: { coral: 'peach', plum: 'butter', sage: 'sage' }[w.color], back: 'sport', over: `Séance ${w.id}, niveau ${lvl + 1}${n ? `, faite ${n} fois` : ''}`, title: esc(w.name), sub: esc(w.tagline), art: figure(COVER[w.id], { live: true }) }), `
     <div class="split"><section class="sec">
-      <h3 style="margin-bottom:10px">Ton énergie maintenant</h3>
+      <h3 style="margin-bottom:var(--sp-3)">Ton énergie maintenant</h3>
       <div class="segmented">${[['low', 'Basse'], ['mid', 'Moyenne'], ['high', 'Bonne']].map(([k, l]) => `<button data-a="energy" data-v="${k}" aria-pressed="${ui.energy === k}">${l}</button>`).join('')}</div>
-      ${energyHint ? `<p class="small muted" style="margin:10px 0 0">${energyHint}</p>` : ''}
-      <h3 style="margin:24px 0 10px">Durée</h3>
+      ${energyHint ? `<p class="small muted" style="margin:var(--sp-3) 0 0">${energyHint}</p>` : ''}
+      <h3 style="margin:var(--sp-4) 0 var(--sp-3)">Durée</h3>
       <div class="dur">${Object.values(FORMATS).map((f) => `<button data-a="format" data-v="${f.key}" aria-pressed="${ui.format === f.key}"><b>${est(f.key)}<small> min</small></b>${f.label}</button>`).join('')}</div>
       <button class="btn block" data-a="go" data-w="${w.id}">${icon('play')} Commencer</button>
       <button class="txt-btn" data-a="sesFromWk" data-id="${w.id}">${icon('edit')} Copier et personnaliser</button>
       ${injuryNote()}
-      ${adv ? `<div class="note ${adv.kind === 'up' ? 'sage' : 'coral'}" style="margin-top:22px"><div>${esc(adv.text)}<br><button class="btn small secondary" style="margin-top:10px" data-a="wkLevel" data-w="${w.id}" data-d="${adv.kind === 'up' ? 1 : -1}">Passer au niveau ${lvl + 1 + (adv.kind === 'up' ? 1 : -1)}</button></div></div>` : ''}
-      <div class="row between" style="margin-top:22px"><span>Niveau de la séance<br><span class="subtle">Tu peux le changer quand tu veux</span></span><div class="stepper"><button data-a="wkLevel" data-w="${w.id}" data-d="-1" ${lvl ? '' : 'disabled'} aria-label="Niveau plus doux">${icon('minus')}</button><span class="val">${lvl + 1}</span><button data-a="wkLevel" data-w="${w.id}" data-d="1" ${lvl < 4 ? '' : 'disabled'} aria-label="Niveau plus exigeant">${icon('plus')}</button></div></div></section>
+      ${adv ? `<div class="note ${adv.kind === 'up' ? 'sage' : 'coral'}" style="margin-top:var(--sp-4)"><div>${esc(adv.text)}<br><button class="btn small secondary" style="margin-top:var(--sp-3)" data-a="wkLevel" data-w="${w.id}" data-d="${adv.kind === 'up' ? 1 : -1}">Passer au niveau ${lvl + 1 + (adv.kind === 'up' ? 1 : -1)}</button></div></div>` : ''}
+      <div class="row between" style="margin-top:var(--sp-4)"><span>Niveau de la séance<br><span class="subtle">Tu peux le changer quand tu veux</span></span><div class="stepper"><button data-a="wkLevel" data-w="${w.id}" data-d="-1" ${lvl ? '' : 'disabled'} aria-label="Niveau plus doux">${icon('minus')}</button><span class="val">${lvl + 1}</span><button data-a="wkLevel" data-w="${w.id}" data-d="1" ${lvl < 4 ? '' : 'disabled'} aria-label="Niveau plus exigeant">${icon('plus')}</button></div></div></section>
     <div>${blocks.map((b) => sec(esc(b.label), `<div class="list">${b.items.map((st) => { const ex = EX[st.exId]; return `
       <a class="list-item" href="#/sport/exercice/${ex.id}"><span class="thumb fg ${ZONES[ex.zone].color}">${exo(ex.id)}</span>
         <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle">${ZONES[ex.zone].label}${st.light ? ', <span class="adapt">allégé</span>' : st.instead ? `, <span class="adapt">remplace ${esc(EX[st.instead].name.toLowerCase())}</span>` : ''}</span></span>
@@ -136,7 +136,7 @@ async function workoutDetail(id) {
 function historyView() {
   const all = cache.workouts; const kinds = [...new Set(all.map((w) => (w.kind === 'activity' ? w.activity : 'seance')))]; if (!kinds.includes(ui.hist)) ui.hist = 'all';
   const ws = ui.hist === 'all' ? all : all.filter((w) => (w.kind === 'activity' ? w.activity : 'seance') === ui.hist); const months = {};
-  const chips = kinds.length > 1 ? `<div class="chips" style="margin-top:14px">${['all', ...kinds].map((k) => `<button class="chip" data-a="histPick" data-v="${k}" aria-pressed="${ui.hist === k}">${k === 'all' ? 'Tout' : k === 'seance' ? 'Séances' : ACT[k]?.label || 'Autre'}</button>`).join('')}</div>` : '';
+  const chips = kinds.length > 1 ? `<div class="chips" style="margin-top:var(--sp-3)">${['all', ...kinds].map((k) => `<button class="chip" data-a="histPick" data-v="${k}" aria-pressed="${ui.hist === k}">${k === 'all' ? 'Tout' : k === 'seance' ? 'Séances' : ACT[k]?.label || 'Autre'}</button>`).join('')}</div>` : '';
   ws.forEach((w) => { (months[w.date.slice(0, 7)] ||= []).push(w); });
   return page(banner({ tone: 'peach', back: 'sport', title: 'Historique', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">${chips}
     ${ws.length ? Object.entries(months).map(([m, list]) => sec(monthName(m), `<div class="list">${list.map((w) => `<div>${historyItem(w)}${painDetails(w)}</div>`).join('')}</div>`)).join('')
@@ -145,14 +145,14 @@ function historyView() {
 
 function painDetails(w) {
   if (!w.pain?.length) return '';
-  return `<div class="small muted" style="padding:0 0 14px 90px">${w.pain.map((p) =>
+  return `<div class="small muted" style="padding:0 0 var(--sp-3) 90px">${w.pain.map((p) =>
     `${esc(p.zone)} (${esc(p.level)})${p.exId && EX[p.exId] ? ` pendant « ${esc(EX[p.exId].name)} »` : ''}`).join('<br>')}</div>`;
 }
 
 function recapView(id) {
   const w = cache.workouts.find((x) => x.id === id); if (!w?.ex) return historyView();
   const older = cache.workouts.filter((x) => x.date < w.date || (x.date === w.date && x.createdAt < w.createdAt));
-  return page(banner({ tone: 'peach', back: 'sport/historique', over: esc(shortDate(w.date)), title: esc(w.title) }), `<div class="narrow"><section class="sec">${recap(w, older)}${w.note ? `<p class="note" style="margin-top:14px"><span>${esc(w.note)}</span></p>` : ''}</section></div>`);
+  return page(banner({ tone: 'peach', back: 'sport/historique', over: esc(shortDate(w.date)), title: esc(w.title) }), `<div class="narrow"><section class="sec">${recap(w, older)}${w.note ? `<p class="note" style="margin-top:var(--sp-3)"><span>${esc(w.note)}</span></p>` : ''}</section></div>`);
 }
 
 export default {

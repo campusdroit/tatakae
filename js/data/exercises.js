@@ -5,6 +5,7 @@
 
 import { META, MORE } from './library.js';
 import './moves.js'; // complète MORE
+import './calis.js'; // complète MORE
 
 export const ZONES = {
   pecs: { label: 'Pectoraux', color: 'coral' },

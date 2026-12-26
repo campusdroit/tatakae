@@ -49,7 +49,7 @@ export async function restore(file, after) {
       ${mine.real ? `<p class="muted">Ici, tu as déjà : ${inside(mine)}.</p>
         <ul class="dots"><li>${m.add ? plural(m.add, 'élément sera ajouté', 'éléments seront ajoutés') : 'Rien de nouveau à ajouter'}</li><li>${plural(m.same, 'élément est déjà là', 'éléments sont déjà là')}</li>${m.mixed ? `<li>${plural(m.mixed, 'élément différent sera réuni', 'éléments différents seront réunis')} : si les deux disent autre chose, le plus récent reste</li>` : ''}${m.twins.length ? `<li>${plural(m.twins.length, 'activité ressemble', 'activités ressemblent')} à une autre du même jour. Tu pourras les vérifier dans l’historique</li>` : ''}</ul>
         <p class="muted">Un élément supprimé depuis cette sauvegarde peut revenir.</p>` : ''}
-      <div class="stack-sm" style="margin-top:18px"><button class="btn block" data-a="mix" autofocus>${mine.real ? 'Compléter mes données' : 'Restaurer'}</button>
+      <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn block" data-a="mix" autofocus>${mine.real ? 'Compléter mes données' : 'Restaurer'}</button>
       ${mine.real ? '<button class="btn secondary block" data-a="swap">Revenir à cette sauvegarde</button>' : ''}</div>`,
     actions: {
       mix: () => run(() => complete(m, b), sheet),

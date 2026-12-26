@@ -17,7 +17,7 @@ export const NO_KM = { title: 'Il manque la distance', message: 'Sans elle, cett
 
 // ---------------- Tapis ----------------
 // Mêmes champs pour une activité notée à la main et à la fin d'une séance guidée
-export const incField = (value, change) => `<div class="mill-row"><label for="mill-inc">Inclinaison <span class="subtle">(0 à plat)</span></label><span class="row" style="gap:8px"><input id="mill-inc" class="input num" inputmode="decimal" autocomplete="off" data-c="${change}" data-k="inc" data-live value="${esc(value)}" placeholder="0"> %</span></div>`;
+export const incField = (value, change) => `<div class="mill-row"><label for="mill-inc">Inclinaison <span class="subtle">(0 à plat)</span></label><span class="row" style="gap:var(--sp-2)"><input id="mill-inc" class="input num" inputmode="decimal" autocomplete="off" data-c="${change}" data-k="inc" data-live value="${esc(value)}" placeholder="0"> %</span></div>`;
 export const INC_BAD = 'L’inclinaison n’est pas lisible. Exemple : 6, ou 0 si le tapis est à plat. 40 % au plus.';
 export const INC_HINT = 'Si elle a changé, note une moyenne. Se tenir aux barres rend l’effort plus léger que l’estimation.';
 
@@ -51,21 +51,21 @@ export function activityForm(id, workouts) {
   const S = SPORTS[a.type]; const locked = !!(a.base?.run || a.base?.walk);
   return page(banner({ tone: 'peach', back: w ? 'sport/historique' : 'sport', title: w ? 'Corriger l’activité' : a.preset ? 'Sur tapis' : 'Qu’as-tu fait ?', sub: w ? esc(a.base.title) : a.preset ? 'Recopie ce qu’affiche l’appareil.' : 'Une activité compte autant qu’une séance.' }), `<div class="narrow"><section class="sec">
     ${locked ? '' : `<div class="chips wrap">${ACTIVITIES.filter((x) => !a.preset || ['run', 'walk'].includes(x.id)).sort((p, q) => (a.preset ? (q.id === 'walk') - (p.id === 'walk') : 0)).map((x) => `<button class="chip" data-a="actType" data-v="${x.id}" aria-pressed="${a.type === x.id}">${icon(ACT_ICONS[x.id])} ${x.label}</button>`).join('')}</div>`}
-    ${['run', 'walk'].includes(a.type) && !a.base?.track && !a.preset ? `<div class="segmented" style="margin-top:16px" role="group" aria-label="Lieu">${[['', 'Dehors'], ['1', 'Sur tapis']].map(([v, l]) => `<button data-a="actMill" data-v="${v}" aria-pressed="${a.mill === !!v}">${l}</button>`).join('')}</div>` : ''}
-    <h3 style="margin:26px 0 10px">Durée</h3>
+    ${['run', 'walk'].includes(a.type) && !a.base?.track && !a.preset ? `<div class="segmented" style="margin-top:var(--sp-4)" role="group" aria-label="Lieu">${[['', 'Dehors'], ['1', 'Sur tapis']].map(([v, l]) => `<button data-a="actMill" data-v="${v}" aria-pressed="${a.mill === !!v}">${l}</button>`).join('')}</div>` : ''}
+    <h3 style="margin:var(--sp-4) 0 var(--sp-3)">Durée</h3>
     <div class="dur-row"><button class="icon-btn" data-a="actMin" data-d="-5" aria-label="Moins 5 minutes">${icon('minus')}</button>
       <label><input class="input num" id="act-min" inputmode="numeric" autocomplete="off" data-c="actField" data-k="min" data-live value="${esc(a.min)}" aria-label="Minutes"> min</label>
       ${S ? `<label><input class="input num" id="act-s" inputmode="numeric" autocomplete="off" data-c="actField" data-k="s" data-live value="${esc(a.s)}" placeholder="0" aria-label="Secondes"> s</label>` : ''}
       <button class="icon-btn" data-a="actMin" data-d="5" aria-label="Plus 5 minutes">${icon('plus')}</button></div>
-    ${S ? `<h3 style="margin:26px 0 10px"><label for="act-dist">Distance${S.opt && a.type !== 'run' ? ' <span class="subtle">(facultatif)</span>' : ''}</label></h3>
+    ${S ? `<h3 style="margin:var(--sp-4) 0 var(--sp-3)"><label for="act-dist">Distance${S.opt && a.type !== 'run' ? ' <span class="subtle">(facultatif)</span>' : ''}</label></h3>
     <div class="qty-row dist-row"><input class="input num" id="act-dist" inputmode="decimal" autocomplete="off" data-c="actField" data-k="dist" data-live value="${esc(a.dist)}" placeholder="${a.unit === 'm' ? 'Ex. 800' : 'Ex. 5,2'}">
       ${a.type === 'swim' ? `<div class="segmented">${['m', 'km'].map((u) => `<button data-a="actUnit" data-v="${u}" aria-pressed="${a.unit === u}">${u}</button>`).join('')}</div>` : '<span>km</span>'}</div>
-    ${onMill() ? `${incField(a.inc, 'actField')}<p class="hint" style="margin-top:8px">${INC_HINT}</p>` : ''}
-    <div id="act-out" style="margin-top:12px" aria-live="polite">${outcome()}</div>
-    ${S.opt || onMill() ? '' : `<p class="hint" style="margin-top:8px">${a.type === 'run' ? 'Elle donne ton allure et fait avancer tes kilomètres. Une montre, une app de carte ou un tour de piste (400 m) suffisent.' : 'Tu ne la connais pas ? Laisse vide, l’activité compte quand même.'}</p>`}` : ''}
-    <h3 style="margin:26px 0 10px">Intensité ressentie</h3>
+    ${onMill() ? `${incField(a.inc, 'actField')}<p class="hint" style="margin-top:var(--sp-2)">${INC_HINT}</p>` : ''}
+    <div id="act-out" style="margin-top:var(--sp-3)" aria-live="polite">${outcome()}</div>
+    ${S.opt || onMill() ? '' : `<p class="hint" style="margin-top:var(--sp-2)">${a.type === 'run' ? 'Elle donne ton allure et fait avancer tes kilomètres. Une montre, une app de carte ou un tour de piste (400 m) suffisent.' : 'Tu ne la connais pas ? Laisse vide, l’activité compte quand même.'}</p>`}` : ''}
+    <h3 style="margin:var(--sp-4) 0 var(--sp-3)">Intensité ressentie</h3>
     <div class="segmented">${[[1, 'Douce'], [2, 'Modérée'], [3, 'Soutenue']].map(([v, l]) => `<button data-a="actInt" data-v="${v}" aria-pressed="${a.intensity === v}">${l}</button>`).join('')}</div>
-    <div class="field" style="margin-top:24px"><label for="act-date">Date</label><input id="act-date" class="input" type="date" max="${today()}" data-c="actField" data-k="date" value="${a.date}"></div>
+    <div class="field" style="margin-top:var(--sp-4)"><label for="act-date">Date</label><input id="act-date" class="input" type="date" max="${today()}" data-c="actField" data-k="date" value="${a.date}"></div>
     <div class="field"><label for="act-note">Note (facultatif)</label><input id="act-note" class="input" data-c="actField" data-k="note" value="${esc(a.note)}" placeholder="Ex. match avec les copines"></div>
     <button class="btn block" data-a="saveActivity">Enregistrer</button></section></div>`);
 }
@@ -80,8 +80,8 @@ async function detail(id) {
     w.run?.test?.vma && ['VMA estimée', `${fmtNum(w.run.test.vma)} km/h`], w.run?.longest >= 60 && ['Course sans arrêt', clock(w.run.longest)], w.intensity && ['Intensité', INT[w.intensity]], w.rpe && ['Difficulté', `${w.rpe} sur 10, ${RPE[w.rpe].toLowerCase()}`], w.feeling && ['Ressenti', FEEL[w.feeling]],
     w.pain?.length && ['Gêne signalée', w.pain.map((x) => `${x.zone.toLowerCase()} (${x.level})`).join(', ')], k && ['Énergie, en plus du repos', `${k.lo} à ${k.hi} kcal`]].filter(Boolean);
   const s = openSheet({ title: esc(w.title || ACT[w.activity]?.label || 'Activité'), body: `<p class="muted">${esc(longDate(w.date))}</p><div class="kv">${rows.map(([l, v]) => `<div><span>${l}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>
-    ${w.note ? `<p class="note" style="margin-top:14px"><span>${esc(w.note)}</span></p>` : ''}${k ? '<p class="hint" style="margin-top:12px">Énergie : une estimation d’après ton poids et l’effort, pas une mesure. Elle est déjà comprise dans tes besoins.</p>' : ''}
-    <button class="btn secondary block" style="margin-top:20px" data-a="edit">${icon(w.track ? 'route' : 'edit')} ${w.track ? 'Voir le tracé et corriger' : p || !SPORTS[w.activity] ? 'Corriger' : 'Corriger ou ajouter la distance'}</button>`, actions: { edit: () => { s.close(); a = fresh(); app.go(w.track ? `parcours/sortie/${id}` : `sport/activite/${id}`); } } });
+    ${w.note ? `<p class="note" style="margin-top:var(--sp-3)"><span>${esc(w.note)}</span></p>` : ''}${k ? '<p class="hint" style="margin-top:var(--sp-3)">Énergie : une estimation d’après ton poids et l’effort, pas une mesure. Elle est déjà comprise dans tes besoins.</p>' : ''}
+    <button class="btn secondary block" style="margin-top:var(--sp-4)" data-a="edit">${icon(w.track ? 'route' : 'edit')} ${w.track ? 'Voir le tracé et corriger' : p || !SPORTS[w.activity] ? 'Corriger' : 'Corriger ou ajouter la distance'}</button>`, actions: { edit: () => { s.close(); a = fresh(); app.go(w.track ? `parcours/sortie/${id}` : `sport/activite/${id}`); } } });
 }
 
 // ---------------- Cumuls, évolution, records ----------------
@@ -94,7 +94,7 @@ export function distanceBody(workouts, act) {
 }
 export function distanceSec(workouts) {
   const l = distSports(workouts); if (!l.length) return ''; if (!l.includes(pick)) [pick] = l;
-  return sec('Distances', `${l.length > 1 ? `<div class="chips wrap" style="margin-bottom:20px">${l.map((k) => `<button class="chip" data-a="distPick" data-v="${k}" aria-pressed="${k === pick}">${icon(ACT_ICONS[k])} ${SPORTS[k].name}</button>`).join('')}</div>` : `<p class="muted" style="margin-top:0">${SPORTS[pick].name}</p>`}${distanceBody(workouts, pick)}`, { link: pick === 'run' ? '<a class="link" href="#/sport/course/progres">Ma course</a>' : '' });
+  return sec('Distances', `${l.length > 1 ? `<div class="chips wrap" style="margin-bottom:var(--sp-4)">${l.map((k) => `<button class="chip" data-a="distPick" data-v="${k}" aria-pressed="${k === pick}">${icon(ACT_ICONS[k])} ${SPORTS[k].name}</button>`).join('')}</div>` : `<p class="muted" style="margin-top:0">${SPORTS[pick].name}</p>`}${distanceBody(workouts, pick)}`, { link: pick === 'run' ? '<a class="link" href="#/sport/course/progres">Ma course</a>' : '' });
 }
 
 export const distanceActions = {

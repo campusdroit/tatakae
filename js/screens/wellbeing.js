@@ -58,7 +58,7 @@ export default {
         ${q('Stress', 'de calme à tendu', pick('stress', c.stress, LEVEL5, 'num'), 'side')}
         ${q('Sommeil', '', `<div class="row between"><b class="h1 num" id="sleep-val" style="font-weight:500">${h(sleep)}</b><span class="hint">Objectif ${h(state.profile.sleepGoalHours)}${c.sleepHours == null ? (day.health?.sleepHours != null ? '<br>Depuis Santé' : '<br>Pas encore noté') : ''}</span></div>
           <input type="range" min="3" max="12" step="0.5" value="${sleep}" data-c="sleep" data-live aria-label="Heures de sommeil">
-          <div style="margin-top:12px">${pick('sleepQuality', c.sleepQuality, [{ v: 1, l: 'Mauvais' }, { v: 2, l: 'Bof' }, { v: 3, l: 'Correct' }, { v: 4, l: 'Bon' }].map((x) => ({ ...x, e: ' ' })), 'words')}</div>`)}
+          <div style="margin-top:var(--sp-3)">${pick('sleepQuality', c.sleepQuality, [{ v: 1, l: 'Mauvais' }, { v: 2, l: 'Bof' }, { v: 3, l: 'Correct' }, { v: 4, l: 'Bon' }].map((x) => ({ ...x, e: ' ' })), 'words')}</div>`)}
         ${q('Eau', '', `<div class="row between"><span>${day.water || 0} sur ${state.profile.waterGoalGlasses} verres<br><span class="subtle">de ${state.settings.glassMl} ml</span></span><div class="stepper">
           <button data-a="water" data-d="-1" aria-label="Retirer un verre">${icon('minus')}</button><button data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div></div>`)}
         ${bodyQuestions(c)}${cycleQuestions(c)}
@@ -66,7 +66,7 @@ export default {
         ${q('Un mot sur ta journée', '', `<textarea id="note" class="input" data-c="note" aria-label="Un mot sur ta journée" placeholder="Facultatif, juste pour toi">${esc(c.note || '')}</textarea>`)}
       </section>`), cell(5, 12, [sec('Tendances', curves([row('Humeur', 'mood', 'var(--coral)'), row('Énergie', 'energy', 'var(--apricot)'), row('Stress', 'stress', 'var(--dusk)')]), { link: `<div class="segmented" style="width:168px">${[14, 30].map((r) => `<button data-a="range" data-v="${r}" aria-pressed="${range === r}">${r} jours</button>`).join('')}</div>`, cls: 'loose' }),
         sec('Ce que montrent tes notes', `${insights.length ? insights.map((i) => `<div class="insight"><span class="thumb ${i.color}">${icon(i.icon)}</span><p>${esc(i.text)}</p></div>`).join('') : empty('Après une semaine de notes environ, tu verras ici les liens entre ton sommeil, ton énergie, ton humeur et tes séances.', { art: 'soleil' })}
-          <p class="hint" style="margin:10px 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p><a class="txt-btn" href="#/coach/tendances">Ce que ton coach a appris ${icon('right')}</a>`)]))}`);
+          <p class="hint" style="margin:var(--sp-3) 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p><a class="txt-btn" href="#/coach/tendances">Ce que ton coach a appris ${icon('right')}</a>`)]))}`);
   },
   actions: {
     ...checkActions(() => date, () => app.refresh()), ...bodyActions, ...careActions,

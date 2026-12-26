@@ -134,12 +134,12 @@ function measuresView() {
   };
   const short = (m) => { const x = m.l.replace('Tour de ', '').replace(' (nombril)', ''); return x.charAt(0).toUpperCase() + x.slice(1); };
   return `<div class="split"><div><section class="sec">
-      <div class="chips wrap" style="margin-bottom:18px">${keys.map((m) => `<button class="chip ${m.k === meta.k ? 'on' : ''}" aria-pressed="${m.k === meta.k}" data-a="mkey" data-v="${m.k}">${short(m)}</button>`).join('')}</div>
+      <div class="chips wrap" style="margin-bottom:var(--sp-4)">${keys.map((m) => `<button class="chip ${m.k === meta.k ? 'on' : ''}" aria-pressed="${m.k === meta.k}" data-a="mkey" data-v="${m.k}">${short(m)}</button>`).join('')}</div>
       ${lineChart(pts, { color: 'var(--coral)', unit: ' ' + meta.u, label: meta.l })}
-      <button class="btn block" style="margin-top:18px" data-a="addMeasure">${icon('plus')} Nouvelles mesures</button>
-      <p class="note" style="margin-top:20px"><span>Une fois par mois suffit, le matin, toujours au même endroit. Quelques millimètres d’écart sont normaux.</span></p></section></div>
+      <button class="btn block" style="margin-top:var(--sp-4)" data-a="addMeasure">${icon('plus')} Nouvelles mesures</button>
+      <p class="note" style="margin-top:var(--sp-4)"><span>Une fois par mois suffit, le matin, toujours au même endroit. Quelques millimètres d’écart sont normaux.</span></p></section></div>
     <div>${prev ? sec(`${esc(monthName(last))} et ${esc(monthName(prev).split(' ')[0].toLowerCase())}`, `<div class="list">${keys.map((m) => { const d = diff(m.k); if (d == null) return ''; return `<div class="list-item"><span class="grow">${m.l}</span><b class="num">${d === 0 ? 'stable' : (d > 0 ? '+' : '−') + fmtNum(Math.abs(d), 1) + ' ' + m.u}</b></div>`; }).join('')}</div>
-      <p class="hint" style="margin:8px 0 0">Une évolution se lit sur plusieurs mois. Le muscle qui se développe peut aussi faire bouger certains chiffres.</p>`) : ''}
+      <p class="hint" style="margin:var(--sp-2) 0 0">Une évolution se lit sur plusieurs mois. Le muscle qui se développe peut aussi faire bouger certains chiffres.</p>`) : ''}
     ${sec('Relevés', ms.length ? `<div class="list">${[...ms].reverse().map((m) => `<div class="list-item"><div class="grow"><div class="nm">${esc(longDate(m.date))}</div>
       <div class="subtle">${keys.filter((k) => m[k.k] != null && m[k.k] !== '').map((k) => `${short(k)} ${fmtNum(m[k.k])} ${k.u}`).join(', ') || '—'}</div></div>
       <button class="icon-btn ghost" data-a="delMeasure" data-id="${m.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : empty('Aucune mesure pour l’instant.', { art: 'pierres' }))}</div></div>`;
@@ -193,12 +193,12 @@ function photosView() {
       <figcaption>${m ? esc(monthName(m)) : '—'}</figcaption></figure>`;
   };
   return `<div class="split"><section class="sec">
-      <h3 style="margin-bottom:10px">Pose</h3>
-      <div class="segmented" style="margin-bottom:14px">${POSES.map((p) => `<button data-a="pose" data-v="${p.k}" aria-pressed="${compare.pose === p.k}">${p.l}</button>`).join('')}</div>
+      <h3 style="margin-bottom:var(--sp-3)">Pose</h3>
+      <div class="segmented" style="margin-bottom:var(--sp-3)">${POSES.map((p) => `<button data-a="pose" data-v="${p.k}" aria-pressed="${compare.pose === p.k}">${p.l}</button>`).join('')}</div>
       <label class="btn block" style="cursor:pointer">${icon('camera')} Ajouter une photo<input type="file" accept="image/*" data-c="photo" class="sr-only"></label>
-      <p class="note sage" style="margin-top:20px">${icon('lock')}<span><b>Photos privées.</b> Elles restent sur cet appareil, ne sont jamais envoyées et n’apparaissent pas dans ta pellicule.</span></p>
-      <p class="hint" style="margin:14px 0 0">Même lumière, même tenue, même endroit : la comparaison sera plus juste.</p></section>
-    <div>${months.length ? sec('Comparer', `<div class="input-row" style="margin-bottom:14px">
+      <p class="note sage" style="margin-top:var(--sp-4)">${icon('lock')}<span><b>Photos privées.</b> Elles restent sur cet appareil, ne sont jamais envoyées et n’apparaissent pas dans ta pellicule.</span></p>
+      <p class="hint" style="margin:var(--sp-3) 0 0">Même lumière, même tenue, même endroit : la comparaison sera plus juste.</p></section>
+    <div>${months.length ? sec('Comparer', `<div class="input-row" style="margin-bottom:var(--sp-3)">
         <select class="input" data-c="cmpA" aria-label="Premier mois">${months.map((m) => `<option value="${m}" ${m === compare.a ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select>
         <select class="input" data-c="cmpB" aria-label="Second mois">${months.map((m) => `<option value="${m}" ${m === compare.b ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select></div>
       <div class="compare">${fig(compare.a)}${fig(compare.b)}</div>`, { link: `<span class="subtle">${esc(POSES.find((p) => p.k === compare.pose).l)}</span>` }) : ''}
@@ -213,11 +213,11 @@ function habitsView() {
   return `<div class="split">${sec('Cette semaine', `<table class="hab-table"><thead><tr><th></th>${days.map((d) => `<th scope="col">${dayShort(d).slice(0, 2)}</th>`).join('')}</tr></thead>
       <tbody>${active.map((h) => `<tr><td title="${esc(h.label)}">${habitIcon(h)}<span class="sr-only">${esc(h.label)}</span></td>
         ${days.map((d) => { const on = dayMap[d]?.habits?.[h.id]; const future = d > today(); return `<td><button class="check ${on ? 'on' : ''}" ${future ? 'disabled' : ''} data-a="tickHabit" data-h="${esc(h.id)}" data-d="${d}" aria-pressed="${!!on}" aria-label="${esc(h.label)} ${esc(shortDate(d))}">${icon('check')}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table>
-      <p class="hint" style="margin:12px 0 0">Tu peux cocher un jour passé.</p>`)}
+      <p class="hint" style="margin:var(--sp-3) 0 0">Tu peux cocher un jour passé.</p>`)}
     ${sec('Mes habitudes', `<div class="list">${state.habits.map((h) => `<div class="list-item"><span class="thumb sage">${habitIcon(h)}</span><span class="grow nm">${esc(h.label)}</span>
       <label class="switch"><input type="checkbox" data-c="habitActive" data-id="${esc(h.id)}" ${h.active ? 'checked' : ''} aria-label="Activer ${esc(h.label)}"><span></span></label>
       <button class="icon-btn ghost" data-a="delHabit" data-id="${esc(h.id)}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>
-      <h3 style="margin:26px 0 12px">Nouvelle habitude</h3>
+      <h3 style="margin:var(--sp-4) 0 var(--sp-3)">Nouvelle habitude</h3>
       <div class="picks" role="radiogroup" aria-label="Icône">${HABIT_ICONS.map((n, i) => `<label><input type="radio" name="h-icon" value="${n}" ${i ? '' : 'checked'} aria-label="${n}"><span>${icon(n)}</span></label>`).join('')}</div>
       <div class="row"><input id="h-label" class="input grow" placeholder="Ex. lire dix pages" aria-label="Nom de l’habitude"><button class="icon-btn solid" data-a="addHabit" aria-label="Ajouter">${icon('plus')}</button></div>`)}</div>`;
 }
@@ -236,8 +236,8 @@ export default {
     // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
     return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
-      extra: `<div style="max-width:240px;margin-top:16px;--c:var(--coral)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
-      <div class="tabs" role="tablist" style="margin-top:6px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>
+      extra: `<div style="max-width:240px;margin-top:var(--sp-4);--c:var(--coral)">${bar(level.progress)}<p class="small" style="margin:var(--sp-2) 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
+      <div class="tabs" role="tablist" style="margin-top:var(--sp-2)">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`);
   },
   unmount() { revokeUrls(); },
@@ -259,7 +259,7 @@ export default {
       const url = URL.createObjectURL(p.blob);
       const s = openSheet({
         title: `${esc(longDate(p.date))}`,
-        body: `<img src="${url}" alt="" style="border-radius:18px;width:100%;display:block;margin-bottom:14px"><p class="subtle">Pose : ${esc(POSES.find((x) => x.k === p.pose)?.l || p.pose)}</p>
+        body: `<img src="${url}" alt="" style="border-radius:var(--r-l);width:100%;display:block;margin-bottom:var(--sp-3)"><p class="subtle">Pose : ${esc(POSES.find((x) => x.k === p.pose)?.l || p.pose)}</p>
           <button class="btn danger block" data-a="del">${icon('trash')} Supprimer cette photo</button>`,
         onClose: () => URL.revokeObjectURL(url),
         actions: {

@@ -113,7 +113,7 @@ export default {
     async outDrop() { if (await confirmSheet({ title: 'Annuler cette sortie ?', message: 'Le trajet et ses positions seront effacés de cet appareil. C’est définitif.', confirm: 'Effacer la sortie', cancel: 'La garder', danger: true })) { await O.drop(); toast('Sortie effacée'); app.go('parcours'); } },
     outQuit() {
       if (!out.l) { app.back('parcours'); return; } const gd = O.guide(); if (gd) { app.go(gd.path); return; } if (out.l.pausedAt) { app.go('parcours'); return; }
-      const s = openSheet({ title: 'Quitter l’écran ?', body: `<p class="muted">Tu peux regarder autre chose dans TATAKAE : la sortie continue${native ? '' : ' tant que l’app reste ouverte et l’écran allumé'}.</p><div class="stack-sm" style="margin-top:16px"><button class="btn block" data-a="p">Mettre en pause et sortir</button><button class="btn secondary block" data-a="c">Sortir, continuer la mesure</button></div>`, actions: { p() { s.close(); O.pause(); app.go('parcours'); }, c() { s.close(); app.go('parcours'); } } });
+      const s = openSheet({ title: 'Quitter l’écran ?', body: `<p class="muted">Tu peux regarder autre chose dans TATAKAE : la sortie continue${native ? '' : ' tant que l’app reste ouverte et l’écran allumé'}.</p><div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn block" data-a="p">Mettre en pause et sortir</button><button class="btn secondary block" data-a="c">Sortir, continuer la mesure</button></div>`, actions: { p() { s.close(); O.pause(); app.go('parcours'); }, c() { s.close(); app.go('parcours'); } } });
     },
   },
 };

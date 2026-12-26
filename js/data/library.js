@@ -16,7 +16,7 @@ export const MUSCLES = {
 };
 export const GEAR = {
   corps: 'Poids du corps', tapis: 'Tapis', 'haltères': 'Haltères', 'élastiques': 'Élastiques', banc: 'Banc', barre: 'Barre et disques',
-  poulie: 'Câbles', machine: 'Machine', cardio: 'Appareil cardio', traction: 'Barre de traction',
+  poulie: 'Câbles', machine: 'Machine', cardio: 'Appareil cardio', traction: 'Barre de traction', 'parallèles': 'Barres parallèles',
 };
 export const KINDS = { poly: 'Polyarticulaire', iso: 'Isolation', gainage: 'Gainage', cardio: 'Cardio', mob: 'Mobilité' };
 export const DIFF = ['', 'Débutante', 'Intermédiaire', 'Avancée'];
@@ -44,6 +44,9 @@ export const PATTERNS = {
   ankle: ['Contrôle de la cheville', 'Respire normalement.', ['calf']],
   balance: ['Équilibre', 'Respire calmement, regard sur un point fixe.', []],
   'back-ext': ['Extension du dos', 'Expire en t’allongeant, inspire en relâchant.', ['hinge']],
+  dip: ['Poussée vers le bas', 'Inspire en descendant, expire en poussant.', ['ext-tri']],
+  support: ['Appui sur les mains', 'Respire calmement, sans bloquer l’air.', []],
+  inversion: ['Tête en bas', 'Respire calmement, sans bloquer l’air.', []],
   plank: ['Gainage de face', 'Respire calmement, sans bloquer l’air.', ['deadbug']],
   'side-plank': ['Gainage de côté', 'Respire calmement, sans bloquer l’air.', ['twist']],
   deadbug: ['Contrôle du tronc au sol', 'Expire en allongeant, inspire en revenant.', ['plank']],
@@ -57,7 +60,7 @@ export const PATTERNS = {
   souffle: ['Respiration', 'Inspire 4 secondes, expire 6 secondes.', []],
 };
 // Familles que chacun peut désactiver (Sport → Blessures)
-export const BLOCKABLE = ['squat', 'knee-ext', 'knee-flex', 'hinge', 'hip-ext', 'push-v', 'push-h', 'pull-v', 'plank', 'crunch', 'twist', 'calf'];
+export const BLOCKABLE = ['squat', 'knee-ext', 'knee-flex', 'hinge', 'hip-ext', 'push-v', 'push-h', 'pull-v', 'dip', 'support', 'inversion', 'plank', 'crunch', 'twist', 'calf'];
 
 // Exercices d'origine : groupe, famille, muscles principaux, secondaires, type, niveau, intensité, erreurs
 export const META = {

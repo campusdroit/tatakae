@@ -19,7 +19,7 @@ export function avatarView() {
   const dots = (title, key, list, two) => `<section class="sec" role="group" aria-label="${title}"><h2 class="av-h">${legend(title, name(list)(a[key]))}</h2><div class="av-dots">${Object.entries(list).map(([v, x]) => dot(key, v, x[0], x[1], two ? x[2] : x[1])).join('')}</div></section>`;
   return `<div class="av"><header class="stage av-stage">${topbar({ back: 'reglages' })}
       <div class="av-pair" aria-hidden="true">${figure('@salut', { live: true, box: '58 -4 92 150' })}${figure('goblet-squat', { live: true, box: '58 -4 92 150' })}</div>${edge}</header>
-    <div class="wrap"><h1 style="margin-top:18px">Mon avatar</h1><p class="muted" style="margin-top:10px">Il t’accompagne dans toute l’app. Les démonstrations 3D des exercices reprennent sa coiffure, ses couleurs et sa tenue. Chaque choix est enregistré tout de suite.</p>
+    <div class="wrap"><h1 style="margin-top:var(--sp-4)">Mon avatar</h1><p class="muted" style="margin-top:var(--sp-3)">Il t’accompagne dans toute l’app. Les démonstrations 3D des exercices reprennent sa coiffure, ses couleurs et sa tenue. Chaque choix est enregistré tout de suite.</p>
       ${group('Personnage', 'av-tiles two', tile('body', 'f', 'Féminin', BODY) + tile('body', 'm', 'Masculin', BODY))}
       ${group('Coiffure', 'av-tiles', Object.entries(CUTS).map(([v, l]) => tile('cut', v, l, HEAD)).join(''))}
       ${dots('Couleur des cheveux', 'hair', HAIRS)}
@@ -27,7 +27,7 @@ export function avatarView() {
       ${group('Tenue', 'av-tiles', Object.entries(OUTFITS).map(([v, l]) => tile('outfit', v, l, BODY)).join(''))}
       ${dots('Couleurs de la tenue', 'color', COLORS, true)}
       <section class="sec"><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('settings')}</span><span class="grow"><span class="nm">Adapter le coach à mon corps</span><br><span class="subtle">Sexe, cycle, niveau. L’apparence, elle, ne change aucun conseil.</span></span>${icon('right', 'chev')}</a></section>
-      <button class="txt-btn" data-a="avReset" style="margin-top:22px">Revenir à l’apparence de départ</button></div></div>`;
+      <button class="txt-btn" data-a="avReset" style="margin-top:var(--sp-4)">Revenir à l’apparence de départ</button></div></div>`;
 }
 
 export const avatarActions = {

@@ -97,15 +97,15 @@ export async function accountView() {
   const a = A.me(); const u = await undoable(); const left = a ? await A.leftBehind().catch(() => null) : null;
   const head = banner({ tone: 'plain', back: 'reglages', title: 'Mon compte' });
   const data = sec('Changer d’appareil', `<p>Enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil avec « J’ai une sauvegarde ». Tout s’enregistre là-bas.</p><p class="subtle">Pas de synchronisation automatique : chaque appareil garde ses données. ${lastBackup()}</p>
-    <div class="stack-sm" style="margin-top:16px"><button class="btn block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button><button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
+    <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button><button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
     <label class="btn secondary block">${icon('upload')} Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-c="import" class="sr-only"></label>
     ${u ? `<button class="txt-btn" data-a="acUndo">Annuler la restauration du ${day(u.at)}</button>` : ''}</div>`);
-  if (!a) return page(head, `<div class="settings">${sec('', `<h2>Tu utilises l’app sans compte</h2><p class="muted">Un compte ajoute un mot de passe et accompagne ta sauvegarde. Tes données actuelles restent en place.</p><button class="btn block" style="margin-top:16px" data-a="acOpen">Créer mon compte</button>`)}${data}</div>`);
+  if (!a) return page(head, `<div class="settings">${sec('', `<h2>Tu utilises l’app sans compte</h2><p class="muted">Un compte ajoute un mot de passe et accompagne ta sauvegarde. Tes données actuelles restent en place.</p><button class="btn block" style="margin-top:var(--sp-4)" data-a="acOpen">Créer mon compte</button>`)}${data}</div>`);
   return page(head, `<div class="settings">
     ${sec('', `<h2>${esc(state.profile.firstName || 'Ton compte')}</h2><p style="overflow-wrap:anywhere">${esc(a.email)}</p><p class="subtle">Créé le ${day(a.createdAt)}, sur cet appareil.</p>`)}
-    ${left ? sec('Données laissées de côté', `<p>Cet appareil contient aussi : ${inside(left)}. Elles ne sont dans aucun compte.</p><button class="btn secondary block" style="margin-top:14px" data-a="acLeft">Les ajouter à mon compte</button>`) : ''}
+    ${left ? sec('Données laissées de côté', `<p>Cet appareil contient aussi : ${inside(left)}. Elles ne sont dans aucun compte.</p><button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="acLeft">Les ajouter à mon compte</button>`) : ''}
     ${data}
-    ${sec('Sécurité', `<div class="stack-sm"><button class="btn secondary block" data-a="acPass">Changer mon mot de passe</button><button class="btn secondary block" data-a="acCode">Nouveau code de secours</button><button class="btn secondary block" data-a="acOut">Se déconnecter</button></div><p class="hint" style="margin-top:16px">${HONEST}</p>`)}
+    ${sec('Sécurité', `<div class="stack-sm"><button class="btn secondary block" data-a="acPass">Changer mon mot de passe</button><button class="btn secondary block" data-a="acCode">Nouveau code de secours</button><button class="btn secondary block" data-a="acOut">Se déconnecter</button></div><p class="hint" style="margin-top:var(--sp-4)">${HONEST}</p>`)}
     ${sec('', '<button class="btn danger block" data-a="acDel">Supprimer mon compte</button>', { cls: 'quiet' })}</div>`);
 }
 
