@@ -4,6 +4,7 @@ import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWater
 import { wipeAll, dropCopy } from '../core/db.js';
 import { wipeGps } from '../core/trackdb.js';
 import { restore } from './restore.js';
+import { preferencesView, preferencesActions } from './onboarding.js';
 import { accountView, accountLink, accountActions } from './account.js';
 import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
 import { icon } from '../core/icons.js';
@@ -61,6 +62,7 @@ export default {
   title: 'Réglages',
   async render([sub] = []) {
     if (sub === 'compte') return accountView();
+    if (sub === 'preferences') return preferencesView();
     if (sub === 'avatar') return avatarView();
     if (sub === 'pause') return pauseView();
     if (sub === 'sante') return healthView();
@@ -76,7 +78,7 @@ export default {
 
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
-        <section class="sec"><div class="list">${accountLink()}<a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
+        <section class="sec"><div class="list">${accountLink()}<a class="list-item" href="#/reglages/preferences"><span class="thumb sun">${icon('list')}</span><span class="grow"><span class="nm">Mes préférences</span><br><span class="subtle">Objectifs, rythme, alimentation, rappels</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
         <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Profil</h2>
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
@@ -203,7 +205,7 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
   },
 
   actions: {
-    ...pauseActions, ...avatarActions, ...healthActions, ...storesActions, ...accountActions(() => reloadState()),
+    ...pauseActions, ...preferencesActions, ...avatarActions, ...healthActions, ...storesActions, ...accountActions(() => reloadState()),
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);

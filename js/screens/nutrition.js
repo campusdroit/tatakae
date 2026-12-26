@@ -9,6 +9,7 @@ import { banner, page, sec, topbar, edge, dash, cell, hub } from '../core/layout
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
+import { suitsFood } from '../data/diets.js';
 import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, usual, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
@@ -71,7 +72,7 @@ function dayFood(dp, target) {
   if (!target) return '';
   const p = planNut(dp); if (p.share < 0.85) return ''; // un repas pris ailleurs : on ne chiffre pas la journée
   const need = target.lo * p.share - p.kcal; const no = (state.profile.dislikes || []).map((x) => x.toLowerCase());
-  const add = need > 100 ? topUps(need, (f) => no.some((x) => x && f.name.toLowerCase().includes(x))) : [];
+  const add = need > 100 ? topUps(need, (f) => !suitsFood(f.id, state.profile) || no.some((x) => x && f.name.toLowerCase().includes(x))) : [];
   return `<p class="note sage" style="margin:var(--sp-4) 0 0"><span>Ces menus apportent environ <b class="num">${r50(p.kcal).toLocaleString('fr-FR')} kcal</b> et ${Math.round(p.prot / 5) * 5} g de protéines. ${add.length ? `C’est un peu léger pour ton repère : tu peux ajouter ${add.map((x) => `${esc(x.food.name.toLowerCase().split(',')[0])} (${x.g} g)`).join(', ')}, ou te resservir.` : 'C’est cohérent avec ton repère.'}</span></p>`;
 }
 

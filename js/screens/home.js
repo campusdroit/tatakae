@@ -1,10 +1,10 @@
 // Accueil : le paysage du moment, une phrase qui résume la journée, puis de quoi commencer.
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
-import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName } from '../core/dates.js';
+import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName, parse } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
 import { esc, bar, rings, MOODS, scale, toast, plural, fmtNum } from '../core/ui.js';
 import { topbar, sec, dash, cell } from '../core/layout.js';
-import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap } from '../core/stats.js';
+import { plannedWorkout, workoutsOn, weekSummary, computePoints, levelFor, daysAway, lastWorkoutGap, hasCheckin } from '../core/stats.js';
 import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
@@ -189,6 +189,10 @@ function milestone() {
 const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une copie de tes données', `<p class="muted">Elles ne sont que sur cet appareil. Une sauvegarde prend quelques secondes.</p>
   <div class="row wrap" style="margin-top:var(--sp-3)"><button class="btn small" data-a="backup">Sauvegarder</button><button class="btn secondary small" data-a="later">Plus tard</button></div>`) : '');
 
+// Jour de suivi choisi dans « Mes préférences » : une invitation, qui disparaît dès qu'un ressenti est noté
+const checkDay = (day) => (!(state.settings.trackDays || []).includes(parse(today()).getDay()) || paused('quotidien') || hasCheckin(day) ? '' : sec('Ton point de la semaine', `<p class="muted">Deux minutes pour noter comment tu te sens. Si ce n’est pas le moment, aucun souci.</p>
+  <div class="row wrap" style="margin-top:var(--sp-3)"><a class="btn small" href="#/bien-etre">Faire le point</a>${state.settings.trackWeight && (state.profile.aims || []).includes('weight') ? '<a class="btn secondary small" href="#/progres/poids">Noter mon poids</a>' : ''}</div>`));
+
 export default {
   title: 'Accueil',
   async render() {
@@ -219,6 +223,7 @@ export default {
       <div class="home-side">${resumeOuting('course', 'marche')}${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
     cell(12, 12, prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`),
+    cell(12, 12, checkDay(day)),
     cell(12, 12, coachSec(ctx.dec)),
     cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
     cell(4, 6, water(day)),

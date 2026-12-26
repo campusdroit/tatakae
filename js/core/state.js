@@ -44,6 +44,7 @@ export const state = {
   prog: {},         // « Mon programme » : { status, start, a (réponses), stage, weeks: { lundi: { days } }, changes… } (js/core/program.js)
   body: {},         // « Comprendre mon corps » : { read: { fiche: date }, fav, last } (js/core/body.js)
   care: {},         // Body Wellness : { fav: [routines], vid: { routine: vidéo } } (js/core/care.js)
+  onb: {},          // mise en route : { step, a (réponses pas encore validées), doneAt } (js/core/onboarding.js)
   coach: {},        // coach central : { moves: [{ from, to }] }, séances de renforcement déplacées (js/core/coachday.js)
 };
 
@@ -64,7 +65,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}], ['onb', {}]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -97,6 +98,8 @@ export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPref
 export const saveRun = (patch) => saveKey('run', { ...state.run, ...patch });
 export const saveCoach = (patch) => saveKey('coach', { ...state.coach, ...patch });
 export const saveProg = (patch) => saveKey('prog', { ...state.prog, ...patch });
+export const saveOnb = (v) => saveKey('onb', v);
+export async function setOnboarded() { state.onboarded = true; await kvSet('onboarded', true); }
 export const saveBody = (v) => saveKey('body', v);
 export const saveCare = (v) => saveKey('care', v);
 export const saveVideos = (v) => saveKey('videos', v);

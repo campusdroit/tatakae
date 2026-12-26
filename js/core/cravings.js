@@ -3,7 +3,7 @@
 // - l'envie est servie telle quelle ; plus léger ou moins cher seulement si c'est demandé ;
 // - une recette infaisable avec le matériel n'est jamais proposée ;
 // - un mot non reconnu est dit, pas deviné.
-import { RECIPES, isAllowed } from '../data/recipes.js';
+import { RECIPES, agrees } from '../data/recipes.js';
 import { fit } from '../data/gear.js';
 import { ING, parts, resolve } from '../data/ingredients.js';
 import { recipeNut } from './intake.js';
@@ -139,7 +139,7 @@ export function search(u, { profile, cx, people = 1, time = null, budget = null,
   const turn = seeded(`envie-${cx.today}`); // l'ordre des découvertes change chaque jour
   const words = plain(u.text).trim().split(' ').filter((x) => x.length > 3 && !FILL.has(x)); const blocked = []; const all = [];
   for (const r of RECIPES) {
-    if (!isAllowed(r, profile.dislikes) || u.no.some((g) => uses(...g.ids)(r))) continue;
+    if (!agrees(r, profile) || u.no.some((g) => uses(...g.ids)(r))) continue;
     if (u.moods.length && !u.moods.every((m) => m.test(r))) continue;
     const hits = wants.filter((x) => x.test(r)).length; if (wants.length && !hits) continue;
     if (!seek && !u.light && !u.fresh && !u.cheap && !u.time && !have && !r.tags.includes('plaisir')) continue;

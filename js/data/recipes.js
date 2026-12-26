@@ -3,7 +3,8 @@
 // Ingrédient : [quantité, unité, nom, rayon]. Quantités pour `servings` portions.
 // Matériel et variantes de cuisson : js/data/gear.js (obligatoire pour toute nouvelle recette).
 // Un nom nouveau doit exister dans js/data/ingredients.js, sinon il n'a ni regroupement ni prix.
-import { norm } from './ingredients.js';
+import { norm, parts } from './ingredients.js';
+import { suits } from './diets.js';
 import { TREATS } from './treats.js';
 import { MEALS } from './meals.js';
 import { DESSERTS } from './desserts.js';
@@ -349,8 +350,10 @@ export function isAllowed(recipe, dislikes = []) {
   return !words.some((w) => text.includes(w) || (norm(w) && plain.includes(` ${norm(w)} `)));
 }
 
+// Convient à ses goûts, à son alimentation et à ses allergies déclarées (js/data/diets.js)
+export const agrees = (recipe, profile) => isAllowed(recipe, profile.dislikes) && suits(parts(recipe).map((p) => p.id), profile);
 // Proposable à cette personne : ni aliment écarté, ni appareil qu'elle n'a pas
-export const isFor = (recipe, profile) => !recipe.off && isAllowed(recipe, profile.dislikes) && canCook(recipe, profile.kitchen);
+export const isFor = (recipe, profile) => !recipe.off && agrees(recipe, profile) && canCook(recipe, profile.kitchen);
 
 export function fmtQty(q, unit) {
   if (!q) return unit || '';

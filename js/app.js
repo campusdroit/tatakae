@@ -1,10 +1,10 @@
 // TATAKAE — point d'entrée : routeur, barre d'onglets, délégation d'événements, thème.
-import { loadState, state, saveProfile } from './core/state.js';
-import { kvSet, requestPersistence } from './core/db.js';
+import { loadState, state } from './core/state.js';
+import { requestPersistence } from './core/db.js';
 import { APP_NAME, APP_JA, mark, wordmark } from './core/brand.js';
 import { icon } from './core/icons.js';
 import { subNav } from './core/nav.js';
-import { topSheet, openSheet, esc, toast, closeAllSheets } from './core/ui.js';
+import { topSheet, esc, toast, closeAllSheets } from './core/ui.js';
 import { today } from './core/dates.js';
 import { allWorkouts } from './core/state.js';
 import { keepLevels } from './core/coaching.js';
@@ -21,6 +21,8 @@ import nutrition from './screens/nutrition.js';
 import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
+import onboarding from './screens/onboarding.js';
+import { firstTime } from './core/onboarding.js';
 import { gate } from './screens/account.js';
 import { gated } from './core/account.js';
 import parcours from './screens/parcours.js';
@@ -29,12 +31,11 @@ import { loadOuting } from './core/outing.js';
 import coachday from './screens/coachday.js';
 import program from './screens/program.js';
 import { syncProgram } from './core/programday.js';
-import { phrase } from './core/motivation.js';
 import { showUpdate, watchUpdates } from './core/update.js';
 import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie, bienvenue: onboarding };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -112,11 +113,12 @@ function glide(old) {
 }
 let enterTimer;
 let locked = false; // page d'arrivée affichée : aucun autre écran ne s'ouvre
-let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .topbar > a.tb:first-child'); }, true);
+let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .ob-prev, .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
   if (locked) { current = { screen: gate, name: '', params: [], path: '' }; view.classList.add('fullscreen'); tabbar.classList.add('hidden'); view.innerHTML = await gate.render(); document.title = APP_NAME; return; }
   const { name, params, query, path } = parseHash();
   const screen = ROUTES[name];
+  if (!state.onboarded && screen !== onboarding) { history.replaceState(null, '', `#/bienvenue/${state.onb.step || 'accueil'}`); return render(); } // première ouverture : reprise là où on s'était arrêté
   if (!screen) { app.go('accueil'); return; }
   const token = ++renderToken;
   const sameRoute = current.path === path;
@@ -191,36 +193,9 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('hashchange', () => { innerNavs++; closeAllSheets(); render(); });
 
-// ---------- Premier lancement ----------
-function welcome() {
-  const markSeen = async () => { if (!state.onboarded) { state.onboarded = true; await kvSet('onboarded', true); } };
-  const s = openSheet({
-    onClose: markSeen,
-    title: `Bienvenue dans ${APP_NAME}`,
-    body: `
-      <p class="muted"><span class="kana" lang="ja">${APP_JA}</span> (<i>tatakae</i>) veut dire « Bats-toi ! ». Pas contre toi ni contre ton corps : contre ce qui te freine. Tout est ici, et tout est facultatif.</p>
-      ${phrase('rythme')}
-      <div class="field" style="margin-top:var(--sp-4)"><label for="w-name">Comment veux-tu que je t’appelle ?</label>
-        <input id="w-name" class="input" placeholder="Ton prénom (facultatif)" autocomplete="given-name" value="${esc(state.profile.firstName)}"></div>
-      <p class="note sage" style="margin-bottom:var(--sp-4)">${icon('lock')}<span><b>Tes données restent sur cet appareil.</b> Rien sur toi n’est envoyé sur Internet. Pense à faire une sauvegarde de temps en temps, dans les réglages.</span></p>
-      <p class="note">${icon('bandage')}<span>Une blessure ou une fragilité ? Note-la dans Sport, Blessures : les séances s’adaptent.</span></p>
-      <button class="btn block" style="margin-top:var(--sp-4)" data-a="start">Commencer</button>`,
-    actions: {
-      start: async () => {
-        const name = document.getElementById('w-name').value.trim();
-        await saveProfile({ firstName: name });
-        await kvSet('onboarded', true);
-        state.onboarded = true;
-        s.close();
-        app.go('coach/reglage'); // profil, cycle, lieu : une minute, et tout peut être passé
-      },
-    },
-  });
-}
-
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
-const BUSY = ['seance', 'live', 'marche', 'course', 'sortie']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
+const BUSY = ['seance', 'live', 'marche', 'course', 'sortie', 'bienvenue']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
 let shownDay = today();
 function watchDay() {
   const check = () => {
@@ -244,10 +219,10 @@ async function boot() {
   }
   await keepLevels(await allWorkouts());
   await loadOuting().catch((e) => console.error(e)); // sortie GPS interrompue : retrouvée, jamais perdue
+  await firstTime(); // quelqu'un qui a déjà des données ne revoit jamais la mise en route
   applyTheme();
   await render();
   unveil();
-  if (!state.onboarded) welcome();
   requestPersistence();
   watchDay();
   watchPull({ view, refresh: app.refresh, busy });

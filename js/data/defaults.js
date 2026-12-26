@@ -18,6 +18,11 @@ export const DEFAULT_PROFILE = {
   dumbbells: null,         // poids possédés (un haltère, en kg), dans l'ordre
   trainingDays: [1, 3, 6],
   sessionsPerWeek: 2,
+  aims: [],                // objectifs choisis (js/core/onboarding.js), le premier est prioritaire
+  aimOther: '',
+  sportMinutes: null,      // durée habituelle d'une séance
+  diet: '',                // alimentation (DIETS de js/data/diets.js)
+  allergies: [],           // lettres d'ALLERGENS ; les recettes concernées ne sont jamais proposées
   injuries: [],            // { id, zone, side, level: menager|eviter, note, active }
   kneeNote: '',            // ancienne note libre, reprise à l'ajout d'un genou
   dislikes: [],
@@ -50,6 +55,8 @@ export const DEFAULT_SETTINGS = {
   theme: 'auto',          // auto | clair | sombre
   trackWeight: true,      // onglet Poids dans Progrès (désactivable)
   avatar: null,           // apparence choisie dans « Mon avatar » (null : celle de départ, voir js/art/avatar.js)
+  trackDays: [],          // jours de suivi (numéro JS) : l'accueil propose alors un point
+  reminders: {},          // rappels voulus { sport, point, repas : 'HH:MM' } ; aucun par défaut (js/core/reminders.js)
   glassMl: 250,
   shopEco: null,          // regrouper les produits proches (null : pas encore choisi)
   priceTier: null,        // 'eco' : premiers prix ; sinon prix médian
