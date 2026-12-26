@@ -27,7 +27,9 @@ export const state = {
   pantry: {},       // « Mes placards » : { produit: { name, qty (unité de base, null = assez), at } }
   prices: [],       // prix notés en magasin { key, name, store, price, qty, date, promo, at }
   nutri: {},        // besoins : { goal, pace, activity, sport, flags, paused, show, setAt, phaseAt, reviewAt, feel: [] }
-  foods: [],        // aliments ajoutés d'après une étiquette { id, name, v: [kcal, prot, gluc, lip, fibres] pour 100 g, unit }
+  foods: [],        // produits ajoutés : étiquette (p:…) ou Open Food Facts (o:code) { id, name, brand, v (8 valeurs pour 100 g ou ml), unit, ml, src }
+  dishes: [],       // plats personnels (js/core/dishes.js)
+  foodPrefs: {},    // { fav: [], recent: [] } : identifiants d'aliments, r:recette, d:plat
   pauses: [],       // mode pause : périodes { id, mod, from, end, seen } (js/core/pause.js)
   paths: {},        // parcours : { id: { step, since, startedAt, done: { étape: date }, finished, stopped, at } }
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
@@ -50,7 +52,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['pauses', []]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -75,6 +77,8 @@ export const savePrices = (v) => saveKey('prices', v);
 export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch });
 export const savePauses = (v) => saveKey('pauses', v);
 export const saveFoods = (v) => saveKey('foods', v);
+export const saveDishes = (v) => saveKey('dishes', v);
+export const saveFoodPrefs = (patch) => saveKey('foodPrefs', { ...state.foodPrefs, ...patch });
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });
 export async function saveCustomEx(v) { await saveKey('customEx', v); registerCustom(v); }
@@ -156,7 +160,9 @@ export async function needsNow() {
   return { ...assess({ profile: state.profile, nutri: state.nutri, kg: w.kg, workouts, today: today(), skip: (d) => anyPaused(['seances', 'activite'], d) }), held: paused('besoins'), kg: w.kg, kgDate: w.date, ms, workouts };
 }
 // Chiffres affichés partout, sauf si la personne les masque ou si sa situation l'impose
-export const numbersOn = () => state.nutri.show !== false && !(state.nutri.flags || []).includes('ed');
+// (relation difficile à l'alimentation, grossesse, moins de 18 ans : règles de js/core/energy.js)
+export const numbersBlocked = () => (state.nutri.flags || []).some((f) => f === 'ed' || f === 'pregnant') || (!!state.profile.age && Number(state.profile.age) < 18);
+export const numbersOn = () => state.nutri.show !== false && !numbersBlocked();
 export const targetNow = async () => (numbersOn() && state.nutri.goal && !paused('besoins') ? (await needsNow()).target || null : null);
 
 // ---------- Menus ----------

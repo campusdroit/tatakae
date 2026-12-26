@@ -321,7 +321,7 @@ function foodCare() {
 }
 function energyTalk() {
   return `<p>Ton corps dépense de l’énergie au repos, dans tes journées et pendant le sport. Un déficit <b>modéré</b>, tenu sur plusieurs semaines, fait puiser le reste dans les réserves. Trop fort, il fatigue et fait perdre du muscle.</p>
-    <p><a href="#/nutrition/besoins">Estimer mes besoins</a> · <a href="#/nutrition/portions">Reconnaître les portions</a></p>
+    <p><a href="#/nutrition/besoins">Estimer mes besoins</a> · <a href="#/nutrition/aliments">Calculer un aliment</a> · <a href="#/nutrition/portions">Reconnaître les portions</a></p>
     <p class="subtle">Ce sont des estimations, pas un avis médical.</p>`;
 }
 

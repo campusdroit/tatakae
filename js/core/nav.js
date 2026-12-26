@@ -3,6 +3,6 @@ import { state } from './state.js';
 
 export const subNav = (id) => ({
   sport: [['sport/mes-seances', 'Mes séances'], ['sport/parcours', 'Apprendre'], ['sport/exercices', 'Exercices'], ['sport/marche', 'Marcher'], ['sport/blessures', 'Blessures'], ['sport/historique', 'Historique']],
-  nutrition: [['nutrition/envies', 'J’ai envie de…'], ['nutrition/planning', 'Planning'], ['nutrition/recettes', 'Recettes'], ['nutrition/courses', 'Courses'], ['nutrition/depenses', 'Dépenses'], ['nutrition/besoins', 'Besoins'], ['nutrition/portions', 'Portions'], ['nutrition/journal', 'Journal']],
+  nutrition: [['nutrition/journal', 'Suivi alimentaire'], ['nutrition/historique', 'Historique'], ['nutrition/aliments', 'Calculer un aliment'], ['nutrition/plats', 'Mes plats'], ['nutrition/envies', 'J’ai envie de…'], ['nutrition/planning', 'Planning'], ['nutrition/recettes', 'Recettes'], ['nutrition/courses', 'Courses'], ['nutrition/depenses', 'Dépenses'], ['nutrition/besoins', 'Besoins'], ['nutrition/portions', 'Portions']],
   progres: [['progres/vue', 'Aperçu'], ['progres/bilan', 'Bilan du mois'], ['progres/tendances', 'Tendances'], ...(state.settings.trackWeight ? [['progres/poids', 'Poids']] : []), ['progres/mesures', 'Mesures'], ['progres/photos', 'Photos'], ['progres/habitudes', 'Habitudes']],
 }[id] || []);

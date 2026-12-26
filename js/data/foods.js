@@ -41,7 +41,7 @@ const F = [
   ['saucisse', 'Saucisse', 'proteines', [['Saucisse', 100], ['Knack', 35]]],
   ['merguez', 'Merguez', 'proteines', [['Merguez', 55]]],
   ['saucisson', 'Saucisson sec', 'proteines', [['Tranche', 7]], 'charcuterie apéro'],
-  ['lardons', 'Lardons cuits', 'proteines', [['Poignée', 40]]],
+  ['lardons-cuits', 'Lardons cuits', 'proteines', [['Poignée', 40]]],
   ['saumon', 'Saumon cuit', 'proteines', [['Pavé', 120]], 'poisson'],
   ['cabillaud', 'Cabillaud, poisson blanc cuit', 'proteines', [['Filet', 130]], 'colin lieu'],
   ['thon', 'Thon au naturel', 'proteines', [['Petite boîte', 100]], 'poisson conserve'],
@@ -172,7 +172,9 @@ const F = [
   ['vin-blanc', 'Vin blanc', 'boissons', [['Verre', 120]], 'alcool'],
   ['cidre', 'Cidre', 'boissons', [['Bolée', 200]], 'alcool'],
 ];
-export const FOODS = F.map(([id, name, cat, portions, words = '']) => ({ id, name, cat, portions, words }));
+// ml : grammes par millilitre, pour ce qui se mesure en volume
+const ML = { huile: 0.92, 'huile-olive': 0.92, soupe: 1, 'creme-fraiche': 1 };
+export const FOODS = F.map(([id, name, cat, portions, words = '']) => ({ id, name, cat, portions, words, ml: ML[id] || (cat === 'boissons' ? 1 : null) }));
 export const FOOD = Object.fromEntries(FOODS.map((f) => [f.id, f]));
 
 // Guide des portions : repères visuels, avec poids cru et cuit

@@ -175,7 +175,7 @@ function welcome() {
       ${phrase('rythme')}
       <div class="field" style="margin-top:18px"><label for="w-name">Comment veux-tu que je t’appelle ?</label>
         <input id="w-name" class="input" placeholder="Ton prénom (facultatif)" autocomplete="given-name" value="${esc(state.profile.firstName)}"></div>
-      <p class="note sage" style="margin-bottom:16px">${icon('lock')}<span><b>Tes données restent sur cet appareil.</b> Rien n’est envoyé sur Internet. Pense à faire une sauvegarde de temps en temps, dans les réglages.</span></p>
+      <p class="note sage" style="margin-bottom:16px">${icon('lock')}<span><b>Tes données restent sur cet appareil.</b> Rien sur toi n’est envoyé sur Internet. Pense à faire une sauvegarde de temps en temps, dans les réglages.</span></p>
       <p class="note">${icon('bandage')}<span>Une blessure ou une fragilité ? Note-la dans Sport, Blessures : les séances s’adaptent.</span></p>
       <button class="btn block" style="margin-top:22px" data-a="start">Commencer</button>`,
     actions: {
