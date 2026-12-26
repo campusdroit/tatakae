@@ -2,7 +2,13 @@
 // Chaque enregistrement porte `updatedAt` : cela prépare une future synchronisation
 // entre appareils (fusion « le plus récent gagne », par enregistrement).
 
-const DB_NAME = 'elan';
+import { DEVICE_KEYS } from './merge.js';
+
+// `elan` : la base de départ, jamais renommée. Un second compte sur le même appareil a la sienne, `elan-…` (js/core/account.js).
+export const MAIN = 'elan';
+let DB_NAME = MAIN;
+export function useBase(name) { if (name !== DB_NAME) { DB_NAME = name; dbPromise = null; } }
+export const baseName = () => DB_NAME;
 const VERSION = 1;
 
 export const STORES = {
@@ -16,10 +22,9 @@ export const STORES = {
 
 let dbPromise;
 
-function open() {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, VERSION);
+function connect(name) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(name, VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
@@ -41,8 +46,8 @@ function open() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  return dbPromise;
 }
+const open = () => (dbPromise ||= connect(DB_NAME).catch((e) => { dbPromise = null; throw e; }));
 
 function tx(store, mode, fn) {
   return open().then((db) => new Promise((resolve, reject) => {
@@ -103,7 +108,7 @@ export async function exportAll({ withPhotos = false } = {}) {
   for (const name of Object.values(STORES)) {
     if (name === 'photos' && !withPhotos) continue;
     let rows = await db.all(name);
-    if (name === 'kv') rows = rows.filter((r) => r.key !== 'backup');
+    if (name === 'kv') rows = rows.filter((r) => !DEVICE_KEYS.includes(r.key));
     if (name === 'photos') {
       rows = await Promise.all(rows.map(async (p) => ({ ...p, blob: await blobToDataURL(p.blob) })));
     }
@@ -126,27 +131,62 @@ function validRow(name, r) {
   if (name === 'plans') return DATE.test(r.id) && plain(r.days) && Object.values(r.days).every(plain);
   return DATE.test(r.date) && (name !== 'photos' || (typeof r.blob === 'string' && r.blob.startsWith('data:image/')));
 }
-export async function importAll(payload) {
+// Lit et vérifie un fichier, sans rien écrire. Toutes les anciennes sauvegardes ont le format 1.
+export async function parseBackup(payload) {
   if (!payload || payload.app !== 'elan' || !plain(payload.data)) throw new Error('Ce fichier n’est pas une sauvegarde TATAKAE.');
-  const todo = [];
+  if ((payload.format || 1) > 1) throw new Error('Cette sauvegarde vient d’une version plus récente de l’app. Mets l’app à jour, puis réessaie.');
+  const data = {}; let n = 0;
   for (const [name, rows] of Object.entries(payload.data)) {
     if (!Object.values(STORES).includes(name)) continue;
     if (!Array.isArray(rows) || !rows.every((r) => validRow(name, r))) throw new Error('Une partie de cette sauvegarde est illisible.');
+    data[name] = [];
     for (const row of rows) {
-      if (name === 'kv' && row.key === 'backup') continue;
-      try { todo.push([name, name === 'photos' ? { ...row, blob: await dataURLToBlob(row.blob) } : row]); } catch { throw new Error('Une photo de cette sauvegarde est illisible.'); }
+      if (name === 'kv' && DEVICE_KEYS.includes(row.key)) continue;
+      try { data[name].push(name === 'photos' ? { ...row, blob: await dataURLToBlob(row.blob) } : row); n++; } catch { throw new Error('Une photo de cette sauvegarde est illisible.'); }
     }
   }
-  if (!todo.length) throw new Error('Cette sauvegarde est vide.');
+  if (!n) throw new Error('Cette sauvegarde est vide.');
+  return { data, at: payload.exportedAt || null, account: plain(payload.account) ? payload.account : null };
+}
+
+// Tout le contenu d'une base, tel quel
+export async function readAll(name = DB_NAME) {
+  const base = name === DB_NAME ? await open() : await connect(name); const out = {};
+  await new Promise((resolve, reject) => {
+    const t = base.transaction(Object.values(STORES), 'readonly'); t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error);
+    for (const s of Object.values(STORES)) { const r = t.objectStore(s).getAll(); r.onsuccess = () => { out[s] = r.result; }; }
+  });
+  if (name !== DB_NAME) base.close();
+  return out;
+}
+// Écrit d'un seul bloc : tout passe, ou rien ne change. `clear` : tables à vider juste avant, dans le même bloc
+export async function writeRows(rows, clear = []) {
   const base = await open();
   await new Promise((resolve, reject) => {
     const t = base.transaction(Object.values(STORES), 'readwrite');
-    const fail = () => reject(new Error('L’enregistrement a échoué, peut-être par manque d’espace.'));
+    const fail = () => reject(new Error('L’enregistrement a échoué, peut-être par manque d’espace. Rien n’a été modifié.'));
     t.oncomplete = resolve; t.onerror = fail; t.onabort = fail;
-    try { for (const [name, row] of todo) t.objectStore(name).put(row); } catch { t.abort(); }
+    try { for (const s of clear) t.objectStore(s).clear(); for (const [name, row] of rows) t.objectStore(name).put(row); } catch { t.abort(); }
   });
 }
 
-export async function wipeAll() {
-  for (const name of Object.values(STORES)) await db.clear(name);
+// ---- Copies de sécurité, dans une base à part : une par base et par raison ----
+function safe(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('tatakae-copies', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('copies', { keyPath: 'id' });
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => { const b = req.result; const t = b.transaction('copies', mode); const r = fn(t.objectStore('copies')); t.oncomplete = () => { b.close(); resolve(r.result); }; const bad = () => { b.close(); reject(t.error); }; t.onerror = bad; t.onabort = bad; };
+  });
 }
+const size = (rows) => Object.entries(rows).map(([k, l]) => `${k}:${l.length}:${JSON.stringify(l).length}:${l.reduce((n, r) => n + (r.blob?.size || 0), 0)}`).sort().join('|');
+export async function makeCopy(why) {
+  const id = `${DB_NAME}|${why}`; const data = await readAll(); await safe('readwrite', (s) => s.put({ id, at: Date.now(), data }));
+  const back = await safe('readonly', (s) => s.get(id));
+  if (!back || size(back.data) !== size(data)) throw new Error('La copie de sécurité n’a pas pu être vérifiée. Rien n’a été modifié.');
+}
+export const getCopy = (why, name = DB_NAME) => safe('readonly', (s) => s.get(`${name}|${why}`));
+export const dropCopy = (why, name = DB_NAME) => safe('readwrite', (s) => s.delete(`${name}|${why}`));
+export async function putBack(copy) { await writeRows(Object.entries(copy.data).flatMap(([s, l]) => l.map((r) => [s, r])), Object.values(STORES)); }
+
+export async function wipeAll() { await writeRows([], Object.values(STORES)); }

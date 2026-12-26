@@ -21,6 +21,8 @@ import nutrition from './screens/nutrition.js';
 import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
+import { gate } from './screens/account.js';
+import { gated } from './core/account.js';
 import coachday from './screens/coachday.js';
 import program from './screens/program.js';
 import { syncProgram } from './core/programday.js';
@@ -68,7 +70,7 @@ export function applyTheme() {
   root.dataset.theme = next;
   tintChrome();
 }
-mq.addEventListener?.('change', applyTheme);
+mq.addEventListener?.('change', () => { if (!locked) applyTheme(); });
 
 // La barre du navigateur prend la couleur du bandeau affiché
 function tintChrome() {
@@ -106,8 +108,10 @@ function glide(old) {
   });
 }
 let enterTimer;
+let locked = false; // page d'arrivée affichée : aucun autre écran ne s'ouvre
 let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
+  if (locked) { current = { screen: gate, name: '', params: [], path: '' }; view.classList.add('fullscreen'); tabbar.classList.add('hidden'); view.innerHTML = await gate.render(); document.title = APP_NAME; return; }
   const { name, params, query, path } = parseHash();
   const screen = ROUTES[name];
   if (!screen) { app.go('accueil'); return; }
@@ -227,18 +231,29 @@ function watchDay() {
 
 // ---------- Démarrage ----------
 async function boot() {
+  if (gated()) {
+    locked = true; document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light';
+    try { await render(); } catch (err) { console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return; }
+    unveil(); offline(); return;
+  }
   try { await loadState(); } catch (err) { // base locale illisible : on l'explique au lieu de rester sur l'écran de lancement
     console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return;
   }
   await keepLevels(await allWorkouts());
   applyTheme();
   await render();
-  const splash = document.getElementById('splash');
-  if (splash) { splash.classList.add('off'); setTimeout(() => splash.remove(), 800); }
+  unveil();
   if (!state.onboarded) welcome();
   requestPersistence();
   watchDay();
   watchPull({ view, refresh: app.refresh, busy });
+  offline();
+}
+function unveil() {
+  const splash = document.getElementById('splash');
+  if (splash) { splash.classList.add('off'); setTimeout(() => splash.remove(), 800); }
+}
+function offline() {
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));

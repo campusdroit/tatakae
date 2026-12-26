@@ -1,7 +1,9 @@
 // Réglages : profil, sport, nutrition, objectifs, apparence, données, intégrations.
 import { JA } from '../core/motivation.js';
 import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWaterGoals, allWorkouts } from '../core/state.js';
-import { importAll, wipeAll } from '../core/db.js';
+import { wipeAll, dropCopy } from '../core/db.js';
+import { restore } from './restore.js';
+import { accountView, accountLink, accountActions } from './account.js';
 import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
 import { icon } from '../core/icons.js';
 import { esc, toast, confirmSheet, switchInput, openSheet } from '../core/ui.js';
@@ -51,9 +53,13 @@ const stepperRow = (label, k, value, suffix = '') => `
     </div>
   </div>`;
 
+// Après une restauration : relire toutes les données, puis réafficher
+async function reloadState() { await loadState(); await keepLevels(await allWorkouts()); applyTheme(); app.refresh(); }
+
 export default {
   title: 'Réglages',
   async render([sub] = []) {
+    if (sub === 'compte') return accountView();
     if (sub === 'avatar') return avatarView();
     if (sub === 'pause') return pauseView();
     if (sub === 'sante') return healthView();
@@ -69,7 +75,7 @@ export default {
 
     return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
         <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
-        <section class="sec"><div class="list"><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
+        <section class="sec"><div class="list">${accountLink()}<a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
         <section class="sec"><h2 style="margin-bottom:16px">Profil</h2>
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
@@ -134,7 +140,7 @@ export default {
 
         <section class="sec"><h2 style="margin-bottom:16px">Mes données</h2>
           <p class="subtle">${icon('lock', '')} Tout est stocké <b>uniquement sur cet appareil</b>, dans le navigateur. ${usage ? esc(usage) + '.' : ''}</p>
-          <div class="note" style="margin:16px 0 20px">Pas encore de synchronisation entre iPhone, iPad et Mac : fais une sauvegarde régulière, et utilise-la pour transférer tes données d’un appareil à l’autre.<br><b>${lastBackup()}</b></div>
+          <div class="note" style="margin:16px 0 20px">Pas de synchronisation automatique entre iPhone, iPad et Mac : enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil.<br><b>${lastBackup()}</b></div>
           <div class="stack-sm">
             <button class="btn secondary block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button>
             <button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
@@ -192,26 +198,11 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
     async breakfast(el) { await saveProfile({ breakfast: el.checked }); toast('Pris en compte dans les prochains menus'); },
     async desserts(el) { await saveProfile({ desserts: el.checked }); toast('Pris en compte dans les prochains menus'); },
     async snacks(el) { await saveProfile({ snacks: el.checked }); toast('Pris en compte dans les prochains menus'); },
-    async import(el) {
-      const file = el.files?.[0]; if (!file) return;
-      const ok = await confirmSheet({ title: 'Restaurer cette sauvegarde ?', message: 'Les données de la sauvegarde seront ajoutées à celles de cet appareil (les éléments identiques seront remplacés).', confirm: 'Restaurer' });
-      if (!ok) { el.value = ''; return; }
-      try {
-        let json; try { json = JSON.parse(await file.text()); } catch { throw new Error('Ce fichier est abîmé ou incomplet.'); }
-        await importAll(json);
-      } catch (err) {
-        console.error(err); el.value = '';
-        openSheet({ title: 'Sauvegarde non restaurée', body: `<p>${esc(err.message)}</p><p class="muted">Rien n’a été modifié : tes données actuelles sont intactes. Essaie avec une autre sauvegarde.</p>` });
-        return;
-      }
-      await loadState(); await keepLevels(await allWorkouts()); applyTheme();
-      toast('Sauvegarde restaurée');
-      app.refresh();
-    },
+    async import(el) { const file = el.files?.[0]; el.value = ''; if (file) await restore(file, reloadState); },
   },
 
   actions: {
-    ...pauseActions, ...avatarActions, ...healthActions, ...storesActions,
+    ...pauseActions, ...avatarActions, ...healthActions, ...storesActions, ...accountActions(() => reloadState()),
     async day(el) {
       const v = Number(el.dataset.v); const cur = new Set(state.profile.trainingDays || []);
       cur.has(v) ? cur.delete(v) : cur.add(v);
@@ -251,7 +242,7 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
         confirm: 'Oui, tout effacer', danger: true,
       });
       if (!ok) return;
-      await wipeAll(); location.reload();
+      await wipeAll(); for (const w of ['compte', 'restauration']) await dropCopy(w).catch(() => {}); location.reload();
     },
     info(el) {
       const k = el.dataset.k;

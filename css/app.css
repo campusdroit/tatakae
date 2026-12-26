@@ -603,3 +603,11 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 @media (min-width: 700px) { .bd-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .bd-paths { grid-template-columns: 1fr 1fr; } .rt-steps li { grid-template-columns: 150px minmax(0, 1fr); } .rt-art { height: 116px; } }
 @media (min-width: 1100px) { .bd-cats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .dots { margin: 0; padding-left: 20px; line-height: 1.5; } .dots li { margin: 7px 0; } .dots li::marker { color: var(--coral); } .sec-h + .dots li:first-child { margin-top: 0; }
+
+/* Page d'arrivée et compte */
+.gate { min-height: 100dvh; display: grid; align-content: center; gap: 26px; max-width: 480px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) var(--side-pad) calc(28px + env(safe-area-inset-bottom)); }
+.ac-brand { display: grid; justify-items: center; gap: 16px; } .ac-brand > svg:first-child { width: 92px; height: 92px; overflow: visible; } .ac-brand > svg:last-child { width: 168px; height: auto; }
+.gate .sec { margin: 0; } .gate .sec > * + * { margin-top: 14px; } .gate h1 { margin: 0; } .gate p { margin-bottom: 0; } .gate .stack-sm { margin-top: 22px; } .gate .txt-btn { min-height: 44px; } .ac-free { justify-self: center; }
+.pw { position: relative; } .pw .input { padding-right: 104px; } .pw .txt-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; margin: 0; }
+.ac-stay { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 14px; } .ac-stay input { width: 22px; height: 22px; accent-color: var(--coral); flex: none; }
+.ac-err { color: var(--coral-ink); font-weight: 600; margin: 0 0 14px; } .ac-code { font: 600 26px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-align: center; padding: 20px 8px; margin: 0; border-radius: var(--r); background: var(--fill); user-select: all; -webkit-user-select: all; }

@@ -2,6 +2,7 @@
 // Le fichier ne part que là où la personne l'envoie elle-même.
 import { state, saveBackup } from './state.js';
 import { exportAll } from './db.js';
+import { me } from './account.js';
 import { today, diffDays, longDate } from './dates.js';
 import { icon } from './icons.js';
 import { MODS, paused } from './pause.js';
@@ -30,7 +31,8 @@ function download(file) {
 }
 
 export async function backup({ withPhotos = false, after = () => {} } = {}) {
-  const json = JSON.stringify(await exportAll({ withPhotos }));
+  const a = me(); // l'adresse aide à retrouver le compte ailleurs ; jamais le mot de passe, même protégé
+  const json = JSON.stringify({ ...(await exportAll({ withPhotos })), ...(a ? { account: { email: a.email } } : {}) });
   const file = new File([json], `tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, { type: 'application/json' });
   const save = async () => { download(file); await done(); toast('Sauvegarde créée'); after(); };
   if (!navigator.canShare?.({ files: [file] })) return save();

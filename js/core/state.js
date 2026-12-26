@@ -9,6 +9,7 @@ import { keepPortions } from './meals.js';
 import { registerCustom } from '../data/exercises.js';
 import { weekStart, today, diffDays } from './dates.js';
 import { assess } from './energy.js';
+import { isMain } from './account.js';
 import { paused, anyPaused } from './pause.js';
 import { registerDishes } from './dishes.js';
 
@@ -49,7 +50,7 @@ export async function loadState() {
   if (!profile) {
     state.firstLaunch = true;
     let initial = {};
-    try {
+    if (isMain()) try { // un second compte ne reçoit pas le profil de la première personne
       const mod = await import('../../profil.local.js');
       initial = mod.default || {};
     } catch (_) { /* pas de profil local : valeurs neutres */ }

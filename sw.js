@@ -4,11 +4,11 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20261226131259';
+const CACHE = 'elan-20261226151500';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-  './js/app.js', './js/core/db.js', './js/core/dates.js', './js/core/ui.js', './js/core/icons.js',
+  './js/app.js', './js/core/db.js', './js/core/merge.js', './js/core/account.js', './js/screens/account.js', './js/screens/restore.js', './js/core/dates.js', './js/core/ui.js', './js/core/icons.js',
   './js/core/state.js', './js/core/stats.js', './js/core/charts.js', './js/core/motivation.js',
   './js/core/layout.js', './js/core/nav.js', './js/core/brand.js', './js/core/brand-paths.js', './js/art/blank.js', './js/data/injuries.js', './js/art/figure.js', './js/art/avatar.js', './js/screens/avatar.js', './js/art/plates.js', './js/art/scenes.js',
   './js/data/defaults.js', './js/data/exercises.js', './js/data/workouts.js', './js/data/recipes.js',
