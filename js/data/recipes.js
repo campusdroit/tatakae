@@ -44,6 +44,14 @@ export const BALANCE = {
 const BASE = [
   // ===================== PETITS-DÉJEUNERS =====================
   {
+    id: 'cafe-gaufre', name: 'Café au lait sucré & gaufre', color: 'sun',
+    kind: ['breakfast'], time: 4, level: 'rapide', servings: 1, tags: ['sans cuisson'], balance: ['feculents'],
+    ingredients: [[1, 'tasse', 'café', 'epicerie'], [150, 'ml', 'lait', 'frais'], [2, 'morceaux', 'sucre en morceaux', 'epicerie'], [1, '', 'gaufre moelleuse', 'epicerie']],
+    steps: ['Prépare le café et chauffe le lait.', 'Mélange-les, sucre, et sers avec la gaufre.'],
+    swaps: ['Gaufre → tartine beurrée ou brioche', 'Lait → boisson végétale'],
+    tip: 'Compté pour une gaufre nature de 55 g et 2 morceaux de sucre. Pour changer les quantités, touche « Adapter à ma façon ».',
+  },
+  {
     id: 'bol-fb-banane', name: 'Bol fromage blanc, banane & avoine', emoji: '🥣', color: 'sun',
     kind: ['breakfast', 'snack'], time: 5, level: 'rapide', servings: 1, tags: ['sans cuisson'],
     balance: ['proteines', 'feculents', 'fruits'],
@@ -310,6 +318,7 @@ const BASE = [
 
 // Minutes de préparation active des recettes de ce fichier et de treats.js ; le reste du temps est la cuisson ou le repos
 const PREP = {
+  'cafe-gaufre': 4,
   'bol-fb-banane': 5, 'overnight-oats': 5, 'pancakes-banane': 5, 'tartines-oeufs': 4, 'pates-dinde-courgette': 8, 'gnocchis-poeles': 4, 'riz-saute-oeufs': 4, 'pizza-tortilla': 5, 'wrap-dinde': 8, 'pates-thon-tomate': 5,
   shakshuka: 6, 'tortilla-espagnole': 10, 'curry-pois-chiches': 8, 'chili-dinde': 10, minestrone: 12, 'bowl-dinde-paprika': 8, 'salade-pates': 10, 'dhal-lentilles': 6, 'pizza-maison': 18, 'gratin-pates': 10, 'risotto-champignons': 12,
   'lentilles-carottes': 8, 'riz-haricots-rouges': 6, 'pates-pois-chiches': 5, 'patates-fromage-blanc': 8, 'fb-fruits-rouges': 3, 'banane-choco': 2, 'energy-balls': 15, 'mug-cake': 3, 'crumble-poele': 7, 'mousse-cacao': 5,
@@ -325,6 +334,11 @@ export const R = Object.fromEntries(ALL.map((r) => [r.id, r]));
 
 // Fruit frais hors saison : pas proposé ce mois-ci (`date` au format AAAA-MM-JJ)
 export const inSeason = (r, date) => !r.months || !date || r.months.includes(Number(String(date).slice(5, 7)));
+
+// Petit-déjeuner habituel : une recette ou un de ses plats. `null` = pas d'habitude déclarée
+export const usual = (profile) => R[profile.usualBreakfast] || null;
+// Ce que l'app peut mettre d'elle-même au petit-déjeuner : l'habitude si elle existe, jamais un plat personnel
+export const autoBreakfasts = (profile, list) => { const u = usual(profile); return u ? (u.dish ? [] : [u]) : list; };
 
 // Exclut les recettes contenant un aliment non apprécié
 export function isAllowed(recipe, dislikes = []) {

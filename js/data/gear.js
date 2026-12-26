@@ -30,6 +30,7 @@ const RICE = { cuiseur: 'Le riz peut cuire dans ton cuiseur : même quantité, e
 
 // id de recette : { v: [variantes, la première suit les étapes de la recette], aid: { appareil : astuce } }
 export const NEEDS = {
+  'cafe-gaufre': { v: [v(['microondes'], 'Lait au micro-ondes'), v(['plaques'], 'Lait à la casserole')] }, 'grande-salade-oeufs': { v: [PAN] }, 'tomate-mozza-repas': { v: [NONE] },
   'bol-fb-banane': { v: [NONE] }, 'overnight-oats': { v: [NONE] }, 'wrap-dinde': { v: [NONE] }, 'banane-choco': { v: [NONE] },
   'energy-balls': { v: [NONE] }, 'mousse-cacao': { v: [NONE] },
   'fb-fruits-rouges': { v: [v(['microondes'], 'Au micro-ondes'), v([], 'Sans cuisson', { set: { 0: 'Laisse décongeler les fruits au frigo la veille, ou 1 h à température ambiante.' } })] },

@@ -6,6 +6,7 @@ export const LABELS = {
   'ricotta': [150.0, 8.0, 3.7, 11.1, 0.0, 3.4, 7.4, 0.36], // Ricotta
   'cottage': [88.0, 12.0, 3.6, 3.7, 0.0, 3.5, 2.4, 0.8], // Cottage cheese
   'skyr': [60.0, 10.0, 4.0, 0.2, 0.0, 3.9, 0.1, 0.1], // Skyr nature
+  'creme-balsamique': [210.0, 0.7, 50.0, 0.0, 0.3, 42.0, 0.0, 0.1], // Crème balsamique
   'mirin': [236.0, 0.0, 59.0, 0.0, 0.0, 42.0, 0.0, 0.15], // Mirin
   'dashi': [240.0, 23.4, 35.2, 0.4, 0.0, 12.7, 0.0, 19.06], // Dashi en poudre
   'curry-japonais': [500.0, 6.0, 45.0, 29.0, 5.0, 10.5, 16.7, 11.1], // Curry japonais en tablettes
@@ -19,6 +20,7 @@ export const LABELS_REF = {
   'ricotta': [59, "Ricotta"],
   'cottage': [84, "Cottage cheese"],
   'skyr': [144, "Skyr nature"],
+  'creme-balsamique': [165, "Crème balsamique"],
   'mirin': [62, "Mirin"],
   'dashi': [36, "Dashi en poudre"],
   'curry-japonais': [54, "Curry japonais en tablettes"],

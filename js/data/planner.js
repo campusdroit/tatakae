@@ -2,7 +2,7 @@
 // Principes : variété, rapidité en semaine, batch cooking qui crée des restes
 // pour les midis suivants, un repas plaisir le week-end. Avec un repère énergétique, on choisit
 // parmi plusieurs semaines complètes celle qui s'en approche le plus : jamais de portion réduite.
-import { RECIPES, R, isFor, inSeason, DESSERT_OF, MEAL_OF } from './recipes.js';
+import { RECIPES, R, isFor, inSeason, autoBreakfasts, DESSERT_OF, MEAL_OF } from './recipes.js';
 import { weekDays, jsDay, seeded, today } from '../core/dates.js';
 import { planGap } from '../core/intake.js';
 import { sourceOf } from '../core/shopping.js';
@@ -36,11 +36,11 @@ export function keptMeals(old, today, logged = () => false) {
 export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old = null, keep = null) {
   const rng = seeded('elan-' + weekStartKey + '-' + (profile.dislikes || []).join(',') + salt);
   const ok = (r) => r.solo !== false && isFor(r, profile); // un gros gâteau ne se place pas tout seul
-  const meals = RECIPES.filter((r) => r.kind.includes('meal') && ok(r));
+  const meals = RECIPES.filter((r) => r.kind.includes('meal') && ok(r) && inSeason(r, weekStartKey));
   const batch = meals.filter((r) => r.servings > 1 && r.batch);
   const solo = meals.filter((r) => r.servings === 1); const quick = solo.length ? solo : meals;
   const pleasure = meals.filter((r) => r.tags.includes('plaisir'));
-  const breakfasts = RECIPES.filter((r) => r.kind.includes('breakfast') && ok(r));
+  const breakfasts = autoBreakfasts(profile, RECIPES.filter((r) => r.kind.includes('breakfast') && ok(r)));
   const snacks = RECIPES.filter((r) => r.kind.includes('snack') && ok(r) && inSeason(r, weekStartKey));
   const desserts = RECIPES.filter((r) => r.kind.includes('dessert') && r.servings === 1 && ok(r) && inSeason(r, weekStartKey)); const plain = desserts.filter((r) => r.time <= 5);
   const batchDays = settings.menuBatchDays || [1, 4];

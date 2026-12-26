@@ -100,7 +100,7 @@ export default {
         </section>
 
         <section class="sec"><h2 style="margin-bottom:16px">Nutrition</h2>
-          ${rowSwitch('Petit-déjeuner dans les menus', 'Facultatif : si tu n’as pas faim le matin, c’est ok.', 'breakfast', p.breakfast)}
+          ${rowSwitch('Petit-déjeuner dans les menus', 'Prévu chaque jour et ajouté aux courses. Sinon, tu en notes un quand tu en prends.', 'breakfast', p.breakfast)}
           ${rowSwitch('Collations', 'Ajoutées aux menus de la semaine, en dehors des repas.', 'snacks', p.snacks)}
           ${rowSwitch('Desserts', 'Un petit dessert avec chaque déjeuner et dîner. Sinon, tu en ajoutes un quand tu veux.', 'desserts', p.desserts)}
           ${field('Je n’aime pas', 'dislikes', (p.dislikes || []).join(', '), { kind: 'plist', hint: 'Les recettes qui en contiennent sont écartées. Séparés par des virgules.' })}

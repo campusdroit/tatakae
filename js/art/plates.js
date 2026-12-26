@@ -46,6 +46,9 @@ const M = {
   peach: [7, () => `<path d="M-8-3C-3-8 3-8 8-3 6 5-6 5-8-3Z" fill="#F6B77C"/>${st('M-8-3C-3-8 3-8 8-3', C.red, 1.8)}`],
   straw: [6, () => `<path d="M-6-4C-2-8 2-8 6-4 6 2 2 7 0 8-2 7-6 2-6-4Z" fill="${C.red}"/>${st('M-3-1V0M0 2V3M3-1V0M0-3V-2', '#F9D9A8', 1.2)}`],
   swirl: [9, () => st('M-9 0Q-4-6 0 0T9 0', '#E9A94A', 2)],
+  hambit: [8, () => `<path d="M-9 1C-9-7-2-6 1-3S9-6 9 1 3 7-1 4-9 8-9 1Z" fill="#D9776A"/>${st('M-6 1Q-1-3 5 1', '#F3C9BC', 1.6)}`],
+  slab: [11, () => el(0, 0, 11.5, 11.5, C.red) + el(0, 0, 9, 9, C.redL) + st('M0-6V6M-5.4-3 5.4 3M-5.4 3 5.4-3', C.red, 1.6)],
+  round: [11, () => el(0, 0, 10.6, 10.2, C.white) + st('M-6-3Q0-7 6-3', '#E9E0CB', 1.4)],
   apple: [6, () => `<path d="M-7-3C-3-7 3-7 7-3 6 5-6 5-7-3Z" fill="#FBEFC6"/>${st('M-7-3C-3-7 3-7 7-3', C.red, 2)}`],
   potato: [6, () => el(0, 0, 7, 6, '#F3D88F') + el(0, 0, 5, 4, '#F9E7B3')],
   herb: [2.2, () => el(0, 0, 2.4, 1.3, C.greenD)],
@@ -127,6 +130,9 @@ const D = {
   'semoule-lait': { v: 'bowl', base: '#FBEFCB', i: [['swirl', 3], ['oat', 9], ['seed', 12]] },
   'mousse-yaourt-choco': { v: 'mug', base: '#8A5A41', i: [['chip', 6], ['mozza', 1]], r: 27 },
   'clafoutis-ramequin': { v: 'dish', base: '#F2CB74', i: [['apple', 9], ['parm', 10]] },
+  'cafe-gaufre': { v: 'waffle' },
+  'grande-salade-oeufs': { v: 'bowl', base: '#C4D49A', i: [['halfegg', 3], ['hambit', 3], ['mozza', 4], ['cherry', 4], ['leaf', 9]] },
+  'tomate-mozza-repas': { v: 'plate', base: '#F8EFD8', i: [['slab', 5], ['round', 4], ['white', 5], ['leaf', 3]] },
   'cookies-chocolat': { v: 'cookies' },
   'cookie-mug': { v: 'mug', base: '#D9A05C', i: [['chip', 9]], r: 27 },
   'gateau-chocolat': { v: 'cake', base: '#6B402E', edge: '#4F2D22', i: [['seed', 18]] },
@@ -220,6 +226,7 @@ const V = {
   pizza: (d, id) => `<circle r="56" fill="#E3C08A"/><circle r="52" fill="${d.crust || '#EDC27E'}"/><circle r="45" fill="${d.base || '#D65F42'}"/>${scatter(id, d.i, 43)}`,
   pancakes: (d, id) => `${plateRim}<circle cx="5" cy="6" r="33" fill="#C98645"/><circle cx="1" cy="2" r="33" fill="#E2A860"/><circle cx="-2" cy="-2" r="33" fill="#D6954D"/><circle cx="-2" cy="-2" r="29" fill="#EBB974"/>
     <path d="M-20-8c6-12 30-12 34 0s-4 12-3 20-9 8-9 0-24-8-22-20Z" fill="#F0A93B" opacity=".75"/><g transform="translate(-3 -4)">${scatter(id, d.i, 22)}</g>`,
+  waffle: () => `${plateRim}<g transform="translate(-15 10) rotate(-12)"><rect x="-23" y="-20" width="46" height="40" rx="9" fill="#C98F4F"/>${[-14, 0, 14].flatMap((x) => [-11, 0, 11].map((y) => `<rect x="${x - 4.6}" y="${y - 3.8}" width="9.2" height="7.6" rx="1.8" fill="#EBC47C"/>`)).join('')}</g><g transform="translate(20 -17)"><circle r="19" fill="#C1573C"/><circle r="15.5" fill="#C99B73"/><path d="M-8 0Q-4-6 0 0T8 0" stroke="#EBD3B4" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`,
   toast: () => `${plateRim}${[[-17, -4, -14], [17, 6, 10]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-14 22V-8C-20-24 20-24 14-8V22Z" fill="#C98F4F"/><path d="M-11 19V-8C-15-19 15-19 11-8V19Z" fill="#F1D7A0"/>
     <g transform="translate(-3 -7) scale(.9)">${M.scramble[1]()}</g><g transform="translate(4 1)">${M.scramble[1]()}</g><g transform="translate(-4 6) scale(.8)">${M.scramble[1]()}</g><g transform="translate(2 12) scale(.85)">${M.tomato[1]()}</g></g>`).join('')}<g transform="translate(4 -34)">${M.leaf[1]()}</g>`,
   wrap: () => `<rect x="-56" y="-38" width="112" height="76" rx="14" fill="#C68E57"/><path d="M-46-20H40M-42 4H46M-46 24H30" stroke="#B47B45" stroke-width="1.6" fill="none"/>

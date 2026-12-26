@@ -8,7 +8,7 @@ import { priceOf, portionCost } from './shopping.js';
 
 const memo = (fn) => { const m = new Map(); return (r) => { if (r.dish) return fn(r); if (!m.has(r.id)) m.set(r.id, fn(r)); return m.get(r.id); }; };
 const MEAT = ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'steak-hache'];
-const DELI = ['lardons', 'jambon', 'blanc-dinde'];
+const DELI = ['jambon-cru', 'lardons', 'jambon', 'blanc-dinde'];
 const FISH = ['thon', 'maquereaux', 'sardines', 'poisson-blanc', 'saumon-cru', 'dashi'];
 const PULSES = ['pois-chiches', 'haricots-rouges', 'haricots-blancs', 'lentilles', 'lentilles-corail', 'tofu'];
 const PASTA = ['pates', 'pates-completes', 'petites-pates', 'lasagnes', 'gnocchis'];

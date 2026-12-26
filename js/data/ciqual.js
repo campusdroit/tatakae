@@ -98,6 +98,11 @@ export const CIQUAL = {
   'nori': [257, 30.2, 11.7, 1.8, 36.8, 0, 0.5, 4.75], // Nori (Porphyra sp., Pyropia), séchée ou déshydratée
   'huile-sesame': [900, 0, 0, 100, 0, 0, 14.9, 0], // Huile de sésame
   'sesame': [620, 20.4, 10.3, 51, 11.6, 0.5, 7.9, 0.12], // Sésame, graine décortiquée
+  'cafe': [5.8, 0.2, 1.4, 0, 0, 0, 0, 0.01], // Café, non instantané, sans sucres ajoutés, prêt à boire
+  'sucre': [399, 0, 99.7, 0, 0, 99.7, 0, 0.01], // Sucre blanc
+  'gaufre': [455, 6.2, 52.1, 24.1, 2.4, 26.9, 10.5, 0.75], // Gaufre moelleuse (type bruxelloise ou liégeoise), nature ou sucrée, préemballée
+  'pain-graines': [269, 9.6, 46.9, 3.2, 5.2, 2.2, 0.5, 1.13], // Pain aux céréales et/ou graines
+  'jambon-cru': [239, 25.9, 4.3, 13.2, 0, 0.8, 5.1, 5.67], // Jambon cru
   'compote': [56.4, 1.1, 11.6, 0.3, 1.7, 11.6, 0.1, 0], // Purée de pommes, type "compote sans sucres ajoutés", rayon ambiant
   'yaourt-fruits': [88.9, 3.2, 12.6, 2.4, 0.6, 11.6, 1.6, 0.1], // Yaourt ou lait fermenté, aux fruits, sucré
   'poire': [56.6, 0.4, 12.3, 0.3, 2.9, 9.8, 0.1, 0], // Poire, chair et peau, crue
@@ -209,8 +214,6 @@ export const CIQUAL = {
   'creme-dessert': [118, 2.9, 17.3, 4.1, 0.1, 14.4, 2.7, 0.16], // Crème dessert au café, rayon frais
   'creme-fraiche': [285, 2.3, 1.4, 29.9, 0, 1.4, 19.5, 0.07], // Crème 30% MG, épaisse, rayon frais
   'mayonnaise': [692, 1.3, 3.4, 74.5, 0.3, 1.2, 6.8, 1.4], // Mayonnaise (70% MG min.), préemballée
-  'sucre': [399, 0, 99.7, 0, 0, 99.7, 0, 0.01], // Sucre blanc
-  'cafe': [5.8, 0.2, 1.4, 0, 0, 0, 0, 0.01], // Café, non instantané, sans sucres ajoutés, prêt à boire
   'cafe-lait': [21.5, 1.4, 2.3, 0.8, 0, 2.3, 0.5, 0.06], // Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire
   'the': [0.4, 0.1, 0, 0, 0, 0, 0, 0], // Thé infusé, sans sucres ajoutés
   'jus-orange': [45.6, 0.6, 9.6, 0.1, 0.2, 9.6, 0, 0.01], // Jus d'orange, à base de concentré
@@ -325,6 +328,11 @@ export const CIQUAL_REF = {
   'nori': [20987,"Nori (Porphyra sp., Pyropia), séchée ou déshydratée"],
   'huile-sesame': [17400,"Huile de sésame"],
   'sesame': [15035,"Sésame, graine décortiquée"],
+  'cafe': [18004,"Café, non instantané, sans sucres ajoutés, prêt à boire"],
+  'sucre': [31016,"Sucre blanc"],
+  'gaufre': [23851,"Gaufre moelleuse (type bruxelloise ou liégeoise), nature ou sucrée, préemballée"],
+  'pain-graines': [7255,"Pain aux céréales et/ou graines"],
+  'jambon-cru': [28800,"Jambon cru"],
   'compote': [13187,"Purée de pommes, type \"compote sans sucres ajoutés\", rayon ambiant"],
   'yaourt-fruits': [19587,"Yaourt ou lait fermenté, aux fruits, sucré"],
   'poire': [13037,"Poire, chair et peau, crue"],
@@ -436,8 +444,6 @@ export const CIQUAL_REF = {
   'creme-dessert': [39246,"Crème dessert au café, rayon frais"],
   'creme-fraiche': [19410,"Crème 30% MG, épaisse, rayon frais"],
   'mayonnaise': [11054,"Mayonnaise (70% MG min.), préemballée"],
-  'sucre': [31016,"Sucre blanc"],
-  'cafe': [18004,"Café, non instantané, sans sucres ajoutés, prêt à boire"],
   'cafe-lait': [18151,"Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire"],
   'the': [18020,"Thé infusé, sans sucres ajoutés"],
   'jus-orange': [2012,"Jus d'orange, à base de concentré"],

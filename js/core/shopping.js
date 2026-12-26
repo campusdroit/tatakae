@@ -1,7 +1,7 @@
 // Moteur des courses : regroupement, placards, prix, enseignes et menus selon le budget.
 // Fonctions pures (aucun affichage, aucun réseau) : la liste est recalculée à partir des
 // menus à chaque affichage, donc recettes, liste et budget restent toujours d'accord.
-import { RECIPES, R, isFor, inSeason, MEAL_OF, AISLES } from '../data/recipes.js';
+import { RECIPES, R, isFor, inSeason, usual, autoBreakfasts, MEAL_OF, AISLES } from '../data/recipes.js';
 import { ING, norm, resolve, idsFor, parts, toBase, gramsOf, parseEntry } from '../data/ingredients.js';
 import { PRICES, PRICE_META } from '../data/prices.js';
 import { PRICES_ASIA, ASIA_META } from '../data/prices-asie.js';
@@ -235,6 +235,7 @@ export function setMeal(plan, date, slot, meal, { filler, spread = false, free =
 }
 
 export function candidates(slot, profile, date = today()) {
+  if (slot === 'breakfast' && usual(profile)) return autoBreakfasts(profile, []);
   const kind = MEAL_OF[slot] ? 'dessert' : slot === 'breakfast' || slot === 'snack' ? slot : 'meal';
   return RECIPES.filter((r) => r.kind.includes(kind) && r.solo !== false && isFor(r, profile) && inSeason(r, date));
 }
@@ -287,7 +288,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   }).map((s) => [d, s]));
   clear.forEach(([d, s]) => { delete p0.days[d][s]; });
   for (const d of dates) for (const s of ['dinner', 'lunch', 'breakfast', 'snack', 'lunchDessert', 'dinnerDessert']) {
-    if (p0.days[d][s] || !free(d, s) || (s === 'breakfast' && !profile.breakfast) || (s === 'snack' && !profile.snacks) || (MEAL_OF[s] && (!profile.desserts || !p0.days[d][MEAL_OF[s]]?.r))) continue;
+    if (p0.days[d][s] || !free(d, s) || (s === 'breakfast' && (!profile.breakfast || !pools.breakfast.length)) || (s === 'snack' && !profile.snacks) || (MEAL_OF[s] && (!profile.desserts || !p0.days[d][MEAL_OF[s]]?.r))) continue;
     const r = any(pools[s]); if (!r) continue; p0.days[d][s] = { r: r.id };
     if (r.servings > 1 && (s === 'lunch' || s === 'dinner')) { let left = r.servings - 1; for (let i = 1; i <= 2 && left; i++) { const n = addDays(d, i); if (p0.days[n] && dates.includes(n) && !p0.days[n].lunch && free(n, 'lunch')) { p0.days[n].lunch = { r: r.id, leftover: true }; left--; } } }
   }

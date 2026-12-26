@@ -296,4 +296,21 @@ export const MEALS = [
     steps: ['Fais dorer le poulet en morceaux 5 min dans l’huile, puis réserve-le.', 'Fais revenir l’oignon 3 min, ajoute carottes et pommes de terre en petits morceaux, le bouillon et 350 ml d’eau. Couvre et cuis 18 min.', 'Remets le poulet et cuis encore 8 min : il doit être blanc à cœur.', 'À feu doux, ajoute la crème mélangée à la moutarde et chauffe 2 min sans faire bouillir.'],
     swaps: ['Blanc → cuisses, 35 min de cuisson, souvent moins chères', 'Crème → 60 g de fromage frais'],
   }),
+
+  // ===================== GRANDES SALADES EN PLAT =====================
+  m('grande-salade-oeufs', 'Grande salade œufs, jambon cru & mozzarella', 'sage', {
+    time: 15, prep: 8, level: 'rapide', servings: 1, tags: ['été'], balance: ['proteines', 'legumes', 'feculents'],
+    ingredients: [[2, 'poignées', 'salade verte', 'legumes'], [2, '', 'œufs', 'proteines'], [2, 'tranches', 'jambon cru', 'proteines'], [60, 'g', 'mozzarella', 'frais'], [1, '', 'tomate', 'legumes'], [2, 'tranches', 'pain aux graines', 'pain'], [1, 'c. à soupe', 'huile d’olive', 'placard'], [1, 'c. à soupe', 'crème balsamique', 'placard']],
+    steps: ['Cuis les œufs 9 min dans l’eau bouillante, passe-les sous l’eau froide et écale-les.', 'Mets la salade dans un grand saladier, avec la tomate en morceaux.', 'Ajoute la mozzarella déchirée, le jambon cru et les œufs en quartiers.', 'Verse l’huile et la crème balsamique, et sers avec le pain grillé.'],
+    swaps: ['Jambon cru → jambon blanc, blanc de dinde ou thon', 'Tomate → carotte râpée en hiver', 'Pain aux graines → pommes de terre tièdes'],
+    tip: 'Encore faim ? Ajoute une troisième tranche de pain ou une poignée de pois chiches.',
+  }),
+  m('tomate-mozza-repas', 'Grande tomate-mozza & pain aux graines', 'coral', {
+    time: 10, prep: 10, level: 'rapide', servings: 1, tags: ['été', 'plan B'], balance: ['proteines', 'legumes', 'feculents'], months: [5, 6, 7, 8, 9],
+    ingredients: [[2, '', 'tomates', 'legumes'], [125, 'g', 'mozzarella', 'frais'], [80, 'g', 'haricots blancs', 'epicerie'], [2, 'tranches', 'pain aux graines', 'pain'], [2, 'c. à café', 'huile d’olive', 'placard'], [1, 'c. à soupe', 'crème balsamique', 'placard'], [1, 'pincée', 'origan', 'placard']],
+    steps: ['Coupe les tomates et la mozzarella en tranches épaisses.', 'Rince les haricots blancs, égoutte-les et mélange-les avec l’huile et l’origan.', 'Alterne tomate et mozzarella sur une grande assiette, ajoute les haricots au milieu et la crème balsamique.', 'Sers avec le pain grillé, pour ne rien laisser dans l’assiette.'],
+    swaps: ['Haricots blancs → pois chiches, ou une tranche de pain en plus', 'Tomates → tomates cerises, meilleures hors saison'],
+    tip: 'Les haricots et le pain en font un vrai plat : la version tomate et mozzarella seules laisse souvent faim.',
+    about: 'La tomate-mozzarella italienne se sert en entrée, sans haricots ni crème balsamique. Celle-ci est pensée comme un repas complet.',
+  }),
 ];

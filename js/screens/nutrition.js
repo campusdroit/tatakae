@@ -8,7 +8,7 @@ import { banner, page, sec, topbar, edge, dash, cell, hub } from '../core/layout
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
-import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
+import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, usual, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { shoppingView, composeView, pantryView, asiaView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
@@ -45,6 +45,12 @@ function mealLine(date, slot, m, dayRec, dp = {}) {
   const z = DESSERT_OF[slot]; const more = z && !dp[z] && !dayRec.meals?.[z]?.status ? `<button class="txt-btn" data-a="dessert" data-d="${date}" data-s="${z}">Ajouter un dessert</button>` : '';
   const r = m && R[m.r]; const log = dayRec.meals?.[slot]; const status = log?.status;
   const attrs = `data-d="${date}" data-s="${slot}"`;
+  if (slot === 'breakfast' && !m && !log) { // facultatif : rien n'est attendu, tout est à portée
+    const u = usual(state.profile); const noted = (dayRec.food || []).some((e) => e.slot === slot);
+    return `<article class="meal">${u ? plate(u.id) : emptyPlate()}<div><span class="eyebrow">${SLOTS[slot].long}</span><h3>${noted ? 'Noté dans ton suivi' : 'Si tu en prends un'}</h3>
+      <div class="subtle">${u ? `D’habitude : ${esc(u.name)}` : 'Choisis dans la liste, ou crée le tien.'}</div></div>
+      <div class="meal-acts">${u && !noted ? `<button class="txt-btn" data-a="usualBf" data-d="${date}">${date <= today() ? 'Pris comme d’habitude' : 'Prévoir comme d’habitude'}</button>` : ''}<button class="txt-btn" data-a="swap" ${attrs}>${u ? 'Autre chose' : 'Ajouter'}</button></div></article>`;
+  }
   return `<article class="meal">
     ${r ? `<a href="#/nutrition/recette/${r.id}" tabindex="-1" aria-hidden="true">${plate(r.id)}</a>` : emptyPlate()}
     <div><span class="eyebrow">${SLOTS[slot].long}</span>
@@ -72,7 +78,7 @@ async function weekView() {
   if (!sel || !days.includes(sel)) sel = ahead ? days[0] : t;
   const dayRec = await getDay(sel); const off = paused('menus', sel);
   const dp = { ...awake(plan).days[sel], ...Object.fromEntries(Object.entries(plan.days[sel] || {}).filter(([s]) => dayRec.meals?.[s]?.status)) };
-  const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dp[s] || s === 'lunch' || s === 'dinner');
+  const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dp[s] || s === 'breakfast' || s === 'lunch' || s === 'dinner');
   const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
   return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et ton planning.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
@@ -112,7 +118,7 @@ async function recipeView(id, query = {}) {
       <div class="split">${sec('Ingrédients', `<div class="row between" style="margin-bottom:8px"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>${portions > 1 ? `<p class="hint" style="margin:0 0 8px">Au total pour ${many(portions)}, et pour une seule en dessous.</p>` : ''}<ul class="ingredients">${r.ingredients.map(([q, u, n]) => `<li><span class="qty">${esc(fmtQty(q * k, u))}</span><span>${esc(n)}${ingNote(r, n)}${portions > 1 && q ? `<br><span class="hint num">${esc(fmtQty(Math.round((q / r.servings) * 100) / 100, u))} par portion</span>` : ''}</span></li>`).join('')}</ul>${asiaNote(r)}<a class="btn secondary block" style="margin-top:16px" href="#/nutrition/plat/nouveau?de=${r.id}&p=${portions}">${icon('edit')} Adapter à ma façon</a>`)}
       <div>${sec('Coût', costBlock(r, cx, pc, portions))}${numbersOn() ? sec('Valeurs nutritionnelles', nutBlock(r, portions)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 14px"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
         ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:16px">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}
-        <ol class="steps">${stepsOf(r, v).map((x) => `<li>${esc(scaleStep(x, k))}</li>`).join('')}</ol>${k !== 1 && r.time > 5 ? `<p class="hint">Temps prévus pour ${many(r.servings)}. ${k > 1 ? 'Avec plus de portions, prends un plat ou une poêle plus large et compte quelques minutes de plus.' : 'Avec moins, prends un plat plus petit et surveille la fin de cuisson.'}</p>` : ''}${r.months && !inSeason(r, today()) ? '<p class="hint">Ce fruit n’est pas de saison en ce moment : le dessert n’est pas proposé dans tes menus.</p>' : ''}${v.need.length ? `<p class="hint">Matériel : ${needText(v)}.</p>` : ''}${aids.map((x) => `<p class="note" style="margin:0 0 10px"><span>${esc(x)}</span></p>`).join('')}${r.tip ? `<p class="note sage"><span>${esc(r.tip)}</span></p>` : ''}${r.about ? `<p class="hint" style="margin-top:12px"><b>Par rapport à l’originale.</b> ${esc(r.about)}</p>` : ''}`)}
+        <ol class="steps">${stepsOf(r, v).map((x) => `<li>${esc(scaleStep(x, k))}</li>`).join('')}</ol>${k !== 1 && r.time > 5 ? `<p class="hint">Temps prévus pour ${many(r.servings)}. ${k > 1 ? 'Avec plus de portions, prends un plat ou une poêle plus large et compte quelques minutes de plus.' : 'Avec moins, prends un plat plus petit et surveille la fin de cuisson.'}</p>` : ''}${r.months && !inSeason(r, today()) ? '<p class="hint">Pas de saison en ce moment : l’app ne le propose pas dans tes menus, mais tu peux l’y mettre.</p>' : ''}${v.need.length ? `<p class="hint">Matériel : ${needText(v)}.</p>` : ''}${aids.map((x) => `<p class="note" style="margin:0 0 10px"><span>${esc(x)}</span></p>`).join('')}${r.tip ? `<p class="note sage"><span>${esc(r.tip)}</span></p>` : ''}${r.about ? `<p class="hint" style="margin-top:12px"><b>Par rapport à l’originale.</b> ${esc(r.about)}</p>` : ''}`)}
       ${r.tags.includes('plaisir') ? `<details class="more"><summary>Compléter le repas, si tu en as envie</summary><p class="muted">${r.kind.includes('meal') ? (r.balance.includes('legumes') ? 'Il y a déjà des légumes. Un fruit après, si tu as encore faim.' : 'Une salade, une tomate ou des légumes surgelés à côté apportent du frais et des fibres.') : 'Un fruit ou un laitage à côté peut compléter.'} C’est une idée, pas une condition : ce plat a toute sa place tel quel.</p></details>` : ''}
       ${r.swaps?.length ? sec('Il manque quelque chose ?', `<ul class="dots">${r.swaps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div></div></div>`;
 }
@@ -218,7 +224,7 @@ async function swapSheet(date, slot) {
   const cx = await context([], ctx.plan); const cost = Object.fromEntries([...mine, ...RECIPES].map((r) => [r.id, portionCost(r, cx)]));
   const put = (meal) => setMeal(ctx.plan, date, slot, meal, { filler: fillerFor(ctx.plan) }); // les restes prévus suivent
   const current = ctx.plan.days[date]?.[slot];
-  let f = 'tout';
+  let f = 'tout'; const bf = slot === 'breakfast'; let habit = bf && !state.profile.usualBreakfast;
   const body = () => {
     let list = [...mine.filter((r) => r.id !== current?.r), ...suggestionsFor(slot, state.profile, current?.r)];
     if (f === 'mine') list = list.filter((r) => r.dish);
@@ -228,22 +234,25 @@ async function swapSheet(date, slot) {
     if (f === 'fav') list = list.filter((r) => isFav(r.id) || (r.dish && (state.foodPrefs.fav || []).includes(r.id)));
     if (f === 'prot') list = list.filter((r) => { const n = recipeNut(r.id); return n.prot * 4 >= n.kcal * 0.2 && n.prot >= ({ snack: 8, breakfast: 12 }[slot] || 18); });
     if (f === 'eco') list = [...list].sort((a, b) => (cost[a.id].unknown ? 1 : 0) - (cost[b.id].unknown ? 1 : 0) || cost[a.id].cost - cost[b.id].cost);
-    return `
+    return `${bf ? `<button class="btn secondary block" style="margin-bottom:12px" data-a="own">${icon('plus')} Créer mon petit-déjeuner</button><div class="chips" style="margin-bottom:12px"><button class="chip" data-a="habit" aria-pressed="${habit}">Retenir comme petit-déjeuner habituel</button></div>` : ''}
       <div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ...(mine.length ? [['mine', 'Mes plats']] : []), ['eco', 'Moins cher'], ['prot', 'Riche en protéines'], ['fav', 'Favorites'], ['rapide', 'Rapide'], ['plaisir', 'Plaisir'], ['batch', 'Batch']].map(([k, l]) =>
         `<button class="chip ${f === k ? 'on' : ''}" data-a="f" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${cost[r.id].cost && cost[r.id].unknown ? ' (incomplet)' : ''}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Aucune recette pour ce filtre.</p>'}</div>
       <div class="divider"></div>
-      <button class="btn secondary block" data-a="away">Je mange à l’extérieur</button>`;
+      ${bf && current ? '<button class="btn secondary block" style="margin-bottom:10px" data-a="skip">Pas de petit-déjeuner ce jour-là</button>' : ''}<button class="btn secondary block" data-a="away">Je mange à l’extérieur</button>`;
   };
   const sheet = openSheet({
-    title: `Changer : ${SLOTS[slot].long.toLowerCase()}`,
+    title: bf && !current ? 'Petit-déjeuner' : `Changer : ${SLOTS[slot].long.toLowerCase()}`,
     body,
     actions: {
       f: (el) => { f = el.dataset.v; sheet.update(body); },
       pick: async (el) => {
         const r = R[el.dataset.id]; const n = put({ r: r.id, pin: true, ...(r.solo === false ? { p: r.servings } : {}) });
-        await savePlan(ctx.plan); sheet.close(); toast(n ? 'Repas remplacé, restes ajustés' : 'Repas remplacé'); app.refresh();
+        await savePlan(ctx.plan); if (habit) await saveProfile({ usualBreakfast: r.id }); sheet.close(); toast(n ? 'Repas remplacé, restes ajustés' : bf && !current ? 'Petit-déjeuner ajouté' : 'Repas remplacé'); app.refresh();
       },
+      habit: () => { habit = !habit; sheet.update(body); },
+      own: () => { sheet.close(); app.go('nutrition/plat/nouveau'); },
+      skip: async () => { delete ctx.plan.days[date][slot]; await updateDay(date, (x) => { if (x.meals?.[slot]) { x.meals = { ...x.meals }; delete x.meals[slot]; } }); await savePlan(ctx.plan); sheet.close(); toast('Petit-déjeuner retiré'); app.refresh(); },
       away: () => { sheet.close(); outsideSheet(date, slot); },
     },
   });
@@ -319,6 +328,8 @@ export default {
     },
     async undoOther(el) { const { d, s } = el.dataset; await updateDay(d, (x) => { delete x.meals[s]; }); app.refresh(); },
     outside: (el) => outsideSheet(el.dataset.d, el.dataset.s, { swap: swapSheet }),
+    // Un geste : au menu, et coché si le jour est passé ou en cours
+    async usualBf(el) { const { d } = el.dataset; const u = usual(state.profile); if (!u) return; ctx.plan.days[d] ||= {}; ctx.plan.days[d].breakfast = { r: u.id, pin: true }; await savePlan(ctx.plan); if (d <= today()) await updateDay(d, (x) => { x.meals = { ...(x.meals || {}), breakfast: eatenMeal(u.id) }; }); toast(d <= today() ? 'Petit-déjeuner noté' : 'Petit-déjeuner prévu'); app.refresh(); },
     dessert: (el) => dessertSheet(el.dataset.d, el.dataset.s),
     swap(el) { swapSheet(el.dataset.d, el.dataset.s); },
     regen: () => askRegen(ahead ? addDays(today(), 7) : today()),

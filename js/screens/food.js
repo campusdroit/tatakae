@@ -8,7 +8,7 @@ import { banner, page, sec } from '../core/layout.js';
 import { plate } from '../art/plates.js';
 import { esc, toast, openSheet, switchInput } from '../core/ui.js';
 import { rangeBar, bandChart, gauge } from '../core/charts.js';
-import { R, RECIPES, SLOTS, DESSERT_OF, MEAL_OF, isFor, inSeason } from '../data/recipes.js';
+import { R, RECIPES, SLOTS, DESSERT_OF, MEAL_OF, isFor, inSeason, usual } from '../data/recipes.js';
 import { GUIDE } from '../data/foods.js';
 import { CIQUAL_META } from '../data/ciqual.js';
 import * as I from '../core/intake.js';
@@ -105,11 +105,12 @@ const drop = (entry) => saveDay((x) => { x.food = (x.food || []).filter((y) => y
 function addSheet(slot) {
   const sweet = !!MEAL_OF[slot]; const empty = !shown.day.meals?.[slot]?.status && slot !== 'drink' && !sweet;
   // Des idées toutes prêtes, puis n'importe quel aliment par la recherche : pas besoin de créer une recette
-  const ideas = sweet ? RECIPES.filter((r) => r.kind.includes('dessert') && r.time <= 5 && isFor(r, state.profile) && inSeason(r, date)) : [];
+  const ideas = sweet ? RECIPES.filter((r) => r.kind.includes('dessert') && r.time <= 5 && isFor(r, state.profile) && inSeason(r, date))
+    : slot === 'breakfast' ? [...new Set([usual(state.profile), ...RECIPES.filter((r) => r.kind.includes('breakfast') && r.time <= 5 && isFor(r, state.profile))].filter(Boolean))] : [];
   const amount = (food) => amountSheet(food, { okLabel: 'Ajouter', onOk: (e) => put(slot, e) });
   const f = finder({ id: 'fd', drink: slot === 'drink', focus: false,
     onFood: (food) => { sheet.close(); amount(food); }, onRecipe: (r) => { sheet.close(); recipeSheet(slot, r); }, onDish: (d) => { sheet.close(); dishSheet(d, { onOk: (e) => put(slot, e) }); }, onLabel: (n) => { sheet.close(); labelSheet(n, { onDone: amount }); },
-    tail: () => `${ideas.length ? `<div class="label" style="margin-top:18px">Desserts tout simples</div><div class="list">${ideas.map((r) => `<button class="list-item" data-a="idea" data-id="${r.id}">${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span></span>${shown.on ? `<span class="num subtle">env. ${kc(I.recipeNut(r.id).kcal)}</span>` : ''}</button>`).join('')}</div>` : ''}${empty ? `<div class="divider"></div><div class="label">Restaurant, CROUS, repas de famille ?</div><p class="hint" style="margin:4px 0 10px">Sans détail, juste une taille. C’est un ordre de grandeur.</p><div class="chips wrap">${sizeChips(slot).replaceAll('data-a="fdSize"', 'data-a="size"')}</div>` : ''}
+    tail: () => `${ideas.length ? `<div class="label" style="margin-top:18px">${sweet ? 'Desserts tout simples' : 'Petits-déjeuners'}</div><div class="list">${ideas.map((r) => `<button class="list-item" data-a="idea" data-id="${r.id}">${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span></span>${shown.on ? `<span class="num subtle">env. ${kc(I.recipeNut(r.id).kcal)}</span>` : ''}</button>`).join('')}</div>` : ''}${empty ? `<div class="divider"></div><div class="label">Restaurant, CROUS, repas de famille ?</div><p class="hint" style="margin:4px 0 10px">Sans détail, juste une taille. C’est un ordre de grandeur.</p><div class="chips wrap">${sizeChips(slot).replaceAll('data-a="fdSize"', 'data-a="size"')}</div>` : ''}
       <button class="txt-btn" style="margin-top:14px" data-a="words">${icon('chat')} Décrire avec des mots</button>` });
   const sheet = openSheet({ title: `Ajouter : ${LONG[slot].toLowerCase()}`, body: f.html, changes: f.changes, actions: { ...f.actions,
     idea: (el) => { sheet.close(); recipeSheet(slot, R[el.dataset.id]); },

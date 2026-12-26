@@ -23,6 +23,7 @@ export const DEFAULT_PROFILE = {
   dislikes: [],
   likes: [],
   breakfast: true,
+  usualBreakfast: null, // recette ou plat personnel noté d'un geste ; le petit-déjeuner reste facultatif
   snacks: true,
   desserts: false,  // desserts ajoutés d'office aux menus ; sinon la personne les place elle-même
   waterGoalGlasses: 6,
