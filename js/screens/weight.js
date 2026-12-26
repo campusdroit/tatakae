@@ -1,5 +1,6 @@
 // Onglet Poids de Progrès : départ, objectif, pesées au rythme voulu.
 // Une pesée est rangée avec les mensurations ({ date, weight }).
+import { empty } from '../art/blank.js';
 import { state, saveProfile, addMeasurement, deleteMeasurement } from '../core/state.js';
 import { today, shortDate, longDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -40,7 +41,7 @@ export function weightView(measurements) {
       ${pts.length ? lineChart(pts, { color: 'var(--coral)', unit: ' kg', label: 'Courbe de poids', goal }) : ''}
       <button class="btn block" style="margin-top:18px" data-a="weighIn">${icon('plus')} Me peser</button>`, { link: '<button class="link" data-a="weightSetup">Modifier</button>' })}</div>
     <div>${sec('Mes pesées', list.length ? `<div class="list">${[...list].reverse().map((m) => `<div class="list-item"><span class="grow"><span class="nm num">${kg(m.weight)}</span><br><span class="subtle">${esc(longDate(m.date))}</span></span>
-      <button class="icon-btn ghost" data-a="delWeight" data-id="${m.id}" aria-label="Supprimer la pesée du ${esc(shortDate(m.date))}">${icon('trash')}</button></div>`).join('')}</div>` : '<p class="empty">Une fois par semaine, par mois, ou quand tu y penses.</p>')}
+      <button class="icon-btn ghost" data-a="delWeight" data-id="${m.id}" aria-label="Supprimer la pesée du ${esc(shortDate(m.date))}">${icon('trash')}</button></div>`).join('')}</div>` : empty('Une fois par semaine, par mois, ou quand tu y penses.', { art: 'pierres', row: true }))}
       <p class="hint" style="margin:14px 0 0">Le poids varie d’un jour à l’autre (eau, sel, cycle). C’est la tendance qui compte.</p></div></div>`;
 }
 

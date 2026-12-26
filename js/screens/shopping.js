@@ -1,5 +1,6 @@
 // Courses : liste sans doublons, budget, menus selon le budget, placards et enseignes.
 // Tous les calculs sont dans js/core/shopping.js ; ici, seulement l'affichage et les gestes.
+import { empty } from '../art/blank.js';
 import { state, getWeekPlan, savePlan, getDay, saveProfile, saveSettings, savePantry, savePrices, allPlans, targetNow } from '../core/state.js';
 import { today, addDays, weekDays, dayName, shortDate, parse, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -157,7 +158,7 @@ export async function shoppingView() {
         <button class="icon-btn solid" data-a="shAdd" aria-label="Ajouter">${icon('plus')}</button></div>
       ${near.length || c.cx.eco ? `<div class="row between" style="max-width:480px;margin-top:16px"><div class="grow"><b>Regrouper les produits proches</b><div class="hint">${near.length ? esc(near.map((g) => g.join(' et ')).join(' ; ')) : 'Un seul paquet au lieu de plusieurs'}</div></div>${switchInput('shEco', c.cx.eco, 'Regrouper les produits proches')}</div>` : ''}
       ${total && !tot.buy ? `<div class="who-line"><span aria-hidden="true">${figure('@bravo', { live: true, box: '52 -12 96 158', bare: true })}</span><p>Tout est dans le panier.</p></div>` : ''}</section>
-    <div class="shop-cols">${S.groupByAisle(vis).map((g) => sec(esc(g.label), `${g.aisle === 'asie' ? tripNote(g.items, vis) : ''}${g.items.map(row).join('')}`)).join('') || '<p class="empty">Rien à acheter pour ces jours.</p>'}
+    <div class="shop-cols">${S.groupByAisle(vis).map((g) => sec(esc(g.label), `${g.aisle === 'asie' ? tripNote(g.items, vis) : ''}${g.items.map(row).join('')}`)).join('') || empty('Rien à acheter pour ces jours.', { art: 'panier' })}
     ${check.length ? sec('À vérifier dans tes placards', `<p class="hint" style="margin:-6px 0 8px">Pas comptés dans le budget${tot.check ? ` (${about(tot.check)} si tout manquait)` : ''}.</p>${check.map((l) => `<div class="shop-item"><button class="shop-main" data-a="shItem" data-k="${esc(l.key)}"><span class="grow"><span class="shop-name">${esc(l.name)}</span><span class="hint">${esc(lineSub(l))}</span></span></button>
       <button class="chip" data-a="shHave" data-k="${esc(l.key)}">J’en ai</button><button class="chip" data-a="shWant" data-k="${esc(l.key)}">À acheter</button></div>`).join('')}`) : ''}</div>
     <section class="sec">${sourceNote()}
@@ -250,7 +251,7 @@ export function storesView() {
   const f = favs(); const rest = S.allStores(state.profile).filter((s) => !f.includes(s.id)); const custom = new Set((state.profile.customStores || []).map((s) => s.id));
   return page(banner({ tone: 'plain', back: 'reglages', title: 'Mes enseignes préférées', sub: 'Utilisées en priorité pour estimer et comparer tes courses.' }), `<div class="settings">
     <section class="sec"><h2 style="margin-bottom:8px">Dans l’ordre</h2>${f.length ? `<div class="list">${f.map((id, i) => `<div class="list-item"><span class="num subtle">${i + 1}</span><span class="grow nm">${store(id)}</span>
-      <button class="icon-btn ghost" data-a="stUp" data-id="${esc(id)}" ${i ? '' : 'disabled style="opacity:.3"'} aria-label="Monter ${store(id)}">${icon('up')}</button><button class="icon-btn ghost" data-a="stToggle" data-id="${esc(id)}" aria-label="Retirer ${store(id)}">${icon('x')}</button></div>`).join('')}</div><p class="hint">La première sert à estimer ta liste.</p>` : '<p class="empty">Choisis les magasins où tu vas d’habitude.</p>'}</section>
+      <button class="icon-btn ghost" data-a="stUp" data-id="${esc(id)}" ${i ? '' : 'disabled style="opacity:.3"'} aria-label="Monter ${store(id)}">${icon('up')}</button><button class="icon-btn ghost" data-a="stToggle" data-id="${esc(id)}" aria-label="Retirer ${store(id)}">${icon('x')}</button></div>`).join('')}</div><p class="hint">La première sert à estimer ta liste.</p>` : empty('Choisis les magasins où tu vas d’habitude.', { art: 'panier', row: true })}</section>
     <section class="sec"><h2 style="margin-bottom:14px">Ajouter</h2><div class="chips wrap">${rest.map((s) => `<button class="chip" data-a="stToggle" data-id="${esc(s.id)}">${icon('plus')}${esc(s.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:18px"><input id="st-new" class="input grow" placeholder="Autre enseigne" aria-label="Autre enseigne" autocomplete="off"><button class="btn small" data-a="stAdd">Ajouter</button></div>
       <p class="hint" style="margin-top:12px">Les prix connus varient selon l’enseigne : beaucoup pour E.Leclerc, moins pour Lidl, très peu pour Aldi.${custom.size ? ' Pour un magasin ajouté à la main, seuls tes propres prix comptent.' : ''}</p></section></div>`);

@@ -127,7 +127,7 @@ function updateTimerDom() {
 }
 
 const timer = (remaining, total) => `<div class="timer" data-timer data-total="${total}" role="timer"><div class="big">${Math.max(0, remaining)}<small>s</small></div>
-  <div class="bar" style="--c:var(--ink)"><i style="width:${Math.min(100, (Math.max(0, remaining) / total) * 100)}%"></i></div></div>`;
+  <div class="bar" style="--c:var(--coral)"><i style="width:${Math.min(100, (Math.max(0, remaining) / total) * 100)}%"></i></div></div>`;
 
 function record(done, skipped = false) {
   const st = cur();

@@ -1,5 +1,6 @@
 // Espace Nutrition : menus de la semaine, recettes, remplacement, liste de courses,
 // plan B des soirs sans motivation, journal et besoins énergétiques (facultatifs).
+import { empty } from '../art/blank.js';
 import { phrase } from '../core/motivation.js';
 import { state, getWeekPlan, savePlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
 import { today, addDays, weekDays, dayShort, longDate, parse } from '../core/dates.js';
@@ -92,14 +93,14 @@ async function weekView() {
       ['nutrition/planning', 'calendar', 'plum', 'Planning', 'CROUS, repas dehors, changements'],
       ['nutrition/recettes', 'book', 'coral', 'Recettes', `${RECIPES.filter((r) => isFor(r, state.profile)).length} idées`],
       ['nutrition/courses', 'cart', 'sage', 'Courses', 'Sans doublons, avec ton budget'],
-      ['nutrition/planb', 'clock', 'sun', 'Plan B', 'En moins de 10 minutes'],
+      ['nutrition/planb', 'bolt', 'sun', 'Plan B', 'En moins de 10 minutes'],
     ])}<button class="txt-btn" data-a="regen">${icon('refresh')} Proposer d’autres menus</button>`), sec('Comprendre et suivre', hub([
       ['nutrition/journal', 'list', 'sky', 'Mon suivi', 'Repas notés, jour par jour'],
-      ...(numbersOn() ? [['nutrition/aliments', 'scale', 'coral', 'Calculer', 'Un aliment, selon son poids']] : []),
+      ...(numbersOn() ? [['nutrition/aliments', 'calc', 'water', 'Calculer', 'Un aliment, selon son poids']] : []),
       ['nutrition/plats', 'plate', 'sun', 'Mes plats', 'Créer mes recettes'],
       ['nutrition/besoins', 'flame', 'coral', 'Mes besoins', target ? `${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal par jour` : 'Ta dépense et ton objectif'],
       ['nutrition/portions', 'bowl', 'sage', 'Portions', 'Avec ou sans balance'],
-      ['nutrition/depenses', 'scale', 'sun', 'Dépenses', 'Courses, CROUS, restaurants'],
+      ['nutrition/depenses', 'wallet', 'water', 'Dépenses', 'Courses, CROUS, restaurants'],
     ]))]))}`);
 }
 
@@ -163,7 +164,7 @@ async function libraryView() {
     <section class="sec"><a class="list-item" href="#/nutrition/plats"><span class="thumb coral">${icon('plate')}</span><span class="grow"><span class="nm">Mes plats</span><br><span class="subtle">${state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Créer mes propres recettes'}</span></span>${icon('right', 'chev')}</a></section>
     <div class="segmented seg-auto" style="max-width:560px;margin-top:18px">${[['lunch', 'Déjeuner'], ['dinner', 'Dîner'], ['dessert', 'Desserts'], ['other', 'Matin, goûter']].map(([k, l]) => `<button data-a="libMoment" data-v="${k}" aria-pressed="${lib.moment === k}">${l}</button>`).join('')}</div>
     <div class="chips" style="margin-top:14px" role="group" aria-label="Filtres"><button class="chip" data-a="libMore" aria-haspopup="dialog">${icon('filter')}Filtrer${n ? ` (${n})` : ''}</button><button class="chip" data-a="libFav" aria-pressed="${!!lib.fav}">Favorites</button>${keys.map((k) => `<button class="chip" data-a="libOn" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`).join('')}</div>
-    <section class="sec"><p class="hint num" style="margin:0 0 12px">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card).join('')}</div>${list.length ? '' : `<p class="empty">Aucune recette ne réunit tous ces filtres.</p><button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
+    <section class="sec"><p class="hint num" style="margin:0 0 12px">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card).join('')}</div>${list.length ? '' : `${empty(`Aucune recette ne réunit tous ces filtres.`, { art: 'loupe' })}<button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
       <a class="txt-btn" href="#/nutrition/materiel">${hasInventory(state.profile.kitchen) ? 'Recettes faisables avec ton matériel. Le modifier' : 'Indiquer mon matériel de cuisine'}${icon('right')}</a>${lib.on.some((k) => ['asia', 'japan', 'noodle', 'soup'].includes(k)) ? `<br><a class="txt-btn" href="#/nutrition/epicerie">Les produits à prévoir${icon('right')}</a>` : ''}</section>`);
 }
 function filterSheet() {
@@ -208,7 +209,7 @@ async function dessertSheet(date, slot) {
     if (f === 'simple') list = list.filter((r) => r.time <= 5); if (f === 'home') list = list.filter((r) => r.time > 5); if (f === 'fav') list = list.filter((r) => isFav(r.id));
     list = [...list].sort((a, b) => (f === 'eco' ? cost[a.id].cost - cost[b.id].cost : a.time - b.time));
     return `<div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ['simple', 'Tout simples'], ['home', 'Faits maison'], ['eco', 'Moins cher'], ['fav', 'Favorites'], ...(mine.length ? [['mine', 'Mes plats']] : [])].map(([k, l]) => `<button class="chip" data-a="f" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
-      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${esc(r.id)}">${recRow(r, `${r.servings > 1 && !r.dish ? `, ${many(r.servings)}` : ''}, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Rien pour ce filtre.</p>'}</div>
+      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${esc(r.id)}">${recRow(r, `${r.servings > 1 && !r.dish ? `, ${many(r.servings)}` : ''}, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || empty('Rien pour ce filtre.', { art: 'loupe' })}</div>
       <div class="divider"></div>${cur ? '<button class="btn secondary block" data-a="none">Sans dessert</button>' : ''}${date <= today() ? `<a class="txt-btn" style="margin-top:10px" href="#/nutrition/journal/${date}">Noter un autre aliment dans mon suivi${icon('right')}</a>` : ''}`;
   };
   const done = async (msg) => { await savePlan(plan); sheet.close(); toast(msg); app.refresh(); };
@@ -237,7 +238,7 @@ async function swapSheet(date, slot) {
     return `${bf ? `<button class="btn secondary block" style="margin-bottom:12px" data-a="own">${icon('plus')} Créer mon petit-déjeuner</button><div class="chips" style="margin-bottom:12px"><button class="chip" data-a="habit" aria-pressed="${habit}">Retenir comme petit-déjeuner habituel</button></div>` : ''}
       <div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ...(mine.length ? [['mine', 'Mes plats']] : []), ['eco', 'Moins cher'], ['prot', 'Riche en protéines'], ['fav', 'Favorites'], ['rapide', 'Rapide'], ['plaisir', 'Plaisir'], ['batch', 'Batch']].map(([k, l]) =>
         `<button class="chip ${f === k ? 'on' : ''}" data-a="f" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${cost[r.id].cost && cost[r.id].unknown ? ' (incomplet)' : ''}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Aucune recette pour ce filtre.</p>'}</div>
+      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${r.id}">${recRow(r, `, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${cost[r.id].cost && cost[r.id].unknown ? ' (incomplet)' : ''}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || empty('Aucune recette pour ce filtre.', { art: 'loupe' })}</div>
       <div class="divider"></div>
       ${bf && current ? '<button class="btn secondary block" style="margin-bottom:10px" data-a="skip">Pas de petit-déjeuner ce jour-là</button>' : ''}<button class="btn secondary block" data-a="away">Je mange à l’extérieur</button>`;
   };

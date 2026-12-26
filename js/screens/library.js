@@ -1,5 +1,6 @@
 // Bibliothèque d'exercices : recherche, filtres, fiche détaillée, préférences, ajout manuel.
 // La même liste sert à choisir un exercice pour une séance (mode « pick »).
+import { empty } from '../art/blank.js';
 import { state, saveExPrefs, saveCustomEx, putSession } from '../core/state.js';
 import { shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -34,7 +35,7 @@ function listHtml() {
   const l = Object.values(EX).filter(matches);
   const by = {}; l.forEach((e) => { (by[e.group] ||= []).push(e); });
   return `<p class="subtle" style="margin:14px 0 0" role="status">${plural(l.length, 'exercice', 'exercices')}</p>${Object.keys(GROUPS).filter((g) => by[g]).map((g) => sec(GROUPS[g], `<div class="exo-grid">${by[g].map(card).join('')}</div>`)).join('')
-    || '<p class="empty">Aucun exercice ne correspond. Élargis les filtres, ou ajoute le tien.</p>'}`;
+    || empty('Aucun exercice ne correspond. Élargis les filtres, ou ajoute le tien.', { art: 'loupe' })}`;
 }
 const chip = (a, v, l, on) => `<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
 
@@ -118,9 +119,9 @@ export function exerciseView(id, workouts) {
       ${sec('Mes performances', hist.length ? `${lineChart(asc.map((h) => ({ x: h.date, y: loaded ? topKg(h) || 0 : val(h) })), { color: 'var(--coral)', unit: loaded ? ' kg' : unit, label: 'Évolution' })}${loaded && id === 'assisted-pullup' ? '<p class="subtle">Ici, la charge est une aide : quand la courbe descend, tu progresses.</p>' : ''}
         ${loaded ? `<h3 class="mini-h">Meilleure série</h3>${lineChart(asc.map((h) => ({ x: h.date, y: val(h) })), { color: 'var(--dusk)', unit, decimals: 0, label: 'Répétitions' })}` : ''}
         <div class="list">${hist.slice(0, 6).map((h) => `<div class="list-item"><span class="grow"><span class="nm num">${setsText(h)}</span><br><span class="subtle">${esc(shortDate(h.date))}, ${esc(h.title)}</span></span></div>`).join('')}</div>
-        ${sg ? `<p class="note sage" style="margin-top:12px"><span><b>Prochaine fois.</b> ${esc(sg.text)} ${esc(sg.why)}</span></p>` : ''}` : '<p class="empty">Tes charges et répétitions s’afficheront ici après une séance.</p>')}
+        ${sg ? `<p class="note sage" style="margin-top:12px"><span><b>Prochaine fois.</b> ${esc(sg.text)} ${esc(sg.why)}</span></p>` : ''}` : empty('Tes charges et répétitions s’afficheront ici après une séance.', { art: 'pierres', row: true }))}
     </div></div>
-    ${sec('Alternatives', alts.list.length ? `<div class="alts">${alts.list.slice(0, 6).map((x) => altCard(x, null)).join('')}</div>` : `<p class="empty">${e.custom ? 'Pas d’équivalence calculable pour un exercice ajouté à la main.' : 'Aucun équivalent fiable dans la bibliothèque avec tes restrictions actuelles.'}</p>`)}
+    ${sec('Alternatives', alts.list.length ? `<div class="alts">${alts.list.slice(0, 6).map((x) => altCard(x, null)).join('')}</div>` : empty(`${e.custom ? 'Pas d’équivalence calculable pour un exercice ajouté à la main.' : 'Aucun équivalent fiable dans la bibliothèque avec tes restrictions actuelles.'}`, { art: 'loupe', row: true }))}
     ${sec('Mes préférences', `<div class="chips wrap">${PREFS.map(([k, l, i]) => `<button class="chip" data-a="libPref" data-id="${id}" data-k="${k}" aria-pressed="${!!p[k]}">${icon(i)} ${l}</button>`).join('')}</div><p class="hint" style="margin-top:12px">Les propositions et les alternatives en tiennent compte.</p>
       ${e.custom ? `<button class="txt-btn" data-a="libDel" data-id="${id}">${icon('trash')} Supprimer cet exercice</button>` : ''}`)}</div>`;
 }

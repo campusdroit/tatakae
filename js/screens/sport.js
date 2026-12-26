@@ -1,4 +1,5 @@
 // Espace Sport : semaine, programmes, détail de séance, exercices, activités, historique.
+import { empty } from '../art/blank.js';
 import { state, allWorkouts, addWorkout, deleteWorkout } from '../core/state.js';
 import { today, shortDate, monthName } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
@@ -74,14 +75,14 @@ async function overview() {
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
       ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Danse, vélo, sport collectif…'],
       ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
-      ['sport/parcours', 'spark', 'sage', 'Parcours', 'Et séances dédiées'],
+      ['sport/parcours', 'route', 'sage', 'Parcours', 'Et séances dédiées'],
       ['sport/blessures', 'bandage', 'coral', 'Blessures', hurt().length ? `Adapté : ${esc(hurt().map(injuryName).join(', ').toLowerCase())}` : 'Les exercices s’adaptent'],
-      ['sport/historique', 'calendar', 'plum', 'Historique', plural(workouts.length, 'séance ou activité', 'séances et activités')],
+      ['sport/historique', 'history', 'plum', 'Historique', plural(workouts.length, 'séance ou activité', 'séances et activités')],
     ]))]),
     cell(7, 12, musclesSec(workouts)),
     cell(12, 12, sec('Séances guidées', `<div class="progs">${WORKOUTS.map((w) => workoutCard(w, workouts)).join('')}</div>
       <p class="hint" style="margin:10px 0 0">${state.programs.some((p) => p.active) ? 'Ton programme personnel est actif : ces séances restent disponibles quand tu veux.' : 'Les séances s’enchaînent A, B puis C sur tes jours prévus.'} Le niveau ne monte que si tu l’acceptes.</p>`)),
-    cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : '<p class="empty">Tes séances et activités s’afficheront ici.</p>', { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
+    cell(12, 12, sec('Dernières séances', workouts.length ? `<div class="list">${workouts.slice(0, 4).map(historyItem).join('')}</div>` : empty('Tes séances et activités s’afficheront ici.', { art: 'sentier', link: ['sport/activite', 'Noter une activité'] }), { link: workouts.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })))}`);
 }
 
 async function workoutDetail(id) {
@@ -137,7 +138,7 @@ function historyView() {
   ws.forEach((w) => { (months[w.date.slice(0, 7)] ||= []).push(w); });
   return page(banner({ tone: 'peach', back: 'sport', title: 'Historique', sub: ws.length ? plural(ws.length, 'séance ou activité', 'séances et activités') : '' }), `<div class="narrow">
     ${ws.length ? Object.entries(months).map(([m, list]) => sec(monthName(m), `<div class="list">${list.map((w) => `<div>${historyItem(w)}${painDetails(w)}</div>`).join('')}</div>`)).join('')
-      : '<section class="sec"><p class="empty">Rien pour l’instant. Tes séances apparaîtront ici.</p></section>'}</div>`);
+      : `<section class="sec">${empty(`Rien pour l’instant. Tes séances apparaîtront ici.`, { art: 'sentier', link: ['sport', 'Choisir une séance'] })}</section>`}</div>`);
 }
 
 function painDetails(w) {

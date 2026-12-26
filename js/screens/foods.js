@@ -1,11 +1,12 @@
 // Aliments : la recherche commune (suivi, plats, calculateur), la quantité, l'étiquette et la
 // description en mots. Les sources et le calcul sont dans js/core/foodbase.js et js/core/intake.js.
+import { empty } from '../art/blank.js';
 import { state, allDays, updateDay, saveFoods, saveFoodPrefs, numbersOn, numbersBlocked } from '../core/state.js';
 import { today } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { plate } from '../art/plates.js';
-import { esc, toast, openSheet, fmtNum } from '../core/ui.js';
+import { esc, toast, openSheet, fmtNum, wait } from '../core/ui.js';
 import { R, SLOTS } from '../data/recipes.js';
 import { FOODS, FOOD_CATS } from '../data/foods.js';
 import * as I from '../core/intake.js';
@@ -54,9 +55,9 @@ export function finder({ id, dishes = true, recipes = true, drink = false, skip 
   const online = () => {
     const t = q.trim(); if (t.length < 3) return '';
     const mine = off && off.q === t ? off : null;
-    if (mine?.busy) return '<p class="muted" style="margin-top:16px" role="status">Recherche dans Open Food Facts…</p>';
+    if (mine?.busy) return `<p style="margin-top:16px">${wait('Recherche dans Open Food Facts…')}</p>`;
     if (mine?.error) return `<p class="note" style="margin-top:16px">${icon('info')}<span>${esc(mine.error)}</span></p><button class="txt-btn" data-a="fzNet">${icon('refresh')} Réessayer</button>`;
-    if (mine) return `${block('Produits de marque, Open Food Facts', mine.list.map((food) => ({ food })))}${!mine.list.length ? `<p class="empty">Aucun produit utilisable dans Open Food Facts pour « ${esc(t)} ».</p>` : ''}<p class="hint" style="margin-top:8px">Fiches remplies par des bénévoles : compare avec l’emballage.${mine.skipped ? ` ${mine.skipped} fiche${mine.skipped > 1 ? 's' : ''} sans valeurs complètes écartée${mine.skipped > 1 ? 's' : ''}.` : ''}</p>`;
+    if (mine) return `${block('Produits de marque, Open Food Facts', mine.list.map((food) => ({ food })))}${!mine.list.length ? empty(`Aucun produit utilisable dans Open Food Facts pour « ${esc(t)} ».`, { art: 'loupe', row: true }) : ''}<p class="hint" style="margin-top:8px">Fiches remplies par des bénévoles : compare avec l’emballage.${mine.skipped ? ` ${mine.skipped} fiche${mine.skipped > 1 ? 's' : ''} sans valeurs complètes écartée${mine.skipped > 1 ? 's' : ''}.` : ''}</p>`;
     return `<button class="btn secondary block" style="margin-top:16px" data-a="fzNet">${icon('cart')} ${B.isCode(t) ? 'Chercher ce code-barres' : 'Chercher un produit de marque'}</button><p class="hint" style="margin-top:8px">Dans Open Food Facts, sur Internet. Seul ce que tu as écrit ici est envoyé, rien sur toi.</p>`;
   };
   const results = () => {
@@ -70,7 +71,7 @@ export function finder({ id, dishes = true, recipes = true, drink = false, skip 
     const opt = { custom: state.foods, dishes: dishes ? state.dishes.filter((d) => d.id !== skip) : [], recipes };
     let list = B.isCode(t) ? state.foods.filter((f) => f.id === `o:${t.replace(/\s/g, '')}`).map((c) => ({ food: I.customFood(c) })) : B.search(t, opt); let note = '';
     if (!list.length && !B.isCode(t)) { const c = B.correct(t, state.foods); if (c) { list = B.search(c, opt); if (list.length) note = `<p class="note sage" style="margin-top:14px"><span>Rien pour « ${esc(t)} ». Voici les résultats pour <b>« ${esc(c)} »</b>.</span></p>`; } }
-    return `${note}<div class="list" style="margin-top:6px">${list.map(row).join('')}</div>${!list.length && !B.isCode(t) ? (B.tableReady() || failed ? `<p class="empty">Rien dans la table Ciqual pour « ${esc(t)} ». Essaie un mot plus simple, un produit de marque ou l’étiquette.</p>` : '<p class="muted" role="status">Ouverture de la table des aliments…</p>') : ''}
+    return `${note}<div class="list" style="margin-top:6px">${list.map(row).join('')}</div>${!list.length && !B.isCode(t) ? (B.tableReady() || failed ? empty(`Rien dans la table Ciqual pour « ${esc(t)} ». Essaie un mot plus simple, un produit de marque ou l’étiquette.`, { art: 'loupe', row: true }) : `<p>${wait('Ouverture de la table des aliments…')}</p>`) : ''}
       ${failed ? '<p class="hint">La table complète n’a pas pu s’ouvrir. Seuls les aliments courants sont proposés.</p>' : ''}${online()}`;
   };
   const draw = () => { const el = document.getElementById(`${id}-res`); if (el) el.innerHTML = results(); };

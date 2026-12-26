@@ -1,4 +1,5 @@
 // Bien-être : check-in rapide et facultatif, tendances, observations prudentes.
+import { empty } from '../art/blank.js';
 import { sleepOf } from '../integrations/health.js';
 import { figure } from '../art/figure.js';
 import { phrase } from '../core/motivation.js';
@@ -53,7 +54,7 @@ export default {
           <div class="field" style="margin:0"><label for="phase">Phase, si tu la connais</label><select id="phase" class="input" data-c="phase">${PHASES.map(([v, l]) => `<option value="${v}" ${c.phase === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`)}
         ${q('Un mot sur ta journée', '', `<textarea id="note" class="input" data-c="note" aria-label="Un mot sur ta journée" placeholder="Facultatif, juste pour toi">${esc(c.note || '')}</textarea>`)}
       </section>`), cell(5, 12, [sec('Tendances', curves([row('Humeur', 'mood', 'var(--coral)'), row('Énergie', 'energy', 'var(--apricot)'), row('Stress', 'stress', 'var(--dusk)')]), { link: `<div class="segmented" style="width:168px">${[14, 30].map((r) => `<button data-a="range" data-v="${r}" aria-pressed="${range === r}">${r} jours</button>`).join('')}</div>`, cls: 'loose' }),
-        sec('Ce que montrent tes notes', `${insights.length ? insights.map((i) => `<div class="insight"><span class="thumb ${i.color}">${icon(i.icon)}</span><p>${esc(i.text)}</p></div>`).join('') : '<p class="empty">Après une semaine de notes environ, tu verras ici les liens entre ton sommeil, ton énergie, ton humeur et tes séances.</p>'}
+        sec('Ce que montrent tes notes', `${insights.length ? insights.map((i) => `<div class="insight"><span class="thumb ${i.color}">${icon(i.icon)}</span><p>${esc(i.text)}</p></div>`).join('') : empty('Après une semaine de notes environ, tu verras ici les liens entre ton sommeil, ton énergie, ton humeur et tes séances.', { art: 'soleil' })}
           <p class="hint" style="margin:10px 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p>`)]))}`);
   },
   actions: {

@@ -81,14 +81,26 @@ function parseHash() {
   return { name: parts[0], params: parts.slice(1), query: q, path: raw };
 }
 
+let lastTab = -1;
 function renderTabbar(active, hidden, path = '') {
+  const at = TABS.findIndex((t) => t.id === active); const from = lastTab < 0 ? at : lastTab; if (at >= 0) lastTab = at;
   const subs = subNav(active).map(([to, l]) => `<a href="#/${to}" ${path.split('?')[0].startsWith(to) ? 'aria-current="page"' : ''}>${l}</a>`).join('');
   tabbar.classList.toggle('hidden', !!hidden);
-  tabbar.innerHTML = '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
+  tabbar.innerHTML = (at >= 0 ? `<i class="tab-ind" style="--from:${from};--to:${at}"></i>` : '') + '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
     `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>${t.id === active && subs ? `<div class="subnav">${subs}</div>` : ''}`).join('') +
     `<button class="tab side-foot" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
 }
 
+// Après un geste (un verre d'eau, une habitude), barres et anneaux partent de leur ancienne valeur au lieu de sauter
+const GLIDE = [['.bar i', (e) => e.style.width, (e, v) => { e.style.width = v; }], ['.rings .v', (e) => getComputedStyle(e).strokeDasharray, (e, v) => { e.style.strokeDasharray = v; }]];
+const readGlide = () => GLIDE.map(([q, get]) => [...view.querySelectorAll(q)].map(get));
+function glide(old) {
+  GLIDE.forEach(([q, get, set], i) => {
+    const els = [...view.querySelectorAll(q)]; if (els.length !== old[i].length) return;
+    els.forEach((e, k) => { const to = get(e); if (to === old[i][k]) return; set(e, old[i][k]); void e.getBoundingClientRect(); set(e, i ? '' : to); });
+  });
+}
+let enterTimer;
 let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
   const { name, params, query, path } = parseHash();
@@ -110,8 +122,11 @@ async function render(keepScroll = false) {
   view.classList.toggle('fullscreen', !!screen.fullscreen);
   if (!(keepScroll && sameRoute)) {
     view.classList.toggle('back', goingBack); goingBack = false; view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
+    view.classList.add('enter'); clearTimeout(enterTimer); enterTimer = setTimeout(() => view.classList.remove('enter'), 1700);
   }
+  const old = keepScroll && sameRoute ? readGlide() : null;
   view.innerHTML = html;
+  if (old) glide(old);
   showUpdate();
   renderTabbar(name, screen.fullscreen, path);
   bindCharts(view);

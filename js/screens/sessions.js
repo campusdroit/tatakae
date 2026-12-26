@@ -1,4 +1,5 @@
 // Mes séances : créer, régler, proposer, transformer, organiser en programme.
+import { empty } from '../art/blank.js';
 import { state, putSession, saveSessions, savePrograms, saveProfile, allWorkouts } from '../core/state.js';
 import { DAY_LABELS } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -39,8 +40,8 @@ export function sessionsView() {
   return page(banner({ tone: 'peach', back: 'sport', title: 'Mes séances', sub: 'Compose, règle, recommence autant que tu veux.', art: figure('goblet-squat' in EX && allowed(EX['goblet-squat']) ? 'goblet-squat' : 'band-pull-apart', { live: true }) }), `${liveBanner()}
     ${kneeOffer()}
     <div class="split"><div><section class="sec"><div class="stack-sm"><button class="btn block" data-a="sesNew">${icon('plus')} Créer une séance</button><button class="btn secondary block" data-a="sesPropose">${icon('spark')} M’en proposer une</button></div></section>
-      ${sec('Mes séances', l.length ? `<div class="list">${l.map(row).join('')}</div>` : '<p class="empty">Aucune séance pour l’instant. Crée la tienne, ou pars d’une proposition.</p>')}</div>
-    <div>${sec('Mes programmes', `${state.programs.length ? `<div class="list">${state.programs.map((p) => `<button class="list-item" data-a="progEdit" data-id="${p.id}"><span class="grow"><span class="nm">${esc(p.name)}</span><br><span class="subtle">${p.active ? 'Actif, ' : ''}${DAY_LABELS.filter((d) => find(p.days[d.js])).map((d) => d.label).join(', ') || 'aucun jour choisi'}</span></span>${p.active ? '<span class="tag sage">Actif</span>' : ''}${icon('right', 'chev')}</button>`).join('')}</div>` : '<p class="empty">Un programme place tes séances dans la semaine. Quand il est actif, il remplace les séances A, B et C sur l’accueil.</p>'}
+      ${sec('Mes séances', l.length ? `<div class="list">${l.map(row).join('')}</div>` : empty('Aucune séance pour l’instant. Crée la tienne, ou pars d’une proposition.', { art: 'sentier' }))}</div>
+    <div>${sec('Mes programmes', `${state.programs.length ? `<div class="list">${state.programs.map((p) => `<button class="list-item" data-a="progEdit" data-id="${p.id}"><span class="grow"><span class="nm">${esc(p.name)}</span><br><span class="subtle">${p.active ? 'Actif, ' : ''}${DAY_LABELS.filter((d) => find(p.days[d.js])).map((d) => d.label).join(', ') || 'aucun jour choisi'}</span></span>${p.active ? '<span class="tag sage">Actif</span>' : ''}${icon('right', 'chev')}</button>`).join('')}</div>` : empty('Un programme place tes séances dans la semaine. Quand il est actif, il remplace les séances A, B et C sur l’accueil.', { art: 'carnet', row: true })}
       ${state.sessions.length ? `<button class="btn secondary block" style="margin-top:14px" data-a="progNew">${icon('calendar')} Créer un programme</button>` : ''}`)}</div></div>`);
 }
 
@@ -82,7 +83,7 @@ async function proposeSheet() {
   const workouts = await allWorkouts();
   const v = { cat: 'haut', place: 'maison', minutes: 30, goal: (state.profile.sportLevel || 1) === 1 ? 'geste' : 'tonifier' }; let out = null;
   const body = () => (out ? `<p class="muted">${catLabel(v.cat)}, ${PLACES[v.place].toLowerCase()}, environ ${minutesOf(out.items)} min.</p>
-      ${out.items.length ? `<div class="list">${out.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.rest ? `, repos ${i.rest} s` : ''}</span></span></div>`).join('')}</div>` : '<p class="empty">Aucun exercice ne convient avec ces critères et tes restrictions.</p>'}
+      ${out.items.length ? `<div class="list">${out.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.rest ? `, repos ${i.rest} s` : ''}</span></span></div>`).join('')}</div>` : empty('Aucun exercice ne convient avec ces critères et tes restrictions.', { art: 'loupe', row: true })}
       ${out.notes.map((n) => `<p class="note" style="margin-top:12px"><span>${esc(n)}</span></p>`).join('')}
       <div class="grid-2" style="margin-top:22px"><button class="btn secondary" data-a="back">Changer</button><button class="btn" data-a="keep" ${out.items.length ? '' : 'disabled'}>Enregistrer</button></div>`
     : `<h3 class="mini-h">Je veux travailler</h3><div class="chips wrap">${Object.keys(CATS).filter((k) => k !== 'perso').map((k) => chip('cat', k, catLabel(k), v.cat === k)).join('')}</div>
@@ -145,7 +146,7 @@ export function shortSheet(id, wanted = null) {
   const s = find(id); const times = s ? shortTimes(s.items) : []; if (!times.length) return false;
   let min = wanted ? [...times].reverse().find((m) => m <= wanted) || times[0] : times.includes(20) ? 20 : times.at(-1); let r;
   const body = () => { r = shorten(s.items, min, s.cat); return `${seg('min', times.map((m) => [m, `${m} min`]), min)}
-    ${r.items.length ? `<div class="list" style="margin-top:14px">${r.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.cut ? ` <span class="adapt">${i.mode === 'cardio' ? `au lieu de ${fmtNum(i.tplSec / 60, 1)} min` : `au lieu de ${plural(i.tplSets, 'série', 'séries')}`}</span>` : ''}</span></span></div>`).join('')}</div>` : '<p class="empty">Aucun exercice ne tient dans ce temps. Essaie un peu plus long, ou une marche.</p>'}
+    ${r.items.length ? `<div class="list" style="margin-top:14px">${r.items.map((i) => `<div class="list-item"><span class="thumb fg ${ZONES[EX[i.ex].zone].color}">${exo(i.ex)}</span><span class="grow"><span class="nm">${esc(EX[i.ex].name)}</span><br><span class="subtle num">${paramText(i)}${i.cut ? ` <span class="adapt">${i.mode === 'cardio' ? `au lieu de ${fmtNum(i.tplSec / 60, 1)} min` : `au lieu de ${plural(i.tplSets, 'série', 'séries')}`}</span>` : ''}</span></span></div>`).join('')}</div>` : empty('Aucun exercice ne tient dans ce temps. Essaie un peu plus long, ou une marche.', { art: 'loupe', row: true })}
     ${r.left.length ? `<p class="small muted" style="margin:14px 0 0">Pour une autre fois : ${esc(r.left.map((i) => EX[i.ex].name.toLowerCase()).join(', '))}.</p>` : ''}
     <p class="hint" style="margin:12px 0 0">Mêmes charges et mêmes repos, environ ${shortMin(r.items)} min sans l’échauffement. Ta séance d’origine ne change pas.</p>
     <button class="btn block" style="margin-top:20px" data-a="start" ${r.items.length ? '' : 'disabled'}>${icon('play')} Commencer</button>`; };

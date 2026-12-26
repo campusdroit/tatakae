@@ -1,5 +1,6 @@
 // Tendances : 4 semaines comparées aux 4 précédentes. Le poids n'est qu'une ligne parmi
 // d'autres, et seulement s'il est suivi. Peu de données : on le dit, on ne conclut pas.
+import { empty } from '../art/blank.js';
 import { state } from '../core/state.js';
 import { today, addDays, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -49,7 +50,7 @@ export function trendsView({ days, workouts, measurements }) {
       ${known.map((r) => text(r.ic, r.l, r.now, r.diff ? (r.diff === 'stable' ? 'Stable' : `${r.diff} par rapport au mois d’avant`) : 'Pas encore de comparaison')).join('')}
       ${feel.length ? text('user', 'Dans tes vêtements', CL[feel.at(-1).clothes], 'À ton dernier point d’étape') : ''}
       ${wt ? text('scale', 'Poids', Math.abs(wt.week) < 0.1 ? 'stable' : `${wt.week > 0 ? '+' : '−'}${fmtNum(Math.abs(wt.week), 1)} kg/sem.`, 'Tendance sur six semaines, facultative') : ''}</div>
-      ${!known.length && !both.length ? '<p class="empty">Il faut quelques semaines de notes pour voir une tendance. Rien ne presse.</p>' : ''}`)}
+      ${!known.length && !both.length ? empty('Il faut quelques semaines de notes pour voir une tendance. Rien ne presse.', { art: 'courbe' }) : ''}`)}
     <div>${none.length || !both.length || !feel.length ? sec('Pas encore assez de notes', `<p class="muted">${[...(!both.length ? ['Force'] : []), ...none.map((r) => r.l.split(',')[0].replace(' par semaine', '')), ...(!feel.length ? ['Sensation dans tes vêtements'] : [])].join(', ')}. Tout est facultatif : suis seulement ce qui t’aide.</p>`) : ''}
     ${sec('Comment te sens-tu ?', `<p class="muted">Fatigue, faim, récupération, vêtements : un point toutes les quatre semaines suffit.</p><button class="btn secondary block" style="margin-top:14px" data-a="nReview">Faire le point</button>`)}
     ${sec('À garder en tête', '<p class="muted">Se peser n’est jamais obligatoire. Le muscle, l’eau et le cycle font varier la balance sans rien dire de tes efforts.</p>')}</div></div>`;

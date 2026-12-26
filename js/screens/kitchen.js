@@ -1,4 +1,5 @@
 // Cuisine : « J'ai envie de… » et « Mon matériel ». Calculs dans js/core/cravings.js et js/data/gear.js.
+import { empty } from '../art/blank.js';
 import { state, getWeekPlan, savePlan, getDay, saveProfile, allPlans } from '../core/state.js';
 import { today, addDays, weekDays, longDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -41,7 +42,7 @@ function results() {
   return `${msg.map((m) => `<p class="note" style="margin:0 0 12px"><span>${m}</span></p>`).join('')}
     ${shown.length ? `<div class="list">${shown.map(resRow).join('')}</div>${res.list.length > n ? `<button class="btn secondary block" style="margin-top:14px" data-a="kxMore">Voir ${res.list.length - n} autre${res.list.length - n > 1 ? 's' : ''} idée${res.list.length - n > 1 ? 's' : ''}</button>` : ''}
       <p class="hint" style="margin-top:14px">Prix estimés pour les quantités utilisées${data.stocked ? ', sans ce que tu as déjà' : ''} : en magasin, tu achètes parfois un paquet entier.</p>`
-    : `<p class="empty">Rien avec ces réglages. Essaie avec plus de temps${num(st.budget) != null || u.budget != null ? ', un budget plus large' : ''} ou un autre mot.</p>`}`;
+    : empty(`Rien avec ces réglages. Essaie avec plus de temps${num(st.budget) != null || u.budget != null ? ', un budget plus large' : ''} ou un autre mot.`, { art: 'loupe' })}`;
 }
 const refreshResults = () => { const el = document.getElementById('kx-res'); if (el) el.innerHTML = results(); };
 

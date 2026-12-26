@@ -1,4 +1,5 @@
 // Sport → Blessures : chacun note ses gênes, les séances sont adaptées.
+import { empty } from '../art/blank.js';
 import { state, saveProfile } from '../core/state.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
@@ -63,7 +64,7 @@ export function injuriesView() {
     <div>${sec('Mes blessures', `${list.length ? `<div class="list">${list.map((i) => `<div class="list-item inj ${i.active === false ? 'off' : ''}">
         <button class="grow" style="text-align:left" data-a="editInjury" data-id="${i.id}"><span class="nm">${esc(injuryName(i))}</span><br><span class="subtle">${i.active === false ? 'Guérie ou en pause' : LEVELS[i.level]}${i.note ? `, ${esc(i.note)}` : ''}</span></button>
         <label class="switch"><input type="checkbox" data-c="injuryActive" data-id="${i.id}" ${i.active === false ? '' : 'checked'} aria-label="Adapter les séances : ${esc(injuryName(i))}"><span></span></label>
-        <button class="icon-btn ghost" data-a="delInjury" data-id="${i.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : '<p class="empty">Rien à signaler. Les séances suivent le programme normal.</p>'}
+        <button class="icon-btn ghost" data-a="delInjury" data-id="${i.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : empty('Rien à signaler. Les séances suivent le programme normal.', { art: 'soleil', row: true })}
       <button class="btn block" style="margin-top:18px" data-a="addInjury">${icon('plus')} Ajouter une blessure</button>`)}
       ${sec('Mouvements désactivés', `<p class="muted">Un professionnel de santé te déconseille un type de mouvement ? Désactive-le : il ne sera plus jamais proposé.</p><div class="chips wrap">${BLOCKABLE.map((k) => `<button class="chip" data-a="block" data-v="${k}" aria-pressed="${(state.profile.blockedPatterns || []).includes(k)}">${PATTERNS[k][0]}</button>`).join('')}</div>`)}</div>
     <div>${ch.length ? sec('Ce qui change', `<div class="list">${ch.map((c) => `<div class="list-item"><span class="grow"><span class="nm">${esc(c.name)}</span><br><span class="subtle">Séance ${c.w}, <span class="adapt">${esc(c.v)}</span></span></span></div>`).join('')}</div>`) : ''}

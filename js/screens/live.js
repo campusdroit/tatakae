@@ -124,7 +124,7 @@ const top = (pct, right) => `<div class="player-top"><button class="icon-btn" da
 const pctOf = () => { const l = L().items.filter((i) => !i.skipped); const t = l.reduce((s, i) => s + (i.partial ? i.log.length : i.sets), 0); return t ? l.reduce((s, i) => s + i.log.length, 0) / t : 0; };
 const head = () => top(pctOf(), `<button class="icon-btn" data-a="lvPlan" aria-label="Voir le plan de la séance">${icon('list')}</button><button class="icon-btn" data-a="lvPause" aria-label="Pause">${icon('pause')}</button>`);
 const stage = (e, cls) => `<div class="stage ${cls || ZONES[e.zone].color}">${head()}${viewer(e.id, { prim: e.prim, sec: e.sec })}</div>`;
-const timer = (left, total) => `<div class="timer" data-timer role="timer"><div class="big"><span>${mmss(left)}</span><small>${left >= 60 ? '' : 's'}</small></div><div class="bar" style="--c:var(--ink)"><i style="width:${Math.min(100, (left / total) * 100)}%"></i></div></div>`;
+const timer = (left, total) => `<div class="timer" data-timer role="timer"><div class="big"><span>${mmss(left)}</span><small>${left >= 60 ? '' : 's'}</small></div><div class="bar" style="--c:var(--coral)"><i style="width:${Math.min(100, (left / total) * 100)}%"></i></div></div>`;
 const setDots = (it) => (it.sets > 1 ? `<div class="setdots" aria-hidden="true">${Array.from({ length: it.sets }, (_, k) => `<i class="${k < it.log.length ? 'on' : k === it.log.length ? 'now' : ''}"></i>`).join('')}</div>` : '');
 
 function readyView() {

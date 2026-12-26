@@ -1,4 +1,5 @@
 // Apprendre et progresser : parcours par étapes et séances dédiées. Les règles sont dans js/core/coaching.js.
+import { empty } from '../art/blank.js';
 import { state, allWorkouts, putSession } from '../core/state.js';
 import { shortDate } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -98,7 +99,7 @@ export async function dedSheet(theme, minutes = 15) {
   const workouts = await allWorkouts(); if (!THEMES[theme]) theme = 'mobilite'; const v = { theme, minutes, level: state.profile.sportLevel || 1, place: 'maison' }; let r;
   const body = () => { r = dedicated(v, workouts); const t = THEMES[v.theme]; return `<div class="chips wrap">${Object.entries(THEMES).map(([k, x]) => `<button class="chip" data-a="theme" data-v="${k}" aria-pressed="${v.theme === k}">${x.name}</button>`).join('')}</div><p class="hint" style="margin-top:12px">${t.hint}</p>
     <h3 class="mini-h">Durée</h3>${seg('min', [10, 15, 20, 30, 45].map((n) => [n, n]), v.minutes)}<h3 class="mini-h">Niveau</h3>${seg('lvl', [[1, 'Débuter'], [2, 'Moyen'], [3, 'Avancé']], v.level)}<h3 class="mini-h">Où ?</h3>${seg('where', PLACE_SEG, v.place)}
-    ${r.items.length ? `<p class="muted" style="margin:18px 0 0">Environ ${minutesOf(r.items)} min. Muscles froids : reste en petite amplitude au début.</p><div class="list" style="margin-top:6px">${r.items.map(row).join('')}</div>` : '<p class="empty">Aucun exercice possible avec ces choix et tes restrictions.</p>'}
+    ${r.items.length ? `<p class="muted" style="margin:18px 0 0">Environ ${minutesOf(r.items)} min. Muscles froids : reste en petite amplitude au début.</p><div class="list" style="margin-top:6px">${r.items.map(row).join('')}</div>` : empty('Aucun exercice possible avec ces choix et tes restrictions.', { art: 'loupe', row: true })}
     ${r.notes.map((n) => `<p class="note" style="margin-top:12px"><span>${esc(n)}</span></p>`).join('')}
     <div class="stack-sm" style="margin-top:20px"><button class="btn block" data-a="start" ${r.items.length ? '' : 'disabled'}>${icon('play')} Commencer</button><button class="btn secondary block" data-a="keep" ${r.items.length ? '' : 'disabled'}>Garder dans Mes séances</button></div>`; };
   const rec = () => ({ id: uid(), name: `${THEMES[v.theme].name}, ${v.minutes} min`, cat: v.theme === 'articulaire' ? 'stabilite' : v.theme === 'prepa' ? 'full' : 'mobilite', place: v.place, goal: 'geste', items: r.items, createdAt: Date.now() });

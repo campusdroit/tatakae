@@ -1,6 +1,7 @@
 // Marche : la page (dans Sport) et le guidage plein écran. Le parcours en cours est dans
 // state.walk, enregistré à chaque geste ; le temps vient de l'horloge, il reste donc juste
 // même si l'écran s'éteint ou si l'app est rechargée.
+import { empty } from '../art/blank.js';
 import { state, saveWalk, saveWalkPrefs, allWorkouts, addWorkout } from '../core/state.js';
 import { today, shortDate, diffDays, weekStart } from '../core/dates.js';
 import { icon } from '../core/icons.js';
@@ -54,7 +55,7 @@ export function walkHub(workouts) {
       ${(l.gentle ? (t, b) => b : sec)('Autres marches', `<div class="walk-rows">${OTHERS.filter((o) => allowed(o, l)).map(planRow).join('')}</div>`)}
     </div><div>
       ${sec('Mes marches', list.length ? `<div class="facts" style="margin-top:0"><div><b>${list.length}</b><span>${list.length > 1 ? 'marches' : 'marche'}</span></div><div><b>${min(week)}<small> min</small></b><span>cette semaine</span></div><div><b>${min(list)}<small> min</small></b><span>en tout</span></div></div>
-        <div class="list" style="margin-top:18px">${list.slice(0, 5).map((w) => `<div class="list-item"><span class="grow"><span class="nm">${esc(w.title)}</span><br><span class="subtle">${esc(shortDate(w.date))}, ${w.minutes} min${w.walk.fastSec >= 30 ? `, dont ${Math.max(1, Math.round(w.walk.fastSec / 60))} rapides` : ''}${w.pain?.length ? ', gêne signalée' : ''}</span></span></div>`).join('')}</div>` : '<p class="empty">Tes marches guidées s’afficheront ici.</p>', { link: list.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
+        <div class="list" style="margin-top:18px">${list.slice(0, 5).map((w) => `<div class="list-item"><span class="grow"><span class="nm">${esc(w.title)}</span><br><span class="subtle">${esc(shortDate(w.date))}, ${w.minutes} min${w.walk.fastSec >= 30 ? `, dont ${Math.max(1, Math.round(w.walk.fastSec / 60))} rapides` : ''}${w.pain?.length ? ', gêne signalée' : ''}</span></span></div>`).join('')}</div>` : empty('Tes marches guidées s’afficheront ici.', { art: 'sentier', row: true }), { link: list.length ? '<a class="link" href="#/sport/historique">Historique</a>' : '' })}
       ${sec('Réglages', `
         <div class="row between walk-set"><span>Sons<br><span class="subtle">Au changement d’allure</span></span>${switchInput('wkSound', p.sound, 'Sons')}</div>
         ${canBuzz ? `<div class="row between walk-set"><span>Vibrations</span>${switchInput('wkVib', p.vibrate, 'Vibrations')}</div>` : '<p class="hint">Les vibrations ne sont pas disponibles dans ce navigateur : l’iPhone ne les autorise pas aux applications web.</p>'}

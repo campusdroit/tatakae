@@ -99,11 +99,15 @@ export function ring({ value = 0, max = 1, size = 76, stroke = 8, color = 'var(-
 }
 
 // Anneaux concentriques du jour : un par sujet, toujours doublés d'un texte à côté
-export const rings = (list) => `<svg class="rings" viewBox="0 0 120 120" aria-hidden="true">${list.map((r, i) => { const R = 53 - i * 14; const v = Math.max(0, Math.min(1, r.v || 0)) * 100; return `<g style="--c:${r.c};--v:${v.toFixed(1)}"><circle class="tr" cx="60" cy="60" r="${R}"/>${v > 0 ? `<circle class="v" cx="60" cy="60" r="${R}" pathLength="100"/>` : ''}</g>`; }).join('')}</svg>`;
+let gid = 0;
+export const rings = (list) => `<svg class="rings" viewBox="0 0 120 120" aria-hidden="true">${list.map((r, i) => { const R = 53 - i * 14; const v = Math.max(0, Math.min(1, r.v || 0)) * 100; const g = `rg${++gid}`; return `<g style="--c:${r.c};--v:${v.toFixed(1)}"><circle class="tr" cx="60" cy="60" r="${R}"/>${v > 0 ? `<defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="60" x2="60" y1="${60 - R}" y2="${60 + R}"><stop class="gb" offset="0"/><stop class="ga" offset="1"/></linearGradient></defs><circle class="v" stroke="url(#${g})" cx="60" cy="60" r="${R}" pathLength="100"/>` : ''}</g>`; }).join('')}</svg>`;
 
 export function bar(pct) {
   return `<div class="bar"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div>`;
 }
+
+// Attente : à n'afficher que si une réponse tarde vraiment (recherche en ligne, table à charger)
+export const wait = (text) => `<span class="wait" role="status"><i aria-hidden="true"></i>${esc(text)}</span>`;
 
 export function confetti() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

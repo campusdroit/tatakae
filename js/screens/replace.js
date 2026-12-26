@@ -1,4 +1,5 @@
 // Feuille « Remplacer » : partagée par la bibliothèque, l'éditeur, la séance guidée et la séance en cours.
+import { empty } from '../art/blank.js';
 import { icon } from '../core/icons.js';
 import { esc, openSheet } from '../core/ui.js';
 import { animateFigures, exo } from '../art/figure.js';
@@ -38,8 +39,8 @@ export function openReplace({ id, place = null, skip = [], init = null, sore = [
       ${reason === 'douleur' ? `<h3 class="mini-h">Où ?</h3><div class="chips">${BODY.map((b) => chip('zone', b.id, b.label, zone === b.id)).join('')}</div>
         <p class="note coral" style="margin-top:14px"><span>Si la douleur est vive ou inhabituelle, arrête la séance et demande un avis médical.</span></p>` : ''}
       <h3 class="mini-h">Avec quoi ?</h3><div class="chips">${Object.entries(FILTERS).map(([k, f]) => chip('filter', k, f.label, filter === k)).join('')}</div>
-      <div style="margin-top:12px">${reason === 'douleur' && !zone ? '<p class="empty">Indique la zone gênée pour voir des exercices qui ne la sollicitent pas.</p>' : `
-        ${r.unknown ? '<p class="empty">Cet exercice a été ajouté à la main : je ne peux pas calculer d’équivalent fiable.</p>' : r.none ? '<p class="note"><span><b>Aucun équivalent fiable</b> avec ces critères. Mieux vaut passer cet exercice que le remplacer par un mouvement qui ne travaille pas les mêmes muscles.</span></p>' : `${r.noEquiv ? '<p class="note" style="margin:6px 0 4px"><span>Pas d’équivalent exact ici : ces mouvements sont proches, mais différents.</span></p>' : ''}${r.list.slice(0, 8).map((x) => altCard(x)).join('')}`}
+      <div style="margin-top:12px">${reason === 'douleur' && !zone ? empty('Indique la zone gênée pour voir des exercices qui ne la sollicitent pas.', { art: 'loupe', row: true }) : `
+        ${r.unknown ? empty('Cet exercice a été ajouté à la main : je ne peux pas calculer d’équivalent fiable.', { art: 'loupe', row: true }) : r.none ? '<p class="note"><span><b>Aucun équivalent fiable</b> avec ces critères. Mieux vaut passer cet exercice que le remplacer par un mouvement qui ne travaille pas les mêmes muscles.</span></p>' : `${r.noEquiv ? '<p class="note" style="margin:6px 0 4px"><span>Pas d’équivalent exact ici : ces mouvements sont proches, mais différents.</span></p>' : ''}${r.list.slice(0, 8).map((x) => altCard(x)).join('')}`}
         ${r.excluded.length ? `<p class="hint" style="margin-top:14px">${r.excluded.length > 1 ? `${r.excluded.length} exercices écartés` : '1 exercice écarté'} : ${esc([...new Set(r.excluded.map((x) => x.why))].join(' ; ').toLowerCase())}.</p>` : ''}`}
       </div>
       <div class="stack-sm" style="margin-top:18px">${onAll ? `<button class="btn secondary block" data-a="all">${icon('refresh')} Adapter toute la séance</button>` : ''}${onDrop ? '<button class="btn secondary block" data-a="drop">Passer cet exercice</button>' : ''}</div>`;

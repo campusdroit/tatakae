@@ -1,4 +1,5 @@
 // Affichage : « Muscles de la semaine » (Sport) et « Bilan du mois » (Progrès).
+import { empty } from '../art/blank.js';
 import { state } from '../core/state.js';
 import { today, addDays, weekStart, monthKey, monthName } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
@@ -27,7 +28,7 @@ function muscleBody(m, max = 6) {
 export function musclesSec(workouts) {
   const t = today(); const from = addDays(weekStart(t), week === 'now' ? 0 : -7); const m = musclesOf(workouts.filter((w) => w.date >= from && w.date <= addDays(from, 6)));
   const rec = recovery(workouts); const tired = Object.keys(rec).filter((k) => rec[k].date >= addDays(t, -1));
-  return sec('Muscles travaillés', `${m.main.length || m.heart ? muscleBody(m) : `<p class="empty">${week === 'now' ? 'Rien de noté pour l’instant cette semaine. Ta prochaine séance s’affichera ici.' : 'Aucune séance notée la semaine dernière.'}</p>`}
+  return sec('Muscles travaillés', `${m.main.length || m.heart ? muscleBody(m) : empty(`${week === 'now' ? 'Rien de noté pour l’instant cette semaine. Ta prochaine séance s’affichera ici.' : 'Aucune séance notée la semaine dernière.'}`, { art: 'sentier', row: true })}
     ${week === 'now' && tired.length ? `<p class="note" style="margin-top:18px">${icon('leaf')}<span>Travaillés hier ou aujourd’hui, à laisser récupérer : ${esc(low(names(tired)))}.</span></p>` : ''}`,
   { link: `<div class="segmented" role="group" aria-label="Semaine">${[['now', 'Cette semaine'], ['last', 'Semaine passée']].map(([k, l]) => `<button data-a="muWeek" data-v="${k}" aria-pressed="${week === k}">${l}</button>`).join('')}</div>`, cls: 'mus-sec' });
 }
@@ -37,7 +38,7 @@ export function monthView({ days, workouts }, query = {}) {
   const r = monthReport(month, { days, workouts, habits: state.habits, profile: state.profile }, t); const { cur: c, prev: p } = r;
   const name = monthName(month); const before = monthName(r.prevKey).split(' ')[0].toLowerCase();
   const nav = `<div class="daynav"><button class="icon-btn ghost" data-a="moGo" data-d="-1" aria-label="Mois précédent" ${r.hasPrev ? '' : 'disabled'}>${icon('left')}</button><h2>${esc(name)}</h2><button class="icon-btn ghost" data-a="moGo" data-d="1" aria-label="Mois suivant" ${r.hasNext ? '' : 'disabled'}>${icon('right')}</button></div>`;
-  if (r.empty) return `<section class="sec">${nav}<p class="empty">${c.paused ? 'Tu étais en pause. Rien n’était attendu, et rien n’est perdu.' : r.now ? 'Le mois commence. Ton bilan se remplira avec ce que tu notes.' : 'Rien de noté ce mois-là. Ça arrive, et rien n’est perdu.'}</p></section>`;
+  if (r.empty) return `<section class="sec">${nav}${empty(`${c.paused ? 'Tu étais en pause. Rien n’était attendu, et rien n’est perdu.' : r.now ? 'Le mois commence. Ton bilan se remplira avec ce que tu notes.' : 'Rien de noté ce mois-là. Ça arrive, et rien n’est perdu.'}`, { art: 'sentier' })}</section>`;
   const time = (v) => (v >= 120 ? `${fmtNum(v / 60, 1)} h` : `${Math.round(v)} min`);
   const was = (v) => (p ? `<small class="was num">${v} en ${esc(before)}</small>` : '');
   const cell = (v, u, label, old) => `<div><b>${v}${u ? `<small> ${u}</small>` : ''}</b><span>${label}</span>${old}</div>`;

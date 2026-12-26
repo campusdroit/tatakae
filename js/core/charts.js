@@ -1,6 +1,7 @@
-// Courbe simple, une seule série : trait 2 px, points ≥ 8 px, grille discrète,
+// Courbe simple, une seule série : le passé est plus clair, aujourd'hui en pleine couleur ; grille discrète,
 // infobulle au toucher/survol. Les textes restent dans les encres du thème.
 import { esc } from './ui.js';
+import { empty } from '../art/blank.js';
 import { parse, shortDate } from './dates.js';
 
 // Courbe lisse qui passe par chaque point sans jamais dépasser les valeurs réelles (interpolation monotone)
@@ -12,7 +13,7 @@ function smooth(p) {
 }
 let gid = 0;
 export function lineChart(points, { color = 'var(--coral)', unit = '', height = 150, yMin, yMax, decimals = 1, label = '', goal = null } = {}) {
-  if (!points.length) return `<div class="chart-empty">Rien à afficher pour l’instant. La courbe commence dès ta première saisie.</div>`;
+  if (!points.length) return empty('Rien à afficher pour l’instant. La courbe commence dès ta première saisie.', { art: 'courbe' });
   const W = 320; const H = height; const padL = 30; const padR = 10; const padT = 12; const padB = 22;
   const xs = points.map((p) => parse(p.x).getTime());
   const ys = points.map((p) => p.y);
@@ -39,16 +40,17 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
   const end = pts[pts.length - 1];
   return `<div class="chart-now num"><b>${fmt(end.y)}${esc(unit)}</b> le ${esc(shortDate(end.x))}</div><div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}">
     <svg viewBox="0 0 ${W} ${H}">
-      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W - padR}" y1="${sy(t)}" y2="${sy(t)}"/>`).join('')}</g>
+      <g class="grid">${ticks.map((t) => `<line x1="${padL}" x2="${W - padR}" y1="${sy(t)}" y2="${sy(t)}" ${t === lo ? 'class="base"' : ''}/>`).join('')}</g>
       <g class="axis">
         ${ticks.map((t) => `<text x="${padL - 6}" y="${sy(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
         <text x="${padL}" y="${H - 4}">${esc(shortDate(points[0].x))}</text>
         ${points.length > 1 ? `<text x="${W - padR}" y="${H - 4}" text-anchor="end">${esc(shortDate(points[points.length - 1].x))}</text>` : ''}
       </g>
       ${goal == null ? '' : `<line class="goal-line" x1="${padL}" x2="${W - padR}" y1="${sy(goal)}" y2="${sy(goal)}"/><text class="goal-txt" x="${padL + 4}" y="${sy(goal) + (goal > ys[0] ? 13 : -6)}">Objectif ${fmt(goal)}${esc(unit)}</text>`}
-      ${area ? `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.24"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs><path class="area" d="${area}" fill="url(#${g})"/>` : ''}
-      <path class="series" pathLength="1" d="${d}" stroke="${color}"/>
-      ${showDots ? pts.slice(0, -1).map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="4" fill="${color}"/>`).join('') : ''}<circle class="halo" cx="${end.X}" cy="${end.Y}" r="13" fill="${color}"/><circle class="now-dot" cx="${end.X}" cy="${end.Y}" r="6" fill="${color}"/>
+      <defs><linearGradient id="${g}l" gradientUnits="userSpaceOnUse" x1="${padL}" x2="${W - padR}" y1="0" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, ${color} 52%, var(--surface))"/><stop offset=".7" style="stop-color:${color}"/></linearGradient></defs>
+      ${area ? `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.3"/><stop offset=".55" style="stop-color:${color};stop-opacity:.09"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs><path class="area" d="${area}" fill="url(#${g})"/>` : ''}
+      <path class="series" pathLength="1" d="${d}" stroke="url(#${g}l)"/>
+      ${showDots ? pts.slice(0, -1).map((p) => `<circle class="dot" cx="${p.X}" cy="${p.Y}" r="3.6" fill="${color}"/>`).join('') : ''}<circle class="halo" cx="${end.X}" cy="${end.Y}" r="13" fill="${color}"/><circle class="now-dot" cx="${end.X}" cy="${end.Y}" r="6" fill="${color}"/>
       <line class="cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" style="display:none"/>
       ${bands}
     </svg>
@@ -60,7 +62,7 @@ export function lineChart(points, { color = 'var(--coral)', unit = '', height = 
 export function curves(rows) {
   const has = rows.filter(([, p]) => p.length); const none = rows.filter(([, p]) => !p.length).map(([l]) => l);
   const names = none.map((l, i) => (i ? l.toLowerCase() : l)); const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0];
-  return `${has.length ? `<div class="curves">${has.map(([l, p, o]) => `<div><h3>${l}</h3>${lineChart(p, { label: l, ...o })}</div>`).join('')}</div>` : ''}${none.length ? `<p class="empty">${list} : rien à afficher pour l’instant. ${none.length > 1 ? 'Les courbes commencent' : 'La courbe commence'} dès ta première saisie.</p>` : ''}`;
+  return `${has.length ? `<div class="curves">${has.map(([l, p, o]) => `<div><h3>${l}</h3>${lineChart(p, { label: l, ...o })}</div>`).join('')}</div>` : ''}${none.length ? `${has.length ? `<p class="empty">${list} : rien à afficher pour l’instant. ${none.length > 1 ? 'Les courbes commencent' : 'La courbe commence'} dès ta première saisie.</p>` : empty(`${list} : rien à afficher pour l’instant. ${none.length > 1 ? 'Les courbes commencent' : 'La courbe commence'} dès ta première saisie.`, { art: 'courbe' })}` : ''}`;
 }
 
 // Journée face à son repère : la bande est la fourchette, le trait plein ce qui est noté.
@@ -82,11 +84,11 @@ export function splitBar(rows, unit = '') {
 // Jours notés, avec la fourchette en fond. Un jour sans note reste vide : ce n'est pas un zéro.
 export function bandChart(rows, { lo, hi, unit = '', label = '' }) {
   const W = 320; const H = 150; const L = 34; const B = 22; const T = 8; const max = Math.max(hi || 0, ...rows.map((r) => r.y || 0)) * 1.12;
-  const step = (W - L - 6) / rows.length; const w = Math.max(1.8, Math.min(14, step - (step > 10 ? 4 : 1.6))); const c = Math.min(4, w / 2); const y = (v) => T + (1 - v / max) * (H - T - B); const n = (v) => Math.round(v).toLocaleString('fr-FR');
-  return `<div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 ${W} ${H}">
+  const step = (W - L - 6) / rows.length; const w = Math.max(1.8, Math.min(14, step - (step > 10 ? 4 : 1.6))); const c = Math.min(4, w / 2); const y = (v) => T + (1 - v / max) * (H - T - B); const n = (v) => Math.round(v).toLocaleString('fr-FR'); const g = `bc${++gid}`; const last = rows.reduce((a, r, i) => (r.y ? i : a), -1);
+  return `<div class="chart" data-w="${W}" data-h="${H}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop class="bg-a" offset="0"/><stop class="bg-b" offset="1"/></linearGradient><linearGradient id="${g}n" x1="0" x2="0" y1="0" y2="1"><stop class="bn-a" offset="0"/><stop class="bn-b" offset="1"/></linearGradient></defs>
     ${lo ? `<rect class="bc-band" x="${L}" y="${y(hi)}" width="${W - L - 6}" height="${y(lo) - y(hi)}"/><g class="axis"><text x="${L - 5}" y="${y(hi) - 1}" text-anchor="end">${n(hi)}</text><text x="${L - 5}" y="${y(lo) + 10}" text-anchor="end">${n(lo)}</text></g>` : ''}
-    <g class="grid"><line x1="${L}" x2="${W - 6}" y1="${H - B}" y2="${H - B}"/></g>
-    ${rows.map((r, i) => { const x = L + step * (i + 0.5); return r.y ? `<path class="bc-bar" d="M${x - w / 2},${H - B}V${y(r.y) + c}q0,${-c} ${c},${-c}h${w - 2 * c}q${c},0 ${c},${c}V${H - B}z"/>` : `<circle class="bc-none" cx="${x}" cy="${H - B - 5}" r="1.6"/>`; }).join('')}
+    <g class="grid"><line class="base" x1="${L}" x2="${W - 6}" y1="${H - B}" y2="${H - B}"/></g>
+    ${rows.map((r, i) => { const x = L + step * (i + 0.5); return r.y ? `<path class="bc-bar" style="animation-delay:${Math.round((i / rows.length) * 260)}ms" fill="url(#${g}${i === last ? 'n' : ''})" d="M${x - w / 2},${H - B}V${y(r.y) + c}q0,${-c} ${c},${-c}h${w - 2 * c}q${c},0 ${c},${c}V${H - B}z"/>` : `<circle class="bc-none" cx="${x}" cy="${H - B - 5}" r="1.6"/>`; }).join('')}
     <g class="axis"><text x="${L}" y="${H - 5}">${esc(shortDate(rows[0].x))}</text><text x="${W - 6}" y="${H - 5}" text-anchor="end">${esc(shortDate(rows[rows.length - 1].x))}</text></g><line class="cross" y1="${T}" y2="${H - B}" style="display:none"/>
     ${rows.map((r, i) => `<rect class="hit" x="${L + step * i}" y="0" width="${step}" height="${H}" data-tip="${esc(shortDate(r.x))} · ${r.y ? `env. ${n(r.y)}${esc(unit)}` : 'pas assez de notes'}" data-x="${L + step * (i + 0.5)}" data-y="${r.y ? y(r.y) : H - B - 8}"/>`).join('')}
   </svg><div class="chart-tip"></div></div>`;

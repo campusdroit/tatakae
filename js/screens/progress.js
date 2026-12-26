@@ -1,5 +1,6 @@
 // Progression : régularité, objectifs, badges, performances, mensurations,
 // photos privées avec comparaison mensuelle, habitudes. Poids : voir weight.js.
+import { empty } from '../art/blank.js';
 import {
   state, allDays, allWorkouts, allMeasurements, addMeasurement, deleteMeasurement,
   allPhotos, addPhoto, deletePhoto, saveHabits, updateDay,
@@ -77,7 +78,7 @@ function performances(workouts) {
     }
   }
   const top = Object.entries(map).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
-  if (!top.length) return `<p class="empty">Tes records s’afficheront ici après tes premières séances.</p>`;
+  if (!top.length) return empty(`Tes records s’afficheront ici après tes premières séances.`, { art: 'pierres', link: ['sport', 'Choisir une séance'] });
   return `<div class="list">${top.map(([id, m]) => {
     const ex = EX[id]; const cardio = isCardio(ex); const val = (v) => (cardio ? `${fmtNum(v / 60, 1)} min` : `${v}${ex.type === 'time' ? ' s' : ''}`);
     return `<a class="list-item" href="#/sport/exercice/${id}"><span class="thumb fg">${exo(id)}</span>
@@ -135,7 +136,7 @@ function measuresView() {
       <p class="hint" style="margin:8px 0 0">Une évolution se lit sur plusieurs mois. Le muscle qui se développe peut aussi faire bouger certains chiffres.</p>`) : ''}
     ${sec('Relevés', ms.length ? `<div class="list">${[...ms].reverse().map((m) => `<div class="list-item"><div class="grow"><div class="nm">${esc(longDate(m.date))}</div>
       <div class="subtle">${keys.filter((k) => m[k.k] != null && m[k.k] !== '').map((k) => `${short(k)} ${fmtNum(m[k.k])} ${k.u}`).join(', ') || '—'}</div></div>
-      <button class="icon-btn ghost" data-a="delMeasure" data-id="${m.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : '<p class="empty">Aucune mesure pour l’instant.</p>')}</div></div>`;
+      <button class="icon-btn ghost" data-a="delMeasure" data-id="${m.id}" aria-label="Supprimer">${icon('trash')}</button></div>`).join('')}</div>` : empty('Aucune mesure pour l’instant.', { art: 'pierres' }))}</div></div>`;
 }
 
 function measureSheet() {
@@ -195,7 +196,7 @@ function photosView() {
         <select class="input" data-c="cmpA" aria-label="Premier mois">${months.map((m) => `<option value="${m}" ${m === compare.a ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select>
         <select class="input" data-c="cmpB" aria-label="Second mois">${months.map((m) => `<option value="${m}" ${m === compare.b ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select></div>
       <div class="compare">${fig(compare.a)}${fig(compare.b)}</div>`, { link: `<span class="subtle">${esc(POSES.find((p) => p.k === compare.pose).l)}</span>` }) : ''}
-    ${sec('Toutes mes photos', ps.length ? `<div class="photo-grid">${[...ps].reverse().map((p) => `<button class="ph" data-a="viewPhoto" data-id="${p.id}" aria-label="Voir la photo du ${esc(shortDate(p.date))}"><img src="${blobUrl(p.blob)}" alt=""><span>${esc(shortDate(p.date))}</span></button>`).join('')}</div>` : '<p class="empty">Une photo par mois suffit pour comparer.</p>')}</div></div>`;
+    ${sec('Toutes mes photos', ps.length ? `<div class="photo-grid">${[...ps].reverse().map((p) => `<button class="ph" data-a="viewPhoto" data-id="${p.id}" aria-label="Voir la photo du ${esc(shortDate(p.date))}"><img src="${blobUrl(p.blob)}" alt=""><span>${esc(shortDate(p.date))}</span></button>`).join('')}</div>` : empty('Une photo par mois suffit pour comparer.', { art: 'cadre' }))}</div></div>`;
 }
 
 // ---------------- Habitudes ----------------
@@ -229,7 +230,7 @@ export default {
     // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
     return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
       sub: `Étape ${level.index + 1} sur 7 : ${level.name.toLowerCase()}.`,
-      extra: `<div style="max-width:240px;margin-top:16px;--c:var(--ink)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
+      extra: `<div style="max-width:240px;margin-top:16px;--c:var(--coral)">${bar(level.progress)}<p class="small" style="margin:9px 0 0">${level.next ? `${level.toNext} points avant ${level.next.name.toLowerCase()}. Ils restent acquis, même après une pause.` : 'La dernière étape est atteinte.'}</p></div>` }), `
       <div class="tabs" role="tablist" style="margin-top:6px">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`);
   },
