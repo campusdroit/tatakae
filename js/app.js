@@ -22,6 +22,7 @@ import progress from './screens/progress.js';
 import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
 import onboarding from './screens/onboarding.js';
+import { guide, visit } from './screens/guide.js';
 import { firstTime } from './core/onboarding.js';
 import { gate } from './screens/account.js';
 import { gated } from './core/account.js';
@@ -35,7 +36,7 @@ import { showUpdate, watchUpdates } from './core/update.js';
 import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie, bienvenue: onboarding };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie, bienvenue: onboarding, visite: visit, aide: guide };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -195,7 +196,7 @@ window.addEventListener('hashchange', () => { innerNavs++; closeAllSheets(); ren
 
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
-const BUSY = ['seance', 'live', 'marche', 'course', 'sortie', 'bienvenue']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
+const BUSY = ['seance', 'live', 'marche', 'course', 'sortie', 'bienvenue', 'visite']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
 let shownDay = today();
 function watchDay() {
   const check = () => {

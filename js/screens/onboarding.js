@@ -137,7 +137,7 @@ export default {
       <div class="ob-sky">${landscape(dusk)}${s.big ? `<div class="ob-brand">${mark()}${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>` : ''}<div class="ob-fig" aria-hidden="true">${figure(poseOf(s), { live: true, box: '52 -12 96 158', bare: true })}</div>${s.say ? `<p class="ob-say" role="status">${s.say()}</p>` : ''}</div>
       <div class="ob-side"><div class="ob-top">${one ? '<span class="grow"></span>' : `${chapterBar(id)}${id === 'depart' ? '' : '<button class="txt-btn" data-a="obLater">Plus tard</button>'}`}</div>
         <div class="ob-in">${s.title ? `<h1 tabindex="-1">${s.title}</h1>` : ''}${body}</div>
-        <div class="ob-foot">${skip ? '<button class="txt-btn ob-skip" data-a="obSkip">Passer cette question</button>' : ''}<div class="ob-btns">${one ? '<button class="btn secondary" data-a="obCancel">Annuler</button><button class="btn" data-a="obSave">Enregistrer</button>' : `${id === 'accueil' ? '' : `<button class="btn secondary ob-prev" data-a="obPrev" aria-label="Précédent">${icon('left')}<span>Précédent</span></button>`}<button class="btn" data-a="obNext">${ret ? 'Revenir au résumé' : NEXT[id] || 'Continuer'}</button>`}</div></div></div></div>`;
+        <div class="ob-foot">${skip ? '<button class="txt-btn ob-skip" data-a="obSkip">Passer cette question</button>' : id === 'depart' ? '<button class="txt-btn ob-skip" data-a="obVisit">Me montrer l’app d’abord</button>' : ''}<div class="ob-btns">${one ? '<button class="btn secondary" data-a="obCancel">Annuler</button><button class="btn" data-a="obSave">Enregistrer</button>' : `${id === 'accueil' ? '' : `<button class="btn secondary ob-prev" data-a="obPrev" aria-label="Précédent">${icon('left')}<span>Précédent</span></button>`}<button class="btn" data-a="obNext">${ret ? 'Revenir au résumé' : NEXT[id] || 'Continuer'}</button>`}</div></div></div></div>`;
   },
   mount(view) { if (fresh) view.querySelector('.ob h1[tabindex]')?.focus({ preventScroll: true }); },
   actions: {
@@ -152,6 +152,7 @@ export default {
       if (id === 'depart') return start();
       const f = O.flow(A()); if (ret && !(id === 'objectifs' && f.includes('priorite'))) { ret = false; move('resume'); return; } move(f[f.indexOf(id) + 1]);
     },
+    obVisit: () => start('visite/accueil'),
     async obSkip() { const id = cur(); const a = { ...(state.onb.a || {}) }; const f0 = O.flow(A()); const next = f0[f0.indexOf(id) + 1]; for (const k of O.stepOf(id)[2]) delete a[k]; if (id === 'objectifs') delete a.prio; await saveOnb({ ...state.onb, a }); const f = O.flow(a); if (ret) { ret = false; move('resume'); } else move(f.includes(next) ? next : f[f.indexOf(id) + 1]); },
     async obPrev() { if (!wrong()) await put(typed()); ret = false; const f = O.flow(A()); move(f[Math.max(0, f.indexOf(cur()) - 1)]); },
     obGo: (el) => { ret = true; move(el.dataset.v); },
@@ -186,9 +187,9 @@ async function again(el, pose = null) {
   const s2 = document.querySelector('.ob-in > .chips'); if (s2) s2.scrollLeft = x;
   if (d) document.querySelector(`.ob [data-a="${d.a}"]${d.k ? `[data-k="${d.k}"]` : ''}${d.v !== undefined ? `[data-v="${CSS.escape(d.v)}"]` : ''}${d.d ? `[data-d="${d.d}"]` : ''}`)?.focus({ preventScroll: true });
 }
-function home() { history.replaceState(null, '', '#/accueil'); shown = null; app.refresh(); }
+function home(to = 'accueil') { history.replaceState(null, '', `#/${to}`); shown = null; app.refresh(); }
 let going = false;
-async function start() { if (going) return; going = true; try { await O.finish(A()); confetti(); home(); } finally { going = false; } }
+async function start(to) { if (going) return; going = true; try { await O.finish(A()); if (!to) confetti(); home(to); } finally { going = false; } }
 
 // Réglages → Mes préférences : les mêmes réponses, modifiables une par une
 export function preferencesView() {

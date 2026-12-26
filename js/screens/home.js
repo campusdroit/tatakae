@@ -1,4 +1,5 @@
 // Accueil : le paysage du moment, une phrase qui résume la journée, puis de quoi commencer.
+import { guideCard, guideActions } from './guide.js';
 import { state, getDay, updateDay, allDays, allWorkouts, getWeekPlan, allMeasurements, allPhotos } from '../core/state.js';
 import { today, longDate, greeting, diffDays, weekDays, dayShort, addDays, weekday, monthKey, monthName, parse } from '../core/dates.js';
 import { icon, habitIcon } from '../core/icons.js';
@@ -223,6 +224,7 @@ export default {
       <div class="home-side">${resumeOuting('course', 'marche')}${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
     cell(12, 12, prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`),
+    cell(12, 12, guideCard()),
     cell(12, 12, checkDay(day)),
     cell(12, 12, coachSec(ctx.dec)),
     cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
@@ -235,6 +237,7 @@ export default {
   },
 
   actions: {
+    ...guideActions,
     ...pauseActions, ...coachActions, ...progActions,
     runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
     sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),

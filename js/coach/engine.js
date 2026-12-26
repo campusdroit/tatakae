@@ -319,7 +319,7 @@ const crisis = () => `${p('Merci de l’avoir écrit. Ça compte, et tu n’as p
 const emergency = () => `${p('<b>Arrête tout effort et assieds-toi.</b>')}${p('Une douleur ou une oppression dans la poitrine, un malaise ou une vraie difficulté à respirer : appelle tout de suite le <a href="tel:15"><b>15</b></a> ou le <a href="tel:112"><b>112</b></a>, même si ça passe.')}${p('Ne reprends pas le sport avant l’avis d’un médecin.')}`;
 
 function help() {
-  return `${p('Je réponds à partir de ce que tu notes dans l’app. Tu peux me demander par exemple :')}${list(['« Quelle est ma prochaine séance ? », « Mon record aux pompes »', '« Que cuisiner ce soir ? », « Une recette avec des œufs, sans fromage »', '« Des exercices pour les fessiers », « Remplacer la planche »', '« Mon bilan », « J’ai 20 minutes », « J’ai mal au genou »'])}${note('Je ne suis pas une IA : si je comprends mal, essaie avec d’autres mots.')}`;
+  return `${p('Je réponds à partir de ce que tu notes dans l’app. Tu peux me demander par exemple :')}${list(['« Quelle est ma prochaine séance ? », « Mon record aux pompes »', '« Que cuisiner ce soir ? », « Une recette avec des œufs, sans fromage »', '« Des exercices pour les fessiers », « Remplacer la planche »', '« Mon bilan », « J’ai 20 minutes », « J’ai mal au genou »'])}${note('Je ne suis pas une IA : si je comprends mal, essaie avec d’autres mots.')}${p('<a href="#/aide">Ouvrir le mode d’emploi de l’app</a>')}`;
 }
 const unknown = () => `${p('Je n’ai pas compris ta question, et je préfère te le dire plutôt que répondre à côté.')}${help()}`;
 
