@@ -8,7 +8,7 @@ import { banner, page, sec, topbar, edge, dash, cell, hub } from '../core/layout
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
-import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor } from '../data/recipes.js';
+import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { suggestionsFor } from '../data/planner.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { shoppingView, composeView, pantryView, asiaView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
@@ -22,7 +22,7 @@ import { historyView, historyActions } from './intakes.js';
 import { ING, resolve, showQty } from '../data/ingredients.js';
 import { cookedItems } from '../core/dishes.js';
 import { cravingsView, gearView, kitchenActions, kitchenChanges } from './kitchen.js';
-import { fit, stepsOf, timeOf, aidsOf, needText, hasInventory, canCook, has, lacking } from '../data/gear.js';
+import { fit, stepsOf, scaleStep, timeOf, aidsOf, needText, hasInventory, canCook, has, lacking } from '../data/gear.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { pauseNote } from './pause.js';
@@ -41,7 +41,8 @@ const about = (r, n = r.servings) => (r.dish ? `Ton plat, ${many(n)}` : `${timeO
 const recRow = (r, extra = '') => `${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle num">${about(r)}${extra}</span></span>`;
 const recCard = (r, price = '') => `<a class="rec" href="#/nutrition/recette/${r.id}">${plate(r.id)}${esc(r.name)}<small class="num">${timeOf(r, state.profile.kitchen)} min${price ? `, ${price}` : ''}${r.batch ? ', se garde' : ''}</small></a>`;
 
-function mealLine(date, slot, m, dayRec) {
+function mealLine(date, slot, m, dayRec, dp = {}) {
+  const z = DESSERT_OF[slot]; const more = z && !dp[z] && !dayRec.meals?.[z]?.status ? `<button class="txt-btn" data-a="dessert" data-d="${date}" data-s="${z}">Ajouter un dessert</button>` : '';
   const r = m && R[m.r]; const log = dayRec.meals?.[slot]; const status = log?.status;
   const attrs = `data-d="${date}" data-s="${slot}"`;
   return `<article class="meal">
@@ -49,11 +50,11 @@ function mealLine(date, slot, m, dayRec) {
     <div><span class="eyebrow">${SLOTS[slot].long}</span>
       <h3>${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(mealName(m))}</h3>
       ${tag(m, log)}
-      ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : r.dish ? about(r, m.p || m.n || r.servings) : `${about(r)}${m.n ? `, ${many(m.n)}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
+      ${r ? `<div class="subtle num">${m.leftover ? '2 min à réchauffer' : r.dish ? about(r, m.p || m.n || r.servings) : `${about(r)}${m.p || m.n ? `, ${many(m.p || m.n)}` : ''}`}</div>${!m.leftover && status !== 'eaten' && !canCook(r, state.profile.kitchen) ? `<div class="subtle">Demande : ${lacking(r, state.profile.kitchen)}. Tu peux changer ce repas.</div>` : ''}` : m?.note ? `<div class="subtle">${esc(m.text)}</div>` : ''}
       </div><button class="check ${status === 'eaten' ? 'on' : ''}" data-a="eat" ${attrs} aria-pressed="${status === 'eaten'}" aria-label="${esc(SLOTS[slot].long)} mangé" title="Mangé">${icon('check')}</button>
       <div class="meal-acts">
-        ${status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'À l’extérieur'}</button>`}
-        <button class="txt-btn" data-a="swap" ${attrs}>Changer</button></div></article>`;
+        ${MEAL_OF[slot] ? '' : status === 'other' ? `<button class="txt-btn on" data-a="undoOther" ${attrs} aria-pressed="true">${icon('check')} ${esc(log.text || 'Autre chose')}</button>` : `<button class="txt-btn" data-a="outside" ${attrs}>${m?.custom ? 'Préciser ou annuler' : 'À l’extérieur'}</button>`}
+        <button class="txt-btn" data-a="${MEAL_OF[slot] ? 'dessert' : 'swap'}" ${attrs}>Changer</button>${more}</div></article>`;
 }
 
 // Menus du jour face au repère : s'ils sont en dessous, on propose d'ajouter, jamais de retirer
@@ -71,14 +72,14 @@ async function weekView() {
   if (!sel || !days.includes(sel)) sel = ahead ? days[0] : t;
   const dayRec = await getDay(sel); const off = paused('menus', sel);
   const dp = { ...awake(plan).days[sel], ...Object.fromEntries(Object.entries(plan.days[sel] || {}).filter(([s]) => dayRec.meals?.[s]?.status)) };
-  const slots = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => dp[s] || s === 'lunch' || s === 'dinner');
+  const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dp[s] || s === 'lunch' || s === 'dinner');
   const batch = ['lunch', 'dinner'].map((s) => dp[s]).filter((m) => m && !m.leftover && R[m.r]?.batch && !m.n && R[m.r].servings > 1)[0];
   const cover = R[(dp.dinner || dp.lunch || {}).r];
   return page(banner({ tone: 'sage', title: 'Manger', sub: 'Des menus simples pour la semaine, selon tes goûts et ton planning.', art: cover ? plate(cover.id, 'big-dish') : '', cls: 'ban-food' }), `
     <div class="daybar"><div class="days" role="tablist">${days.map((d) => `<button data-a="day" data-d="${d}" role="tab" class="${d === t ? 'now' : ''}" aria-selected="${d === sel}">${dayShort(d)}<b>${parse(d).getDate()}</b></button>`).join('')}</div><button class="txt-btn" data-a="week">${ahead ? 'Revenir à cette semaine' : 'Voir la semaine prochaine'}</button></div>
     ${dash(cell(8, 12, [`<section class="sec"><div class="who-h" style="margin-top:0"><h2>${sel === t ? 'Aujourd’hui' : esc(longDate(sel))}</h2><span aria-hidden="true">${figure('@bol', { live: true, box: '66 50 74 96', bare: true })}</span></div>
       ${off ? `<p class="note sage" style="margin-bottom:10px">${icon('pause')}<span><b>Menus en pause ce jour-là.</b> Rien à préparer. Tu peux noter un repas si tu en as envie. <a href="#/reglages/pause">Gérer</a></span></p>` : ''}
-      <div class="meals">${slots.map((s) => mealLine(sel, s, dp[s], dayRec)).join('')}</div>
+      <div class="meals">${slots.map((s) => mealLine(sel, s, dp[s], dayRec, dp)).join('')}</div>
       ${batch ? `<p class="note sage" style="margin:6px 0 0"><span>« ${esc(R[batch.r].name)} » donne ${R[batch.r].servings} portions. Les restes sont déjà prévus pour les midis suivants.</span></p>` : ''}</section>`, dayFood(dp, target)]),
     cell(4, 12, [sec('Préparer', `${hub([
       ['nutrition/envies', 'love', 'coral', 'J’ai envie de…', 'Selon ton envie et ta cuisine'],
@@ -108,10 +109,10 @@ async function recipeView(id, query = {}) {
       <div class="row wrap" style="gap:7px;margin-top:16px">${r.balance.map((b) => `<span class="tag ${BALANCE[b].color}">${BALANCE[b].label}</span>`).join('')}${r.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>
       <button class="btn block" style="margin-top:22px;max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
       <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button> <button class="txt-btn" data-a="recEat" data-id="${r.id}">${icon('bowl')} Je l’ai mangée</button></div>
-      <div class="split">${sec('Ingrédients', `<div class="row between" style="margin-bottom:8px"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div><ul class="ingredients">${r.ingredients.map(([q, u, n]) => `<li><span class="qty">${esc(fmtQty(q * k, u))}</span><span>${esc(n)}${ingNote(r, n)}</span></li>`).join('')}</ul>${asiaNote(r)}<a class="btn secondary block" style="margin-top:16px" href="#/nutrition/plat/nouveau?de=${r.id}&p=${portions}">${icon('edit')} Adapter à ma façon</a>`)}
+      <div class="split">${sec('Ingrédients', `<div class="row between" style="margin-bottom:8px"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>${portions > 1 ? `<p class="hint" style="margin:0 0 8px">Au total pour ${many(portions)}, et pour une seule en dessous.</p>` : ''}<ul class="ingredients">${r.ingredients.map(([q, u, n]) => `<li><span class="qty">${esc(fmtQty(q * k, u))}</span><span>${esc(n)}${ingNote(r, n)}${portions > 1 && q ? `<br><span class="hint num">${esc(fmtQty(Math.round((q / r.servings) * 100) / 100, u))} par portion</span>` : ''}</span></li>`).join('')}</ul>${asiaNote(r)}<a class="btn secondary block" style="margin-top:16px" href="#/nutrition/plat/nouveau?de=${r.id}&p=${portions}">${icon('edit')} Adapter à ma façon</a>`)}
       <div>${sec('Coût', costBlock(r, cx, pc, portions))}${numbersOn() ? sec('Valeurs nutritionnelles', nutBlock(r, portions)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 14px"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
         ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:16px">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}
-        <ol class="steps">${stepsOf(r, v).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${v.need.length ? `<p class="hint">Matériel : ${needText(v)}.</p>` : ''}${aids.map((x) => `<p class="note" style="margin:0 0 10px"><span>${esc(x)}</span></p>`).join('')}${r.tip ? `<p class="note sage"><span>${esc(r.tip)}</span></p>` : ''}${r.about ? `<p class="hint" style="margin-top:12px"><b>Par rapport à l’originale.</b> ${esc(r.about)}</p>` : ''}`)}
+        <ol class="steps">${stepsOf(r, v).map((x) => `<li>${esc(scaleStep(x, k))}</li>`).join('')}</ol>${k !== 1 && r.time > 5 ? `<p class="hint">Temps prévus pour ${many(r.servings)}. ${k > 1 ? 'Avec plus de portions, prends un plat ou une poêle plus large et compte quelques minutes de plus.' : 'Avec moins, prends un plat plus petit et surveille la fin de cuisson.'}</p>` : ''}${r.months && !inSeason(r, today()) ? '<p class="hint">Ce fruit n’est pas de saison en ce moment : le dessert n’est pas proposé dans tes menus.</p>' : ''}${v.need.length ? `<p class="hint">Matériel : ${needText(v)}.</p>` : ''}${aids.map((x) => `<p class="note" style="margin:0 0 10px"><span>${esc(x)}</span></p>`).join('')}${r.tip ? `<p class="note sage"><span>${esc(r.tip)}</span></p>` : ''}${r.about ? `<p class="hint" style="margin-top:12px"><b>Par rapport à l’originale.</b> ${esc(r.about)}</p>` : ''}`)}
       ${r.tags.includes('plaisir') ? `<details class="more"><summary>Compléter le repas, si tu en as envie</summary><p class="muted">${r.kind.includes('meal') ? (r.balance.includes('legumes') ? 'Il y a déjà des légumes. Un fruit après, si tu as encore faim.' : 'Une salade, une tomate ou des légumes surgelés à côté apportent du frais et des fibres.') : 'Un fruit ou un laitage à côté peut compléter.'} C’est une idée, pas une condition : ce plat a toute sa place tel quel.</p></details>` : ''}
       ${r.swaps?.length ? sec('Il manque quelque chose ?', `<ul class="dots">${r.swaps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div></div></div>`;
 }
@@ -143,25 +144,25 @@ function nutBlock(r, count) {
 
 // Bibliothèque : un moment, puis des filtres qui se cumulent
 const lib = { moment: 'dinner', on: [], refine: {}, sort: 'mix' };
-const FIRST = { lunch: ['veg', 'cheap', 'quick', 'ahead', 'fish', 'asia'], other: ['morning', 'sweet', 'quick', 'cheap', 'treat'] }; FIRST.dinner = FIRST.lunch;
+const FIRST = { lunch: ['veg', 'cheap', 'quick', 'ahead', 'fish', 'asia'], dessert: ['simple', 'fruit', 'dairy', 'choco', 'home', 'cheap'], other: ['morning', 'sweet', 'quick', 'cheap', 'treat'] }; FIRST.dinner = FIRST.lunch;
 const kitchenTime = (r) => timeOf(r, state.profile.kitchen);
 const found = (cx) => browse(lib, { ok: (r) => isFor(r, state.profile) && (!lib.fav || isFav(r.id)), cost: (r) => costOf(r, cx), time: kitchenTime });
 const recs = (n) => `${n} recette${n > 1 ? 's' : ''}`;
 const libCount = () => lib.on.length + Object.values(lib.refine).filter(Boolean).length + (lib.sort !== 'mix' ? 1 : 0);
 const flip = (k) => { lib.on = lib.on.includes(k) ? lib.on.filter((x) => x !== k) : [...lib.on, k]; };
 async function libraryView() {
-  const cx = await context([], ctx.plan); ctx.cx = cx; const list = found(cx); const n = libCount(); const keys = [...FIRST[lib.moment], ...lib.on.filter((k) => !FIRST[lib.moment].includes(k))];
+  const cx = await context([], ctx.plan); ctx.cx = cx; const list = lib.moment === 'dessert' && lib.sort === 'mix' ? [...found(cx)].sort((a, b) => a.time - b.time) : found(cx); const n = libCount(); const keys = [...FIRST[lib.moment], ...lib.on.filter((k) => !FIRST[lib.moment].includes(k))];
   const card = (r) => { const c = costOf(r, cx); return recCard(r, c.cost ? `env. ${money(c.cost)}` : ''); };
   return page(banner({ tone: 'sage', back: 'nutrition', title: 'Recettes' }), `
     <section class="sec"><a class="list-item" href="#/nutrition/plats"><span class="thumb coral">${icon('plate')}</span><span class="grow"><span class="nm">Mes plats</span><br><span class="subtle">${state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Créer mes propres recettes'}</span></span>${icon('right', 'chev')}</a></section>
-    <div class="segmented seg-auto" style="max-width:560px;margin-top:18px">${[['lunch', 'Déjeuner'], ['dinner', 'Dîner'], ['other', 'Matin et desserts']].map(([k, l]) => `<button data-a="libMoment" data-v="${k}" aria-pressed="${lib.moment === k}">${l}</button>`).join('')}</div>
+    <div class="segmented seg-auto" style="max-width:560px;margin-top:18px">${[['lunch', 'Déjeuner'], ['dinner', 'Dîner'], ['dessert', 'Desserts'], ['other', 'Matin, goûter']].map(([k, l]) => `<button data-a="libMoment" data-v="${k}" aria-pressed="${lib.moment === k}">${l}</button>`).join('')}</div>
     <div class="chips" style="margin-top:14px" role="group" aria-label="Filtres"><button class="chip" data-a="libMore" aria-haspopup="dialog">${icon('filter')}Filtrer${n ? ` (${n})` : ''}</button><button class="chip" data-a="libFav" aria-pressed="${!!lib.fav}">Favorites</button>${keys.map((k) => `<button class="chip" data-a="libOn" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`).join('')}</div>
     <section class="sec"><p class="hint num" style="margin:0 0 12px">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card).join('')}</div>${list.length ? '' : `<p class="empty">Aucune recette ne réunit tous ces filtres.</p><button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
       <a class="txt-btn" href="#/nutrition/materiel">${hasInventory(state.profile.kitchen) ? 'Recettes faisables avec ton matériel. Le modifier' : 'Indiquer mon matériel de cuisine'}${icon('right')}</a>${lib.on.some((k) => ['asia', 'japan', 'noodle', 'soup'].includes(k)) ? `<br><a class="txt-btn" href="#/nutrition/epicerie">Les produits à prévoir${icon('right')}</a>` : ''}</section>`);
 }
 function filterSheet() {
   const chips = (l) => `<div class="chips wrap" style="margin:8px 0 18px">${l.join('')}</div>`; const groups = [['Régime', ['veg', 'fish', 'meat', 'egg', 'pulse']], ['Base du plat', ['pasta', 'rice', 'potato', 'noodle', 'soup']], ['Cuisine', ['japan', 'asia']], ['Envie et organisation', ['cheap', 'quick', 'ahead', 'treat', 'slow']]];
-  const body = () => `${(lib.moment === 'other' ? [['Type', FIRST.other]] : groups).map(([l, ks]) => `<b>${l}</b>${chips(ks.map((k) => `<button class="chip" data-a="on" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`))}`).join('')}
+  const body = () => `${(FIRST[lib.moment] && ['other', 'dessert'].includes(lib.moment) ? [['Type', FIRST[lib.moment]]] : groups).map(([l, ks]) => `<b>${l}</b>${chips(ks.map((k) => `<button class="chip" data-a="on" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`))}`).join('')}
     ${Object.entries(REFINE).map(([k, [l, opts]]) => `<b>${l}</b>${chips(opts.map(([v, x]) => `<button class="chip" data-a="ref" data-k="${k}" data-v="${v}" aria-pressed="${lib.refine[k] === v}">${x}</button>`))}`).join('')}
     <b>Trier</b>${chips(Object.entries(SORTS).map(([k, l]) => `<button class="chip" data-a="sort" data-v="${k}" aria-pressed="${lib.sort === k}">${l}</button>`))}
     <button class="btn block" data-a="ok">Voir ${recs(found(ctx.cx).length)}</button><button class="txt-btn" style="margin-top:10px" data-a="reset">Enlever les filtres</button>`;
@@ -192,6 +193,26 @@ function planBView() {
 // ---------------- Feuilles ----------------
 // Les plats de la personne, en tête : ce sont les siens, ils ne passent pas par le tri des recettes proposées
 const myDishes = () => state.dishes.filter((d) => d.items.length).map((d) => R[d.id]);
+// Dessert d'un repas : une idée de la bibliothèque, ou un de ses plats. Un aliment seul se note dans le suivi.
+async function dessertSheet(date, slot) {
+  const plan = await getWeekPlan(date); const cx = await context([], plan); const cur = plan.days[date]?.[slot]; const mine = myDishes();
+  const all = [...suggestionsFor(slot, state.profile, cur?.r), ...mine.filter((r) => r.id !== cur?.r)]; const cost = Object.fromEntries(all.map((r) => [r.id, portionCost(r, cx)])); let f = 'tout';
+  const body = () => {
+    let list = f === 'mine' ? all.filter((r) => r.dish) : all.filter((r) => !r.dish);
+    if (f === 'simple') list = list.filter((r) => r.time <= 5); if (f === 'home') list = list.filter((r) => r.time > 5); if (f === 'fav') list = list.filter((r) => isFav(r.id));
+    list = [...list].sort((a, b) => (f === 'eco' ? cost[a.id].cost - cost[b.id].cost : a.time - b.time));
+    return `<div class="chips" style="margin-bottom:10px">${[['tout', 'Tout'], ['simple', 'Tout simples'], ['home', 'Faits maison'], ['eco', 'Moins cher'], ['fav', 'Favorites'], ...(mine.length ? [['mine', 'Mes plats']] : [])].map(([k, l]) => `<button class="chip" data-a="f" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+      <div class="list">${list.map((r) => `<button class="list-item" data-a="pick" data-id="${esc(r.id)}">${recRow(r, `${r.servings > 1 && !r.dish ? `, ${many(r.servings)}` : ''}, ${!cost[r.id].cost && cost[r.id].unknown ? 'prix inconnu' : `env. ${money(cost[r.id].cost)}`}${numbersOn() ? `, env. ${kc(recipeNut(r.id).kcal)}` : ''}`)}</button>`).join('') || '<p class="empty">Rien pour ce filtre.</p>'}</div>
+      <div class="divider"></div>${cur ? '<button class="btn secondary block" data-a="none">Sans dessert</button>' : ''}${date <= today() ? `<a class="txt-btn" style="margin-top:10px" href="#/nutrition/journal/${date}">Noter un autre aliment dans mon suivi${icon('right')}</a>` : ''}`;
+  };
+  const done = async (msg) => { await savePlan(plan); sheet.close(); toast(msg); app.refresh(); };
+  const sheet = openSheet({ title: SLOTS[slot].long, body, actions: {
+    f: (el) => { f = el.dataset.v; sheet.update(body); },
+    pick: async (el) => { const r = R[el.dataset.id]; plan.days[date] ||= {}; plan.days[date][slot] = { r: r.id, pin: true, ...(r.solo === false ? { p: r.servings } : {}) }; await updateDay(date, (x) => { if (x.meals?.[slot]) { x.meals = { ...x.meals }; delete x.meals[slot]; } }); await done(r.servings > 1 ? `Dessert ajouté, ${many(r.servings)} en tout` : 'Dessert ajouté'); },
+    none: async () => { delete plan.days[date][slot]; await done('Dessert retiré'); },
+  } });
+}
+
 async function swapSheet(date, slot) {
   const mine = myDishes();
   const cx = await context([], ctx.plan); const cost = Object.fromEntries([...mine, ...RECIPES].map((r) => [r.id, portionCost(r, cx)]));
@@ -232,14 +253,15 @@ function planThisSheet(recipeId) {
   const r = R[recipeId];
   const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i)); // déborde sur la semaine suivante : le week-end, il ne resterait qu'un ou deux jours
   if (!r) return; let n = r.servings; const cooked = r.dish ? cookedItems(state.dishes.find((d) => d.id === r.id)) : [];
-  const slots = r.dish ? ['breakfast', 'lunch', 'snack', 'dinner'] : r.kind.includes('meal') ? ['lunch', 'dinner'] : r.kind.includes('breakfast') ? ['breakfast', 'snack'] : ['snack'];
-  let pickDay = days[0]; let pickSlot = slots[slots.length - 1];
+  const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => r.kind.includes(s === 'breakfast' || s === 'snack' ? s : MEAL_OF[s] ? 'dessert' : 'meal')); const main = r.kind.includes('meal');
+  if (main && !r.dish && portionsOf === r.id) n = portions;
+  let pickDay = days[0]; let pickSlot = r.dish ? 'dinner' : slots[slots.length - 1];
   const body = () => `
     <div class="label" style="margin-bottom:8px">Quel jour ?</div>
     <div class="chips wrap" style="margin-bottom:14px">${days.map((d) => `<button class="chip ${d === pickDay ? 'on' : ''}" data-a="d" data-v="${d}">${dayShort(d)} ${parse(d).getDate()}</button>`).join('')}</div>
     <div class="label" style="margin-bottom:8px">Quel repas ?</div>
-    <div class="segmented" style="margin-bottom:16px">${slots.map((s) => `<button data-a="s" data-v="${s}" aria-pressed="${s === pickSlot}">${SLOTS[s].label}</button>`).join('')}</div>
-    ${r.dish ? `<div class="row between" style="margin-bottom:16px"><div><b>Portions à cuisiner</b><div class="hint">La liste de courses suit.</div></div><div class="stepper"><button data-a="n" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${n}</span><button data-a="n" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>
+    <div class="${slots.length > 3 ? 'chips wrap' : 'segmented'}" style="margin-bottom:16px">${slots.map((s) => `<button ${slots.length > 3 ? 'class="chip" ' : ''}data-a="s" data-v="${s}" aria-pressed="${s === pickSlot}">${SLOTS[s].label}</button>`).join('')}</div>
+    ${main ? `<div class="row between" style="margin-bottom:16px"><div><b>Portions à cuisiner</b><div class="hint">La liste de courses suit. Une portion est un vrai repas.</div></div><div class="stepper"><button data-a="n" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${n}</span><button data-a="n" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>
     ${cooked.length ? `<p class="note" style="margin:0 0 16px">${icon('info')}<span>Compté cuit dans ton plat : ${esc(cooked.map((x) => x.name).join(', '))}. La liste donnera donc un poids cuit, sans le convertir en poids cru.</span></p>` : ''}` : ''}
     <button class="btn block" data-a="ok">Ajouter au menu</button>`;
   const sheet = openSheet({
@@ -250,7 +272,7 @@ function planThisSheet(recipeId) {
       n: (el) => { n = Math.max(1, Math.min(30, n + Number(el.dataset.d))); sheet.update(body); },
       ok: async () => {
         const plan = await getWeekPlan(pickDay);
-        setMeal(plan, pickDay, pickSlot, { r: r.id, pin: true, ...(r.dish ? (n !== r.servings ? { p: n } : {}) : r.solo === false || (portionsOf === r.id && portions !== r.servings) ? { p: portions } : {}) }, { filler: fillerFor(plan) });
+        setMeal(plan, pickDay, pickSlot, { r: r.id, pin: true, ...(main ? (n !== r.servings ? { p: n } : {}) : r.solo === false || (portionsOf === r.id && portions !== r.servings) ? { p: portionsOf === r.id ? portions : r.servings } : {}) }, { filler: fillerFor(plan) });
         await savePlan(plan); sheet.close(); toast('Ajouté au menu');
       },
     },
@@ -297,9 +319,10 @@ export default {
     },
     async undoOther(el) { const { d, s } = el.dataset; await updateDay(d, (x) => { delete x.meals[s]; }); app.refresh(); },
     outside: (el) => outsideSheet(el.dataset.d, el.dataset.s, { swap: swapSheet }),
+    dessert: (el) => dessertSheet(el.dataset.d, el.dataset.s),
     swap(el) { swapSheet(el.dataset.d, el.dataset.s); },
     regen: () => askRegen(ahead ? addDays(today(), 7) : today()),
-    libMoment(el) { const v = el.dataset.v; if ((v === 'other') !== (lib.moment === 'other')) { lib.on = []; lib.refine = {}; } lib.moment = v; app.refresh(); },
+    libMoment(el) { const v = el.dataset.v; const g = (x) => (x === 'dinner' ? 'lunch' : x); if (g(v) !== g(lib.moment)) { lib.on = []; lib.refine = {}; } lib.moment = v; app.refresh(); },
     libOn(el) { flip(el.dataset.v); app.refresh(); }, libFav() { lib.fav = !lib.fav; app.refresh(); }, libReset() { libClear(); app.refresh(); }, libMore: filterSheet,
     planThis(el) { planThisSheet(el.dataset.id); },
     week() { ahead = !ahead; sel = null; app.refresh(); },

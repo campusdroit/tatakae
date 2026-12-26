@@ -137,10 +137,10 @@ function zone(u) { // exercices qui ne sollicitent pas du tout la zone citée
 }
 
 // ---------- Cuisine ----------
-const SLOT = { breakfast: 'au petit-déjeuner', lunch: 'à midi', dinner: 'ce soir', snack: 'en collation' };
+const SLOT = { breakfast: 'au petit-déjeuner', lunch: 'à midi', dinner: 'ce soir', snack: 'en collation', lunchDessert: 'en dessert à midi', dinnerDessert: 'en dessert ce soir' };
 function cook(u, c) {
   const t = today(); const d = wantedDay(u) && wantedDay(u) >= t ? wantedDay(u) : t; const n = diffDays(t, d);
-  const h = new Date().getHours(); const slot = u.slot || (/\bfaim\b|\bfringale\b|\bgrignot/.test(u.q) ? 'snack' : n || h < 15 ? (n ? 'dinner' : h < 10 ? 'breakfast' : 'lunch') : 'dinner');
+  const h = new Date().getHours(); const slot = u.slot === 'dessert' ? (n || h >= 15 ? 'dinnerDessert' : 'lunchDessert') : u.slot || (/\bfaim\b|\bfringale\b|\bgrignot/.test(u.q) ? 'snack' : n || h < 15 ? (n ? 'dinner' : h < 10 ? 'breakfast' : 'lunch') : 'dinner');
   if (u.missed && !(u.missed.said === 'mes' || /placard|frigo|restes?/.test(u.missed.said))) return `${p(u.missed.no ? `Je ne sais pas trier mes recettes « sans ${esc(u.missed.said)} », et je préfère te le dire plutôt que de me tromper.` : `Je ne trouve pas « ${esc(u.missed.said)} » dans les ingrédients de mes recettes.`)}${p(link('nutrition/recettes', 'Voir toutes les recettes'))}`;
   const label = n ? `${ahead(n, d)} ${slot === 'dinner' ? 'soir' : SLOT[slot]}` : SLOT[slot];
   const free = u.with.length || u.without.length || u.quick || u.protein; const out = [];

@@ -6,6 +6,7 @@
 import { norm } from './ingredients.js';
 import { TREATS } from './treats.js';
 import { MEALS } from './meals.js';
+import { DESSERTS } from './desserts.js';
 import { canCook } from './gear.js';
 
 export const AISLES = {
@@ -25,7 +26,13 @@ export const SLOTS = {
   lunch: { label: 'Déjeuner', long: 'Déjeuner', emoji: '🥗' },
   dinner: { label: 'Dîner', long: 'Dîner', emoji: '🌙' },
   snack: { label: 'Collation', long: 'Collation', emoji: '🍌' },
+  lunchDessert: { label: 'Dessert du midi', long: 'Dessert du déjeuner' },
+  dinnerDessert: { label: 'Dessert du soir', long: 'Dessert du dîner' },
 };
+// Un dessert a sa propre case, rattachée à un repas : il se coche, s'achète et se change seul, mais
+// compte dans le déjeuner ou le dîner. La collation reste indépendante des repas.
+export const DESSERT_OF = { lunch: 'lunchDessert', dinner: 'dinnerDessert' };
+export const MEAL_OF = { lunchDessert: 'lunch', dinnerDessert: 'dinner' };
 
 export const BALANCE = {
   proteines: { label: 'Protéines', color: 'coral' },
@@ -83,7 +90,7 @@ const BASE = [
     id: 'gnocchis-poeles', name: 'Gnocchis poêlés, épinards & mozzarella', emoji: '🥟', color: 'sage',
     kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['plaisir'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[200, 'g', 'gnocchis', 'frais'], [100, 'g', 'épinards (frais ou surgelés)', 'surgeles'], [8, '', 'tomates cerises', 'legumes'], [60, 'g', 'mozzarella', 'frais'], [1, 'filet', 'huile d’olive', 'placard']],
+    ingredients: [[200, 'g', 'gnocchis', 'frais'], [150, 'g', 'épinards (frais ou surgelés)', 'surgeles'], [8, '', 'tomates cerises', 'legumes'], [70, 'g', 'mozzarella', 'frais'], [1, 'filet', 'huile d’olive', 'placard']],
     steps: ['Fais dorer les gnocchis dans l’huile, sans les cuire à l’eau, 6-7 min.', 'Ajoute les épinards et les tomates coupées en deux, 3 min.', 'Hors du feu, ajoute la mozzarella en morceaux qui va fondre doucement.'],
     swaps: ['Mozzarella → feta ou parmesan', 'Ajoute un œuf au plat pour plus de protéines'],
   },
@@ -91,48 +98,48 @@ const BASE = [
     id: 'riz-saute-oeufs', name: 'Riz sauté aux œufs & légumes', emoji: '🍚', color: 'sun',
     kind: ['meal'], time: 12, level: 'rapide', servings: 1, tags: ['anti-gaspi', 'plan B'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[150, 'g', 'riz cuit (ou sachet micro-ondes)', 'epicerie'], [2, '', 'œufs', 'proteines'], [150, 'g', 'mélange de légumes surgelés', 'surgeles'], [1, 'c. à soupe', 'sauce soja', 'placard'], [1, 'filet', 'huile', 'placard']],
-    steps: ['Fais revenir les légumes surgelés dans l’huile 5 min.', 'Pousse-les sur le côté, casse les œufs et brouille-les.', 'Ajoute le riz, la sauce soja, et fais sauter 3 min à feu vif.'],
+    ingredients: [[220, 'g', 'riz cuit (ou sachet micro-ondes)', 'epicerie'], [3, '', 'œufs', 'proteines'], [250, 'g', 'mélange de légumes surgelés', 'surgeles'], [1, 'c. à soupe', 'sauce soja', 'placard'], [1, 'filet', 'huile', 'placard']],
+    steps: ['Fais revenir les légumes surgelés dans l’huile 7 min.', 'Pousse-les sur le côté, casse les œufs et brouille-les.', 'Ajoute le riz, la sauce soja, et fais sauter 3 min à feu vif.'],
     swaps: ['Ajoute des restes de dinde ou de poulet', 'Riz de la veille = encore meilleur'],
   },
   {
     id: 'pizza-tortilla', name: 'Pizza tortilla express', emoji: '🍕', color: 'coral',
     kind: ['meal'], time: 12, level: 'rapide', servings: 1, tags: ['plaisir'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[1, '', 'grande tortilla (wrap)', 'pain'], [3, 'c. à soupe', 'coulis de tomate', 'epicerie'], [2, 'tranches', 'jambon ou blanc de dinde', 'proteines'], [4, '', 'champignons', 'legumes'], [60, 'g', 'mozzarella', 'frais'], [1, 'pincée', 'origan', 'placard']],
-    steps: ['Étale le coulis sur la tortilla.', 'Ajoute jambon, champignons émincés et mozzarella.', 'Cuis à la poêle couverte 6-8 min à feu moyen (ou 8 min au mini-four).', 'Origan, et à déguster.'],
-    swaps: ['Ajoute ce qui reste dans le frigo : poivron, olives, œuf, champignons…', 'Une salade verte à côté si tu en as'],
+    ingredients: [[2, '', 'grandes tortillas (wraps)', 'pain'], [6, 'c. à soupe', 'coulis de tomate', 'epicerie'], [2, 'tranches', 'jambon ou blanc de dinde', 'proteines'], [8, '', 'champignons', 'legumes'], [80, 'g', 'mozzarella', 'frais'], [1, 'pincée', 'origan', 'placard'], [2, 'poignées', 'salade', 'legumes'], [2, 'c. à café', 'vinaigrette', 'placard']],
+    steps: ['Étale le coulis sur les deux tortillas.', 'Ajoute jambon, champignons émincés et mozzarella.', 'Cuis à la poêle couverte 6-8 min à feu moyen (ou 8 min au mini-four).', 'Termine par l’origan et sers avec la salade.'],
+    swaps: ['Ajoute ce qui reste dans le frigo : poivron, olives, œuf, champignons…', 'Salade → tomates, carottes râpées ou concombre'],
   },
   {
     id: 'wrap-dinde', name: 'Wrap dinde, crudités & sauce fromage blanc', emoji: '🌯', color: 'sage',
     kind: ['meal'], time: 8, level: 'rapide', servings: 1, tags: ['sans cuisson', 'plan B', 'à emporter'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[1, '', 'grande tortilla (wrap)', 'pain'], [3, 'tranches', 'blanc de dinde', 'proteines'], [2, 'c. à soupe', 'fromage blanc', 'frais'], [1, 'poignée', 'salade', 'legumes'], [0.5, '', 'carotte râpée', 'legumes'], [0.25, '', 'concombre', 'legumes']],
-    steps: ['Mélange le fromage blanc avec sel, poivre et herbes.', 'Tartine le wrap, ajoute dinde, salade, carotte et concombre.', 'Roule bien serré, coupe en deux.'],
+    ingredients: [[2, '', 'grandes tortillas (wraps)', 'pain'], [4, 'tranches', 'blanc de dinde', 'proteines'], [4, 'c. à soupe', 'fromage blanc', 'frais'], [1, 'poignée', 'salade', 'legumes'], [1, '', 'carotte râpée', 'legumes'], [0.25, '', 'concombre', 'legumes'], [30, 'g', 'emmental râpé', 'frais']],
+    steps: ['Mélange le fromage blanc avec sel, poivre et herbes.', 'Tartine les deux tortillas, ajoute dinde, emmental, salade, carotte et concombre.', 'Roule bien serré et coupe chaque wrap en deux.'],
     swaps: ['Dinde → thon, œuf dur ou houmous', 'Fromage blanc → houmous'],
   },
   {
     id: 'pates-thon-tomate', name: 'One-pot pâtes tomate, thon & olives', emoji: '🥘', color: 'coral',
     kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['une casserole'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[80, 'g', 'pâtes', 'epicerie'], [1, 'petite boîte', 'thon au naturel', 'epicerie'], [200, 'g', 'tomates concassées', 'epicerie'], [6, '', 'olives', 'epicerie'], [1, 'poignée', 'épinards ou petits pois surgelés', 'surgeles']],
-    steps: ['Dans une casserole, mets pâtes, tomates concassées et 250 ml d’eau.', 'Porte à ébullition et cuis 10-12 min en remuant, jusqu’à absorption.', 'Ajoute les légumes surgelés les 4 dernières minutes, puis le thon et les olives.'],
+    ingredients: [[90, 'g', 'pâtes', 'epicerie'], [1, 'petite boîte', 'thon au naturel', 'epicerie'], [200, 'g', 'tomates concassées', 'epicerie'], [6, '', 'olives', 'epicerie'], [100, 'g', 'épinards ou petits pois surgelés', 'surgeles'], [2, 'c. à café', 'huile d’olive', 'placard']],
+    steps: ['Dans une casserole, mets pâtes, tomates concassées et 250 ml d’eau.', 'Porte à ébullition et cuis 10-12 min en remuant, jusqu’à absorption.', 'Ajoute les légumes surgelés les 4 dernières minutes, puis le thon, les olives et l’huile.'],
     swaps: ['Thon → dinde, poulet ou haricots blancs', 'Ajoute du parmesan'],
   },
   {
     id: 'shakshuka', name: 'Œufs pochés à la tomate (shakshuka)', emoji: '🍅', color: 'coral',
     kind: ['meal'], time: 18, level: 'facile', servings: 1, tags: ['une poêle'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[2, '', 'œufs', 'proteines'], [200, 'g', 'tomates concassées', 'epicerie'], [0.5, '', 'poivron', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1, 'c. à café', 'paprika', 'placard'], [2, 'tranches', 'pain', 'pain']],
-    steps: ['Fais revenir oignon et poivron émincés 5 min.', 'Ajoute tomates et paprika, laisse mijoter 5 min.', 'Creuse deux puits, casse les œufs, couvre et cuis 5-6 min.', 'Sers avec le pain pour saucer.'],
+    ingredients: [[3, '', 'œufs', 'proteines'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'poivron', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1, 'c. à café', 'paprika', 'placard'], [3, 'tranches', 'pain', 'pain'], [2, 'c. à café', 'huile d’olive', 'placard']],
+    steps: ['Fais revenir oignon et poivron émincés 5 min dans l’huile.', 'Ajoute tomates et paprika, laisse mijoter 7 min.', 'Creuse trois puits, casse les œufs, couvre et cuis 5-6 min.', 'Sers avec le pain pour saucer.'],
     swaps: ['Pain → riz ou semoule', 'Ajoute de la feta à la fin'],
   },
   {
     id: 'tortilla-espagnole', name: 'Omelette pommes de terre & poivrons', emoji: '🥔', color: 'sun',
     kind: ['meal'], time: 25, level: 'facile', servings: 2, tags: ['se mange froid'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[4, '', 'œufs', 'proteines'], [300, 'g', 'pommes de terre', 'legumes'], [1, '', 'poivron', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1, 'c. à soupe', 'huile d’olive', 'placard']],
-    steps: ['Coupe les pommes de terre en fines rondelles, cuis-les 5 min au micro-ondes (couvertes, avec un fond d’eau).', 'Fais-les dorer à la poêle avec oignon et poivron 8 min.', 'Verse les œufs battus salés, couvre et cuis 8 min à feu doux.', 'Retourne avec une assiette et cuis 2 min de l’autre côté.'],
+    ingredients: [[6, '', 'œufs', 'proteines'], [500, 'g', 'pommes de terre', 'legumes'], [1, '', 'poivron', 'legumes'], [1, '', 'oignon', 'legumes'], [1, 'c. à soupe', 'huile d’olive', 'placard'], [2, '', 'tomates', 'legumes'], [2, 'tranches', 'pain', 'pain']],
+    steps: ['Coupe les pommes de terre en fines rondelles, cuis-les 5 min au micro-ondes (couvertes, avec un fond d’eau).', 'Fais-les dorer à la poêle avec oignon et poivron 8 min.', 'Verse les œufs battus salés, couvre et cuis 8 min à feu doux.', 'Retourne avec une assiette et cuis 2 min de l’autre côté. Sers avec les tomates en quartiers et le pain.'],
     swaps: ['Ajoute des dés de dinde ou de jambon', 'Une salade verte à côté'],
     tip: 'La 2e part se mange froide le lendemain midi.',
   },
@@ -140,12 +147,12 @@ const BASE = [
   // ===================== REPAS — BATCH COOKING =====================
   {
     id: 'curry-pois-chiches', name: 'Curry doux pois chiches & riz', emoji: '🍛', color: 'sun',
-    kind: ['meal'], time: 30, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique'],
+    kind: ['meal'], time: 30, level: 'facile', servings: 2, batch: true, tags: ['batch', 'économique'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [1, 'brique (20 cl)', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry en poudre', 'placard'], [210, 'g', 'riz', 'epicerie']],
-    steps: ['Lance la cuisson du riz.', 'Fais revenir l’oignon émincé avec le curry 3 min.', 'Ajoute tomates, lait de coco, pois chiches égouttés et épinards.', 'Laisse mijoter 15 min à couvert. Répartis en 3 boîtes.'],
+    ingredients: [[1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [120, 'ml', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry en poudre', 'placard'], [150, 'g', 'riz', 'epicerie'], [2, 'pots', 'yaourt nature', 'frais']],
+    steps: ['Lance la cuisson du riz.', 'Fais revenir l’oignon émincé avec le curry 3 min.', 'Ajoute tomates, lait de coco, pois chiches égouttés et épinards.', 'Laisse mijoter 15 min à couvert. Sers avec le riz et une cuillerée de yaourt froid, ajoutée dans l’assiette.'],
     swaps: ['Ajoute de la dinde en dés pour plus de protéines', 'Riz → pain naan ou semoule'],
-    tip: '3 portions : se garde 3 jours au frigo, ou se congèle.',
+    tip: 'La seconde part se garde 3 jours au frigo. Le reste de lait de coco se congèle en glaçons.',
   },
   {
     off: true, id: 'chili-dinde', name: 'Chili de dinde & haricots rouges', emoji: '🌶️', color: 'coral',
@@ -158,35 +165,35 @@ const BASE = [
   },
   {
     id: 'minestrone', name: 'Minestrone gourmand aux petites pâtes', emoji: '🥣', color: 'sage',
-    kind: ['meal'], time: 30, level: 'facile', servings: 3, batch: true, tags: ['batch', 'réconfort'],
+    kind: ['meal'], time: 30, level: 'facile', servings: 2, batch: true, tags: ['batch', 'réconfort'],
     balance: ['legumes', 'feculents', 'proteines'],
-    ingredients: [[1, '', 'courgette', 'legumes'], [2, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [400, 'g', 'tomates concassées', 'epicerie'], [1, 'boîte (400 g)', 'haricots blancs', 'epicerie'], [90, 'g', 'petites pâtes', 'epicerie'], [1, '', 'cube de bouillon', 'placard'], [3, 'c. à soupe', 'parmesan râpé', 'frais']],
-    steps: ['Coupe tous les légumes en petits dés et fais-les revenir 5 min.', 'Ajoute tomates, 800 ml d’eau et le bouillon. Laisse cuire 15 min.', 'Ajoute pâtes et haricots, 8 min de plus.', 'Sers avec du parmesan.'],
-    swaps: ['Tous les légumes du frigo fonctionnent', 'Ajoute un œuf poché dans le bol'],
+    ingredients: [[1, '', 'courgette', 'legumes'], [2, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [400, 'g', 'tomates concassées', 'epicerie'], [1, 'boîte (400 g)', 'haricots blancs', 'epicerie'], [140, 'g', 'petites pâtes', 'epicerie'], [1, '', 'cube de bouillon', 'placard'], [4, 'c. à soupe', 'parmesan râpé', 'frais'], [2, '', 'œufs', 'proteines'], [1, 'c. à soupe', 'huile d’olive', 'placard']],
+    steps: ['Coupe tous les légumes en petits dés et fais-les revenir 5 min dans l’huile.', 'Ajoute tomates, 700 ml d’eau et le bouillon. Laisse cuire 15 min.', 'Ajoute pâtes et haricots, 8 min de plus.', 'Pendant ce temps, cuis les œufs 6 min 30 dans l’eau bouillante, puis écale-les. Sers avec l’œuf et le parmesan.'],
+    swaps: ['Tous les légumes du frigo fonctionnent', 'Œuf → un reste de poulet ou de jambon'],
   },
   {
     id: 'bowl-dinde-paprika', name: 'Bowl dinde paprika, riz & haricots verts', emoji: '🥙', color: 'coral',
     kind: ['meal'], time: 25, level: 'facile', servings: 2, batch: true, tags: ['batch', 'à emporter'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[250, 'g', 'escalopes de dinde', 'proteines'], [140, 'g', 'riz', 'epicerie'], [300, 'g', 'haricots verts surgelés', 'surgeles'], [2, 'c. à café', 'paprika', 'placard'], [4, 'c. à soupe', 'fromage blanc', 'frais'], [1, '', 'citron', 'legumes']],
-    steps: ['Cuis le riz et les haricots verts (à la vapeur ou au micro-ondes).', 'Coupe la dinde en lanières, roule-la dans paprika, sel, poivre.', 'Saisis-la 6-7 min à la poêle.', 'Sauce : fromage blanc + citron + herbes. Monte 2 bowls.'],
+    ingredients: [[250, 'g', 'escalopes de dinde', 'proteines'], [170, 'g', 'riz', 'epicerie'], [400, 'g', 'haricots verts surgelés', 'surgeles'], [2, 'c. à café', 'paprika', 'placard'], [4, 'c. à soupe', 'fromage blanc', 'frais'], [1, '', 'citron', 'legumes'], [1, 'c. à soupe', 'huile d’olive', 'placard']],
+    steps: ['Cuis le riz et les haricots verts (à la vapeur ou au micro-ondes).', 'Coupe la dinde en lanières, roule-la dans paprika, sel, poivre.', 'Saisis-la 6-7 min à la poêle dans l’huile.', 'Sauce : fromage blanc + citron + herbes. Monte 2 bowls.'],
     swaps: ['Dinde → poulet ou tofu', 'Haricots verts → brocoli'],
   },
   {
     id: 'salade-pates', name: 'Salade de pâtes poulet, tomates & concombre', emoji: '🥗', color: 'sage',
     kind: ['meal'], time: 20, level: 'facile', servings: 2, batch: true, tags: ['batch', 'à emporter', 'se mange froid'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [200, 'g', 'blanc de poulet cuit', 'proteines'], [10, '', 'tomates cerises', 'legumes'], [1, '', 'concombre', 'legumes'], [2, 'c. à soupe', 'vinaigrette', 'placard']],
-    steps: ['Cuis les pâtes, rince-les à l’eau froide.', 'Coupe poulet, tomates et concombre.', 'Mélange tout avec la vinaigrette.', 'Répartis en deux boîtes.'],
+    ingredients: [[180, 'g', 'pâtes complètes', 'epicerie'], [200, 'g', 'blanc de poulet cuit', 'proteines'], [250, 'g', 'tomates cerises', 'legumes'], [1, '', 'concombre', 'legumes'], [3, 'c. à soupe', 'vinaigrette', 'placard'], [1, '', 'poivron', 'legumes']],
+    steps: ['Cuis les pâtes, rince-les à l’eau froide.', 'Coupe poulet, tomates, concombre et poivron.', 'Mélange tout avec la vinaigrette.', 'Répartis en deux boîtes.'],
     swaps: ['Poulet → thon, œufs durs ou dinde', 'Ajoute de la mozzarella'],
   },
   {
     id: 'dhal-lentilles', name: 'Dhal de lentilles corail', emoji: '🧡', color: 'sun',
-    kind: ['meal'], time: 25, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique'],
+    kind: ['meal'], time: 25, level: 'facile', servings: 2, batch: true, tags: ['batch', 'économique'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[200, 'g', 'lentilles corail', 'epicerie'], [1, 'brique (20 cl)', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry ou garam masala', 'placard'], [150, 'g', 'riz', 'epicerie']],
-    steps: ['Fais revenir l’oignon avec les épices 3 min.', 'Ajoute lentilles rincées, tomates, lait de coco et 400 ml d’eau.', 'Cuis 15-18 min en remuant, jusqu’à texture fondante.', 'Sers avec le riz.'],
-    swaps: ['Ajoute des épinards à la fin', 'Riz → pain'],
+    ingredients: [[150, 'g', 'lentilles corail', 'epicerie'], [120, 'ml', 'lait de coco', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'curry ou garam masala', 'placard'], [150, 'g', 'riz', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles']],
+    steps: ['Fais revenir l’oignon avec les épices 3 min.', 'Ajoute lentilles rincées, tomates, lait de coco et 350 ml d’eau.', 'Cuis 15-18 min en remuant, jusqu’à texture fondante. Ajoute les épinards les 5 dernières minutes.', 'Sers avec le riz.'],
+    swaps: ['Épinards → courgette ou carottes râpées', 'Riz → pain'],
   },
 
   // ===================== REPAS — PLUS ÉLABORÉS =====================
@@ -200,9 +207,9 @@ const BASE = [
   },
   {
     id: 'gratin-pates', name: 'Gratin de pâtes dinde & brocoli', emoji: '🧀', color: 'sun',
-    kind: ['meal'], time: 35, level: 'élaboré', servings: 3, batch: true, tags: ['réconfort', 'four', 'batch'],
+    kind: ['meal'], time: 35, level: 'élaboré', servings: 2, batch: true, tags: ['réconfort', 'four', 'batch'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[220, 'g', 'pâtes', 'epicerie'], [300, 'g', 'dinde en dés', 'proteines'], [300, 'g', 'brocoli surgelé', 'surgeles'], [20, 'cl', 'crème légère', 'frais'], [60, 'g', 'emmental râpé', 'frais']],
+    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [200, 'g', 'dinde en dés', 'proteines'], [400, 'g', 'brocoli surgelé', 'surgeles'], [10, 'cl', 'crème légère', 'frais'], [50, 'g', 'emmental râpé', 'frais']],
     steps: ['Cuis les pâtes 2 min de moins que le paquet, ajoute le brocoli les 4 dernières minutes.', 'Fais dorer la dinde.', 'Mélange tout avec la crème, sel, poivre, muscade.', 'Parsème d’emmental et passe 15 min au four à 200 °C.'],
     swaps: ['Sans four : mélange tout à la poêle et couvre pour faire fondre le fromage'],
   },
@@ -210,18 +217,18 @@ const BASE = [
     id: 'risotto-champignons', name: 'Risotto crémeux champignons & poulet', emoji: '🍄', color: 'plum',
     kind: ['meal'], time: 35, level: 'élaboré', servings: 2, tags: ['week-end'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[150, 'g', 'riz arborio (ou riz rond)', 'epicerie'], [250, 'g', 'champignons', 'legumes'], [200, 'g', 'blanc de poulet', 'proteines'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [3, 'c. à soupe', 'parmesan râpé', 'frais']],
-    steps: ['Prépare 700 ml de bouillon chaud.', 'Fais revenir oignon et poulet en dés, puis les champignons.', 'Ajoute le riz, nacre-le 1 min, puis verse le bouillon louche par louche en remuant (18 min).', 'Hors du feu, ajoute le parmesan.'],
+    ingredients: [[170, 'g', 'riz arborio (ou riz rond)', 'epicerie'], [300, 'g', 'champignons', 'legumes'], [200, 'g', 'blanc de poulet', 'proteines'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [4, 'c. à soupe', 'parmesan râpé', 'frais'], [200, 'g', 'épinards surgelés', 'surgeles'], [15, 'g', 'beurre', 'frais']],
+    steps: ['Prépare 800 ml de bouillon chaud.', 'Fais revenir oignon et poulet en dés dans le beurre, puis les champignons et les épinards.', 'Ajoute le riz, nacre-le 1 min, puis verse le bouillon louche par louche en remuant (18 min).', 'Hors du feu, ajoute le parmesan.'],
     swaps: ['Poulet → dinde ou sans viande', 'Champignons → courgette ou épinards'],
   },
 
   // ===================== REPAS — PETIT BUDGET =====================
   {
     id: 'lentilles-carottes', name: 'Lentilles mijotées, carottes & œuf mollet', emoji: '🥕', color: 'sage',
-    kind: ['meal'], time: 35, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique', 'réconfort'],
+    kind: ['meal'], time: 35, level: 'facile', servings: 2, batch: true, tags: ['batch', 'économique', 'réconfort'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[250, 'g', 'lentilles vertes', 'epicerie'], [3, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [3, '', 'œufs', 'proteines'], [1, 'filet', 'huile d’olive', 'placard']],
-    steps: ['Fais revenir l’oignon et les carottes en dés 5 min dans l’huile.', 'Ajoute les lentilles rincées, le bouillon et 900 ml d’eau. Couvre et laisse mijoter 25 min.', 'Cuis les œufs 6 min 30 dans l’eau bouillante, puis écale-les.', 'Sers les lentilles avec un œuf ouvert dessus. Répartis le reste en boîtes.'],
+    ingredients: [[200, 'g', 'lentilles vertes', 'epicerie'], [3, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [4, '', 'œufs', 'proteines'], [1, 'c. à soupe', 'huile d’olive', 'placard'], [4, 'tranches', 'pain', 'pain']],
+    steps: ['Fais revenir l’oignon et les carottes en dés 5 min dans l’huile.', 'Ajoute les lentilles rincées, le bouillon et 700 ml d’eau. Couvre et laisse mijoter 25 min.', 'Cuis les œufs 6 min 30 dans l’eau bouillante, puis écale-les.', 'Sers chaque assiette avec deux œufs ouverts dessus et le pain.'],
     swaps: ['Œuf → jambon en dés ou feta', 'Carottes → poireau ou courgette'],
     tip: 'Se garde 3 jours au frigo. Cuis l’œuf du jour au dernier moment.',
   },
@@ -237,16 +244,16 @@ const BASE = [
     id: 'pates-pois-chiches', name: 'Pâtes aux pois chiches & épinards', emoji: '🍝', color: 'sage',
     kind: ['meal'], time: 20, level: 'facile', servings: 2, batch: true, tags: ['batch', 'économique', 'une casserole'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [200, 'g', 'tomates concassées', 'epicerie'], [1, 'filet', 'huile d’olive', 'placard']],
-    steps: ['Cuis les pâtes et garde un verre d’eau de cuisson.', 'Pendant ce temps, fais dorer les pois chiches égouttés dans l’huile 5 min.', 'Ajoute épinards et tomates, 8 min à couvert.', 'Mélange avec les pâtes et un peu d’eau de cuisson.'],
+    ingredients: [[170, 'g', 'pâtes', 'epicerie'], [1, 'boîte (400 g)', 'pois chiches', 'epicerie'], [200, 'g', 'épinards surgelés', 'surgeles'], [400, 'g', 'tomates concassées', 'epicerie'], [1, 'c. à soupe', 'huile d’olive', 'placard'], [30, 'g', 'parmesan', 'frais']],
+    steps: ['Cuis les pâtes et garde un verre d’eau de cuisson.', 'Pendant ce temps, fais dorer les pois chiches égouttés dans l’huile 5 min.', 'Ajoute épinards et tomates, 8 min à couvert.', 'Mélange avec les pâtes et un peu d’eau de cuisson et parsème de parmesan.'],
     swaps: ['Pois chiches → haricots blancs ou thon', 'Épinards → courgette'],
   },
   {
     id: 'patates-fromage-blanc', name: 'Pommes de terre, fromage blanc aux herbes & carottes', emoji: '🥔', color: 'sun',
     kind: ['meal'], time: 15, level: 'rapide', servings: 1, tags: ['économique', 'micro-ondes', 'plan B'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[300, 'g', 'pommes de terre', 'legumes'], [150, 'g', 'fromage blanc', 'frais'], [1, '', 'œuf', 'proteines'], [1, '', 'carotte râpée', 'legumes'], [1, 'c. à soupe', 'vinaigrette', 'placard']],
-    steps: ['Pique les pommes de terre et cuis-les 8 min au micro-ondes, couvertes, avec un fond d’eau.', 'Cuis l’œuf dur 9 min.', 'Mélange le fromage blanc avec sel, poivre et herbes.', 'Ouvre les pommes de terre, garnis, et sers avec la carotte et l’œuf.'],
+    ingredients: [[400, 'g', 'pommes de terre', 'legumes'], [200, 'g', 'fromage blanc', 'frais'], [2, '', 'œufs', 'proteines'], [2, '', 'carotte râpée', 'legumes'], [1, 'c. à soupe', 'vinaigrette', 'placard']],
+    steps: ['Pique les pommes de terre et cuis-les 10 min au micro-ondes, couvertes, avec un fond d’eau.', 'Cuis les œufs durs 9 min.', 'Mélange le fromage blanc avec sel, poivre et herbes.', 'Ouvre les pommes de terre, garnis, et sers avec les carottes et les œufs.'],
     swaps: ['Œuf → jambon ou thon', 'Pommes de terre → patate douce'],
   },
 
@@ -312,9 +319,12 @@ const PREP = {
 for (const r of [...BASE, ...TREATS]) r.prep = Math.min(r.time, PREP[r.id] ?? r.time);
 
 // `off` : plus jamais proposée ni listée, mais gardée pour les menus et le journal qui la citent déjà
-const ALL = [...BASE, ...MEALS, ...TREATS];
+const ALL = [...BASE, ...MEALS, ...TREATS, ...DESSERTS];
 export const RECIPES = ALL.filter((r) => !r.off);
 export const R = Object.fromEntries(ALL.map((r) => [r.id, r]));
+
+// Fruit frais hors saison : pas proposé ce mois-ci (`date` au format AAAA-MM-JJ)
+export const inSeason = (r, date) => !r.months || !date || r.months.includes(Number(String(date).slice(5, 7)));
 
 // Exclut les recettes contenant un aliment non apprécié
 export function isAllowed(recipe, dislikes = []) {

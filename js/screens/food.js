@@ -8,7 +8,7 @@ import { banner, page, sec } from '../core/layout.js';
 import { plate } from '../art/plates.js';
 import { esc, toast, openSheet, switchInput } from '../core/ui.js';
 import { rangeBar, bandChart, gauge } from '../core/charts.js';
-import { R, SLOTS } from '../data/recipes.js';
+import { R, RECIPES, SLOTS, DESSERT_OF, MEAL_OF, isFor, inSeason } from '../data/recipes.js';
 import { GUIDE } from '../data/foods.js';
 import { CIQUAL_META } from '../data/ciqual.js';
 import * as I from '../core/intake.js';
@@ -39,14 +39,21 @@ function message(t, target, isToday, bmr) {
 function itemRow(slot, x) {
   const n = shown.on ? `<span class="num subtle">${x.how === 'g' ? kcal1(x.n.kcal) : `env. ${kc(x.n.kcal)}`}</span>` : '';
   const sub = x.meal ? (x.size ? `Repas ${I.SIZES[x.size].label.toLowerCase()}, ordre de grandeur` : `${String(x.k).replace('.', ',')} portion${x.k >= 2 ? 's' : ''}`) : x.label;
-  return `<button class="list-item" data-a="${x.meal ? 'fdMeal' : 'fdEdit'}" data-s="${slot}" data-id="${x.id || ''}">${x.r ? plate(x.r) : ''}<span class="grow"><span class="nm">${esc(x.name)}</span><br><span class="subtle">${esc(sub)}</span></span>${n}</button>`;
+  return `<button class="list-item" data-a="${x.meal ? 'fdMeal' : 'fdEdit'}" data-s="${x.dessert ? DESSERT_OF[slot] : slot}" data-id="${x.id || ''}">${x.r ? plate(x.r) : ''}<span class="grow"><span class="nm">${esc(x.name)}</span><br><span class="subtle">${esc(sub)}</span></span>${n}</button>`;
+}
+const plannedRow = (slot, r) => `<div class="list-item">${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle">Prévu au menu</span></span><button class="btn small secondary" data-a="fdAte" data-s="${slot}">Mangé</button></div>`;
+// Le dessert du repas : dans le même bloc et le même total, sous son propre intitulé
+function dessertPart(slot, day, dp, items) {
+  const z = DESSERT_OF[slot]; if (!z) return ''; const p = !day.meals?.[z] && R[dp?.[z]?.r]; const any = items.length || p;
+  return `${any ? `<div class="label" style="margin-top:14px">Dessert</div><div class="list">${items.map((x) => itemRow(slot, x)).join('')}${p ? plannedRow(z, p) : ''}</div>` : ''}<button class="txt-btn" data-a="fdAdd" data-s="${z}">${icon('plus')} Ajouter un dessert</button>`;
 }
 function slotBlock(slot, day, dp) {
   const s = I.slotIntake(day, slot); const m = day.meals?.[slot]; const p = dp?.[slot]; const planned = !m && p?.r && R[p.r];
-  return sec(LONG[slot], `<div class="list">${s.items.map((x) => itemRow(slot, x)).join('')}
+  return sec(LONG[slot], `<div class="list">${s.items.filter((x) => !x.dessert).map((x) => itemRow(slot, x)).join('')}
     ${s.unknown || (m?.status && !m.nut && !R[m.r] && !m.size) ? `<div class="fd-ask"><div class="nm">${esc(m.text || 'Mangé, sans détail')}</div><p class="hint" style="margin:3px 0 10px">Pas de détail à donner si tu n’en as pas envie. Une idée de la taille suffit :</p><div class="chips wrap">${sizeChips(slot)}</div></div>` : ''}
-    ${planned ? `<div class="list-item">${plate(p.r)}<span class="grow"><span class="nm">${esc(planned.name)}</span><br><span class="subtle">Prévu au menu</span></span><button class="btn small secondary" data-a="fdAte" data-s="${slot}">Mangé</button></div>` : ''}</div>
+    ${planned ? plannedRow(slot, planned) : ''}</div>
     ${!s.items.length && !planned && !m ? '<p class="empty" style="padding:0 0 4px">Rien de noté.</p>' : ''}
+    ${dessertPart(slot, day, dp, s.items.filter((x) => x.dessert))}
     ${shown.on && s.items.length ? `<div class="fd-sum"><b>Total du repas</b><span class="num"><b>${s.items.every((x) => x.how === 'g') ? kcal1(s.kcal) : `env. ${kc(s.kcal)}`}</b>${s.items.some((x) => x.rough) ? '' : `<br><span class="subtle">${g0(s.prot)} de protéines, ${g0(s.carb)} de glucides, ${g0(s.fat)} de lipides</span>`}</span></div>` : ''}
     ${day.foodNotes?.[slot] ? `<button class="fd-note" data-a="fdNote" data-s="${slot}">${icon('edit')}<span>${esc(day.foodNotes[slot])}</span></button>` : s.items.length || m ? `<button class="txt-btn" data-a="fdNote" data-s="${slot}">${icon('edit')} Ajouter une note</button>` : ''}`, { cls: 'fd-slot', link: `<button class="link" data-a="fdAdd" data-s="${slot}">${icon('plus')} Ajouter</button>` });
 }
@@ -92,18 +99,21 @@ export async function journalView(id) {
 const saveDay = async (fn, msg) => { await updateDay(date, fn); if (msg) toast(msg); app.refresh(); };
 const nLine = (e) => (shown.on ? `<p class="fd-live"><b class="num">env. ${kc(e.n.kcal)}</b><span class="subtle num">${g0(e.n.prot)} de protéines, ${g0(e.n.carb)} de glucides, ${g0(e.n.fat)} de lipides</span></p>` : '');
 // Ajoute une ligne, ou remplace celle qu'on modifie
-const put = (slot, e, entry) => { const x = { ...e, slot, id: entry?.id || uid(), at: entry?.at || Date.now() }; return saveDay((d) => { const l = d.food || []; d.food = entry ? l.map((y) => (y.id === x.id ? x : y)) : [...l, x]; }, entry ? 'Quantité mise à jour' : 'Ajouté'); };
+const put = (slot, e, entry) => { const x = { ...e, ...I.where(slot), id: entry?.id || uid(), at: entry?.at || Date.now() }; return saveDay((d) => { const l = d.food || []; d.food = entry ? l.map((y) => (y.id === x.id ? x : y)) : [...l, x]; }, entry ? 'Quantité mise à jour' : 'Ajouté'); };
 const drop = (entry) => saveDay((x) => { x.food = (x.food || []).filter((y) => y.id !== entry.id); }, 'Retiré');
 
 function addSheet(slot) {
-  const empty = !shown.day.meals?.[slot]?.status && slot !== 'drink';
+  const sweet = !!MEAL_OF[slot]; const empty = !shown.day.meals?.[slot]?.status && slot !== 'drink' && !sweet;
+  // Des idées toutes prêtes, puis n'importe quel aliment par la recherche : pas besoin de créer une recette
+  const ideas = sweet ? RECIPES.filter((r) => r.kind.includes('dessert') && r.time <= 5 && isFor(r, state.profile) && inSeason(r, date)) : [];
   const amount = (food) => amountSheet(food, { okLabel: 'Ajouter', onOk: (e) => put(slot, e) });
   const f = finder({ id: 'fd', drink: slot === 'drink', focus: false,
     onFood: (food) => { sheet.close(); amount(food); }, onRecipe: (r) => { sheet.close(); recipeSheet(slot, r); }, onDish: (d) => { sheet.close(); dishSheet(d, { onOk: (e) => put(slot, e) }); }, onLabel: (n) => { sheet.close(); labelSheet(n, { onDone: amount }); },
-    tail: () => `${empty ? `<div class="divider"></div><div class="label">Restaurant, CROUS, repas de famille ?</div><p class="hint" style="margin:4px 0 10px">Sans détail, juste une taille. C’est un ordre de grandeur.</p><div class="chips wrap">${sizeChips(slot).replaceAll('data-a="fdSize"', 'data-a="size"')}</div>` : ''}
+    tail: () => `${ideas.length ? `<div class="label" style="margin-top:18px">Desserts tout simples</div><div class="list">${ideas.map((r) => `<button class="list-item" data-a="idea" data-id="${r.id}">${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span></span>${shown.on ? `<span class="num subtle">env. ${kc(I.recipeNut(r.id).kcal)}</span>` : ''}</button>`).join('')}</div>` : ''}${empty ? `<div class="divider"></div><div class="label">Restaurant, CROUS, repas de famille ?</div><p class="hint" style="margin:4px 0 10px">Sans détail, juste une taille. C’est un ordre de grandeur.</p><div class="chips wrap">${sizeChips(slot).replaceAll('data-a="fdSize"', 'data-a="size"')}</div>` : ''}
       <button class="txt-btn" style="margin-top:14px" data-a="words">${icon('chat')} Décrire avec des mots</button>` });
   const sheet = openSheet({ title: `Ajouter : ${LONG[slot].toLowerCase()}`, body: f.html, changes: f.changes, actions: { ...f.actions,
-    words: () => { sheet.close(); describeSheet({ text: f.text(), okLabel: 'Ajouter au repas', onDone: (rows) => saveDay((x) => { x.food = [...(x.food || []), ...rows.map((r) => ({ ...wordsEntry(r), slot, id: uid(), at: Date.now() }))]; }, 'Ajouté') }); },
+    idea: (el) => { sheet.close(); recipeSheet(slot, R[el.dataset.id]); },
+    words: () => { sheet.close(); describeSheet({ text: f.text(), okLabel: 'Ajouter au repas', onDone: (rows) => saveDay((x) => { x.food = [...(x.food || []), ...rows.map((r) => ({ ...wordsEntry(r), ...I.where(slot), id: uid(), at: Date.now() }))]; }, 'Ajouté') }); },
     size: async (el) => { const text = f.text(); sheet.close(); await saveDay((x) => { x.meals = { ...(x.meals || {}), [slot]: { status: 'other', text: text || 'Repas sans détail', size: el.dataset.v, at: Date.now() } }; }, 'Repas noté'); },
   } });
 }
@@ -123,7 +133,7 @@ function calendarSheet(days) {
 export function eatRecipe(rec) {
   let k = 1; let slot = null;
   const body = () => `<div class="chips wrap">${[[0.5, 'La moitié'], [1, 'Une portion'], [1.5, 'Une et demie'], [2, 'Deux portions']].map(([v, l]) => `<button class="chip" data-a="k" data-v="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>
-    <div class="label" style="margin:18px 0 8px">Quel repas d’aujourd’hui ?</div><div class="chips wrap">${I.SLOTS_ALL.filter((s) => s !== 'drink').map((s) => `<button class="chip" data-a="slot" data-v="${s}" aria-pressed="${s === slot}">${LONG[s]}</button>`).join('')}</div><button class="btn block" style="margin-top:18px" data-a="ok">Ajouter à mon suivi</button>`;
+    <div class="label" style="margin:18px 0 8px">Quel repas d’aujourd’hui ?</div><div class="chips wrap">${I.COURSES.filter((s) => s !== 'drink' && (!MEAL_OF[s] || !rec.kind || rec.kind.includes('dessert'))).map((s) => `<button class="chip" data-a="slot" data-v="${s}" aria-pressed="${s === slot}">${LONG[s]}</button>`).join('')}</div><button class="btn block" style="margin-top:18px" data-a="ok">Ajouter à mon suivi</button>`;
   const sheet = openSheet({ title: esc(rec.name), body, actions: { k: (el) => { k = Number(el.dataset.v); sheet.update(body); }, slot: (el) => { slot = el.dataset.v; sheet.update(body); },
     ok: async () => { if (!slot) { toast('Choisis d’abord un repas', 'info'); return; } sheet.close(); await addEntry(today(), slot, I.recipeEntry(rec, k)); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); } } });
 }
@@ -137,8 +147,8 @@ function recipeSheet(slot, rec, entry, meal) {
   const sheet = openSheet({ title: esc(rec.name), body, actions: {
     k: (el) => { k = Number(el.dataset.v); sheet.update(body); },
     ok: async () => { sheet.close(); await saveDay((x) => {
-      if (meal || free) x.meals = { ...(x.meals || {}), [slot]: { ...(meal || { status: 'eaten', r: rec.id, at: Date.now() }), k } };
-      else { const e = { ...I.recipeEntry(rec, k), slot, id: entry?.id || uid(), at: entry?.at || Date.now() }; const l = x.food || []; x.food = entry ? l.map((y) => (y.id === e.id ? e : y)) : [...l, e]; } }, 'Noté'); },
+      if (meal || free) x.meals = { ...(x.meals || {}), [slot]: { ...(meal || I.eatenMeal(rec.id)), k } };
+      else { const e = { ...I.recipeEntry(rec, k), ...I.where(slot), id: entry?.id || uid(), at: entry?.at || Date.now() }; const l = x.food || []; x.food = entry ? l.map((y) => (y.id === e.id ? e : y)) : [...l, e]; } }, 'Noté'); },
     del: async () => { sheet.close(); await saveDay((x) => { if (meal) { x.meals = { ...x.meals }; delete x.meals[slot]; } else x.food = (x.food || []).filter((y) => y.id !== entry.id); }, 'Retiré'); },
   } });
 }
@@ -158,13 +168,13 @@ export const foodActions = {
   fdNote(el) { const s = el.dataset.s; const sheet = openSheet({ title: `Note : ${LONG[s].toLowerCase()}`, body: `<textarea class="input" id="fd-t" rows="4" maxlength="500" aria-label="Note" placeholder="Avec qui, où, ta faim, ce que tu veux retenir…">${esc(shown.day.foodNotes?.[s] || '')}</textarea><button class="btn block" style="margin-top:14px" data-a="ok">Enregistrer</button>`, actions: {
     ok: async () => { const v = document.getElementById('fd-t').value.trim(); sheet.close(); await saveDay((x) => { x.foodNotes = { ...(x.foodNotes || {}) }; if (v) x.foodNotes[s] = v; else delete x.foodNotes[s]; }, v ? 'Note enregistrée' : 'Note effacée'); } } }); },
   async fdEdit(el) {
-    const e = (shown.day.food || []).find((x) => x.id === el.dataset.id); if (!e) return; if (e.r && R[e.r]) { recipeSheet(e.slot, R[e.r], e); return; }
-    if (e.d) { dishSheet(snapshot(e), { entry: e, okLabel: 'Enregistrer', onOk: (x) => put(e.slot, { ...x, fv: Math.round((e.fv || 0) * (x.k / e.k)) }, e), onDel: () => drop(e) }); return; }
+    const e = (shown.day.food || []).find((x) => x.id === el.dataset.id); if (!e) return; if (e.r && R[e.r]) { recipeSheet(I.courseOf(e), R[e.r], e); return; }
+    if (e.d) { dishSheet(snapshot(e), { entry: e, okLabel: 'Enregistrer', onOk: (x) => put(I.courseOf(e), { ...x, fv: Math.round((e.fv || 0) * (x.k / e.k)) }, e), onDel: () => drop(e) }); return; }
     if (e.f?.startsWith('c:')) await loadTable().catch(() => {});
     const food = findFood(e.f) || { id: e.f || 'x', name: e.name, cat: 'perso', custom: true, portions: [], v: I.KEYS.map((k) => (e.n[k] == null || (e.n.part?.includes(k) && !e.n[k]) ? null : (e.n[k] / (e.g || 100)) * 100)) };
-    amountSheet(food, { entry: e, okLabel: 'Enregistrer', onOk: (x) => put(e.slot, x, e), onDel: () => drop(e) });
+    amountSheet(food, { entry: e, okLabel: 'Enregistrer', onOk: (x) => put(I.courseOf(e), x, e), onDel: () => drop(e) });
   },
-  fdMeal(el) { const s = el.dataset.s; const m = shown.day.meals[s]; if (m.nut) { recipeSheet(s, { id: m.r, name: m.text, nut: m.nut }, null, m); return; } if (R[m.r]) { recipeSheet(s, R[m.r], null, m); return; }
+  fdMeal(el) { const s = el.dataset.s; const m = shown.day.meals[s]; if (m.nut) { recipeSheet(s, { id: m.r, name: m.text, nut: m.nut }, null, m); return; } if (R[m.r]) { recipeSheet(s, { id: m.r, name: R[m.r].name, nut: I.mealNut(m) }, null, m); return; }
     const sheet = openSheet({ title: esc(m.text || 'Repas'), body: `<p class="muted">Quelle taille, à peu près ?</p><div class="chips wrap">${Object.entries(I.SIZES).map(([k, v]) => `<button class="chip" data-a="v" data-v="${k}" aria-pressed="${m.size === k}">${v.label}</button>`).join('')}</div><button class="btn danger block" style="margin-top:20px" data-a="del">Retirer du journal</button>`, actions: {
       v: async (b) => { sheet.close(); await saveDay((x) => { x.meals = { ...x.meals, [s]: { ...x.meals[s], size: b.dataset.v } }; }, 'Noté'); },
       del: async () => { sheet.close(); await saveDay((x) => { x.meals = { ...x.meals }; delete x.meals[s]; }, 'Retiré'); } } }); },

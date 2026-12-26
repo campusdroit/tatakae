@@ -297,7 +297,7 @@ export async function composeView(query = {}) {
       <div class="field"><label for="co-a">J’ai pour ces courses (€)</label><input id="co-a" class="input" inputmode="decimal" placeholder="Ex. 20" data-c="coAmount" value="${draft.amount == null ? '' : esc(String(draft.amount).replace('.', ','))}"></div>
       <div class="row between"><b>Nombre de personnes</b><div class="stepper"><button data-a="coPeople" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${p.people || 1}</span><button data-a="coPeople" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div></section>
     ${sec('Repas hors de chez toi', `<p class="muted">${outs ? `${many(outs, 'repas', 'repas')} au CROUS, à l’extérieur ou libre${outs > 1 ? 's' : ''} : rien à acheter pour ${outs > 1 ? 'eux' : 'lui'}.` : 'CROUS, restaurant, famille… Indique-les pour ne rien acheter en trop.'}</p><a class="txt-btn" href="#/nutrition/planning">Modifier dans le planning${icon('right')}</a>`)}
-    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations et desserts', '', p.snacks], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco'], ['coEco', 'Regrouper les produits proches', 'Un seul type de pâtes ou de riz, par exemple.', draft.eco]].map(([k, l, s, on]) => `<div class="row between" style="padding:8px 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
+    ${sec('Options', `${[['coBreakfast', 'Petits-déjeuners', '', p.breakfast], ['coSnacks', 'Collations', '', p.snacks], ['coDesserts', 'Un dessert au déjeuner et au dîner', '', p.desserts], ['coTier', 'Compter en premiers prix', 'Sinon, au prix médian, marques comprises.', draft.tier === 'eco'], ['coEco', 'Regrouper les produits proches', 'Un seul type de pâtes ou de riz, par exemple.', draft.eco]].map(([k, l, s, on]) => `<div class="row between" style="padding:8px 0"><div class="grow"><b>${l}</b>${s ? `<div class="hint">${s}</div>` : ''}</div>${switchInput(k, on, l)}</div>`).join('')}
       <a class="txt-btn" href="#/nutrition/placards">Mes placards : ${many(Object.keys(state.pantry).length, 'aliment')}${icon('right')}</a>`)}
     <button class="btn block" style="margin-top:14px" data-a="coGo" data-m="adapt">Partir de mes menus prévus</button><button class="btn block secondary" style="margin-top:10px" data-a="coGo" data-m="fresh">Partir de zéro</button></div>
     <div id="offer">${offer ? offerView(c) : ''}</div></div>`);
@@ -306,7 +306,7 @@ const draftCx = (c) => ({ ...c.cx, eco: draft.eco, tier: draft.tier, memo: new M
 function offerView(c) {
   const o = offer; const cx = draftCx(c); const list = S.buildList(awake(o.plan), c.dates, c.weekDates, cx); const t = S.totals(list); const left = o.budget - t.est; const sh = S.shared(list).slice(0, 4);
   const fits = left >= -0.005; const hints = [];
-  if (!fits) { if (state.profile.snacks) hints.push('retirer les collations'); hints.push('noter ce que tu as déjà dans Mes placards', 'ajouter un repas pris ailleurs'); if (draft.tier !== 'eco') hints.push('compter en premiers prix'); }
+  if (!fits) { if (state.profile.snacks) hints.push('retirer les collations'); if (state.profile.desserts) hints.push('retirer les desserts'); hints.push('noter ce que tu as déjà dans Mes placards', 'ajouter un repas pris ailleurs'); if (draft.tier !== 'eco') hints.push('compter en premiers prix'); }
   return `${sec(fits ? 'Ça tient dans ton budget' : 'Au plus près de ton budget', `
     <div class="facts" style="margin:0 0 14px"><div><b class="num">${money(o.budget)}</b><span class="subtle">budget</span></div><div><b class="num">${money(t.est)}</b><span class="subtle">estimé</span></div><div><b class="num">${fits ? money(left) : `+${money(-left)}`}</b><span class="subtle">${fits ? 'restant' : 'en plus'}</span></div></div>
     ${fits ? '' : `<p class="note" style="margin-bottom:12px"><span>Je n’ai pas trouvé mieux sans réduire les portions, et je préfère te le dire. Tu peux ${hints.slice(0, -1).join(', ')} ou ${hints[hints.length - 1]}.</span></p>`}
@@ -315,7 +315,7 @@ function offerView(c) {
     ${sh.length ? `<p class="muted">Servent plusieurs fois : ${esc(sh.map((l) => l.name.toLowerCase()).join(', '))}.</p>` : ''}
     ${o.mode === 'adapt' ? `<p class="muted">${o.changed.length ? `${many(o.changed.length, 'repas', 'repas')} modifié${o.changed.length > 1 ? 's' : ''} par rapport à tes menus.` : 'Tes menus prévus conviennent déjà.'}</p>` : ''}
     <button class="btn block" data-a="coAdopt">Adopter ces menus et la liste</button><button class="btn block secondary" style="margin-top:10px" data-a="coGo" data-m="fresh">Autre proposition</button>`)}
-    ${c.dates.map((d) => { const day = o.plan.days[d] || {}; const ss = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => day[s]); return !ss.length ? '' : sec(`${dayName(d)} ${parse(d).getDate()}`, ss.map((s) => { const m = day[s]; const r = R[m.r]; const at = `${d}|${s}`; const pc = r && S.portionCost(r, cx); const on = locked.has(at);
+    ${c.dates.map((d) => { const day = o.plan.days[d] || {}; const ss = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => day[s]); return !ss.length ? '' : sec(`${dayName(d)} ${parse(d).getDate()}`, ss.map((s) => { const m = day[s]; const r = R[m.r]; const at = `${d}|${s}`; const pc = r && S.portionCost(r, cx); const on = locked.has(at);
       return `<div class="line">${r ? plate(r.id) : emptyPlate()}<div class="grow"><div class="subtle num">${SLOTS[s].label}${m.leftover ? ', restes' : pc ? `, env. ${money(pc.cost)} la portion${pc.unknown ? ' (incomplet)' : ''}` : ''}</div><div class="nm">${r ? `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>` : esc(m.text || 'Libre')}</div></div>
         ${r?.dish ? '<span class="tag">Ton plat</span>' : r ? `<button class="chip" data-a="coLock" data-k="${at}" aria-pressed="${on}" aria-label="Garder ${esc(r.name)}">${on ? 'Gardé' : 'Garder'}</button>${m.leftover ? '' : `<button class="icon-btn ghost" data-a="coSwap" data-k="${at}" aria-label="Remplacer ${esc(r.name)}">${icon('refresh')}</button>`}` : ''}</div>`; }).join('')); }).join('')}
     ${sourceNote()}`;
@@ -408,6 +408,7 @@ export const shoppingChanges = {
   async shEco(el) { await saveSettings({ shopEco: el.checked }); app.refresh(); },
   coAmount(el) { draft.amount = num(el.value); },
   async coBreakfast(el) { await saveProfile({ breakfast: el.checked }); offer = null; app.refresh(); },
+  async coDesserts(el) { await saveProfile({ desserts: el.checked }); offer = null; app.refresh(); },
   async coSnacks(el) { await saveProfile({ snacks: el.checked }); offer = null; app.refresh(); },
   coTier(el) { draft.tier = el.checked ? 'eco' : 'std'; app.refresh(); },
   coEco(el) { draft.eco = el.checked; app.refresh(); },

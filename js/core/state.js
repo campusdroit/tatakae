@@ -5,6 +5,7 @@ import { setAvatar } from '../art/avatar.js';
 import { db, kvGet, kvSet, uid } from './db.js';
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS, DEFAULT_HABITS, DEFAULT_WEEKLY_GOALS } from '../data/defaults.js';
 import { adaptedWeekPlan, keptMeals } from '../data/planner.js';
+import { keepPortions } from './meals.js';
 import { registerCustom } from '../data/exercises.js';
 import { weekStart, today } from './dates.js';
 import { assess } from './energy.js';
@@ -174,7 +175,7 @@ export async function getWeekPlan(k) {
     plan = adaptedWeekPlan(ws, state.profile, state.settings, '', null, await targetNow());
     await db.put('plans', plan);
   }
-  return plan;
+  return keepPortions(plan);
 }
 export async function regenerateWeekPlan(k) {
   const ws = weekStart(k);

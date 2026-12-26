@@ -53,7 +53,9 @@ export const FILTERS = [
   ['japan', 'Cuisine japonaise', (r) => r.cuisine === 'japon'], ['asia', 'Cuisine asiatique', (r) => !!r.cuisine],
   ['soup', 'Ramen et soupes', (r) => /ramen|soupe|veloute|velouté|minestrone/i.test(r.name)], ['noodle', 'Nouilles', (r) => traits(r).noodle],
   ['treat', 'Plaisir', (r) => r.tags.includes('plaisir')], ['slow', 'Plus élaborées', (r) => r.level === 'élaboré'],
-  ['morning', 'Petit-déjeuner', (r) => r.kind.includes('breakfast')], ['sweet', 'Collations et desserts', (r) => r.kind.includes('snack') || r.kind.includes('dessert')],
+  ['morning', 'Petit-déjeuner', (r) => r.kind.includes('breakfast')], ['sweet', 'Collations', (r) => r.kind.includes('snack')], ['dessert', 'Desserts', (r) => r.kind.includes('dessert')],
+  ['simple', 'Très simples', (r, o) => !r.kind.includes('meal') && cookTime(r, o.time) <= 5], ['home', 'Faits maison', (r) => !r.kind.includes('meal') && r.time > 5], ['fruit', 'Aux fruits', (r) => !r.kind.includes('meal') && r.balance.includes('fruits')],
+  ['dairy', 'Laitages', (r) => !r.kind.includes('meal') && ['yaourt', 'yaourt-fruits', 'skyr', 'fromage-blanc'].some((x) => traits(r).ids.has(x))], ['choco', 'Au chocolat', (r) => !r.kind.includes('meal') && ['chocolat', 'cacao'].some((x) => traits(r).ids.has(x))],
 ];
 export const FILTER = Object.fromEntries(FILTERS.map((f) => [f[0], f]));
 export const REFINE = {
@@ -63,9 +65,9 @@ export const REFINE = {
   place: ['Où acheter', [['super', 'Tout au supermarché'], ['asie', 'Avec un passage en épicerie asiatique']], (r, v) => traits(r).trip === (v === 'asie')],
 };
 export const SORTS = { mix: 'Au choix', price: 'Moins chères', time: 'Plus rapides', prot: 'Plus de protéines' };
-// o : { cost(r), time(r), ok(r) } ; moment : 'lunch' | 'dinner' | 'other' ; on : clés de FILTERS ; refine : { clé de REFINE : valeur }
+// o : { cost(r), time(r), ok(r) } ; moment : 'lunch' | 'dinner' | 'dessert' | 'other' ; on : clés de FILTERS ; refine : { clé de REFINE : valeur }
 export function browse({ moment, on = [], refine = {}, sort = 'mix' }, o) {
-  const at = { lunch: isLunch, dinner: isDinner, other: (r) => !r.kind.includes('meal') }[moment];
+  const at = { lunch: isLunch, dinner: isDinner, dessert: (r) => r.kind.includes('dessert'), other: (r) => r.kind.includes('breakfast') || r.kind.includes('snack') }[moment];
   const list = RECIPES.filter((r) => o.ok(r) && (!at || at(r)) && on.every((k) => FILTER[k][2](r, o)) && Object.entries(refine).every(([k, v]) => !v || REFINE[k][2](r, v, o)));
   const by = { price: (a, b) => (o.cost(a).unknown ? 1 : 0) - (o.cost(b).unknown ? 1 : 0) || o.cost(a).cost - o.cost(b).cost, time: (a, b) => cookTime(a, o.time) - cookTime(b, o.time), prot: (a, b) => recipeNut(b.id).prot - recipeNut(a.id).prot }[sort];
   return by ? [...list].sort(by) : list;

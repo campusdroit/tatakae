@@ -9,7 +9,7 @@ import { smallWins } from '../core/wins.js';
 import { stepsCard } from './health.js';
 import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motivation.js';
 import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
-import { R, SLOTS } from '../data/recipes.js';
+import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
 import { eatenMeal } from '../core/intake.js';
 import { landscape, moment, glass, rise } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
@@ -51,7 +51,7 @@ function summary(planned, done, dayPlan, slot) {
 // Aujourd'hui en un regard : ce qui est fait et ce qui reste. Les mêmes données que plus bas, sans nouveau calcul ni score.
 function daySummary(planned, done, day, dayPlan) {
   const off = paused('seances'); const quiet = paused('quotidien'); const min = done.reduce((s, w) => s + (w.minutes || 0), 0); const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0;
-  const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const slots = Object.keys(dayPlan); const ate = slots.filter((s) => day.meals?.[s]?.status).length;
+  const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const slots = Object.keys(dayPlan).filter((s) => !MEAL_OF[s]); const ate = slots.filter((s) => day.meals?.[s]?.status).length;
   const third = list.length ? { l: 'Habitudes', a: ticks, b: list.length } : { l: 'Repas notés', a: ate, b: slots.length };
   const rows = [
     { l: 'Bouger', c: 'var(--coral)', v: done.length ? 1 : 0, t: done.length ? `${min || '—'}<small> min</small>` : off ? '<small>En pause</small>' : planned ? '<small>Prévu, à ton rythme</small>' : '<small>Jour de repos</small>' },
@@ -94,7 +94,7 @@ function session(planned, done, away) {
 }
 
 function meals(dayPlan, day, slot) {
-  const slots = ['breakfast', 'lunch', 'snack', 'dinner'].filter((s) => dayPlan[s]);
+  const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dayPlan[s]);
   if (!slots.length) return '';
   const m = slot && dayPlan[slot]; const r = m && R[m.r];
   const lead = m ? `<div class="lead-meal"><a class="next-meal" href="#/nutrition${r ? `/recette/${r.id}` : ''}">

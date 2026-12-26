@@ -1,7 +1,7 @@
 // Repas hors du planning cuisiné : CROUS, restaurant, commande… et statuts du planning.
 // Un tel repas reste dans les menus : { custom, place, text, note?, price?, prev? }.
 // `prev` garde la recette prévue, pour pouvoir revenir en arrière d'un geste.
-import { R } from '../data/recipes.js';
+import { R, DESSERT_OF } from '../data/recipes.js';
 import { sourceOf, leftoversOf, setMeal } from './shopping.js';
 import { paused } from './pause.js';
 
@@ -52,6 +52,15 @@ export function awake(plan) {
 
 const portions = (m) => m.n || R[m.r]?.servings || 1; // un plat personnel a pu être supprimé
 
+// Menu enregistré quand une recette donnait plus de portions : si des restes sont prévus, on cuisine de quoi les tenir
+export function keepPortions(plan) {
+  for (const [d, day] of Object.entries(plan.days)) for (const s of ['lunch', 'dinner']) {
+    const m = day[s]; if (!R[m?.r] || m.leftover || m.p || m.n) continue;
+    const need = 1 + leftoversOf(plan, d, s).length; if (need > R[m.r].servings) m.n = need;
+  }
+  return plan;
+}
+
 // « Je mange à l'extérieur » : les autres repas ne bougent pas.
 export function goOut(plan, date, slot, place, extra = {}) {
   plan.days[date] ||= {}; const old = plan.days[date][slot];
@@ -63,13 +72,15 @@ export function goOut(plan, date, slot, place, extra = {}) {
     const left = leftoversOf(plan, date, slot); const first = left[0];
     if (first) plan.days[first[0]][first[1]] = { r: old.r, n: left.length, from: `${date}|${slot}` };
   }
+  // Le dessert prévu à la maison attend avec le repas : il revient si la personne rentre manger
+  const z = DESSERT_OF[slot]; if (place !== 'maison' && plan.days[date][z]) { meal.prevDessert = plan.days[date][z]; delete plan.days[date][z]; }
   plan.days[date][slot] = meal;
 }
 
 // « Finalement, je mange chez moi » : remet la recette prévue, sinon un repas simple
 export function comeHome(plan, date, slot, filler) {
   const m = plan.days[date]?.[slot]; if (!m?.custom) return;
-  const { prev } = m; delete plan.days[date][slot];
+  const { prev, prevDessert } = m; delete plan.days[date][slot]; const z = DESSERT_OF[slot]; if (prevDessert && !plan.days[date][z]) plan.days[date][z] = prevDessert;
   if (!prev?.r || !R[prev.r]) { const r = filler?.(); if (r) setMeal(plan, date, slot, { r: r.id }); return; }
   plan.days[date][slot] = { ...prev };
   if (prev.leftover) {

@@ -1,16 +1,16 @@
 // Moteur des courses : regroupement, placards, prix, enseignes et menus selon le budget.
 // Fonctions pures (aucun affichage, aucun réseau) : la liste est recalculée à partir des
 // menus à chaque affichage, donc recettes, liste et budget restent toujours d'accord.
-import { RECIPES, R, isFor, AISLES } from '../data/recipes.js';
+import { RECIPES, R, isFor, inSeason, MEAL_OF, AISLES } from '../data/recipes.js';
 import { ING, norm, resolve, idsFor, parts, toBase, gramsOf, parseEntry } from '../data/ingredients.js';
 import { PRICES, PRICE_META } from '../data/prices.js';
 import { PRICES_ASIA, ASIA_META } from '../data/prices-asie.js';
 import { ASIA, onlyAsia } from '../data/asia.js';
-import { addDays, diffDays, jsDay } from './dates.js';
+import { addDays, diffDays, jsDay, today } from './dates.js';
 import { planGap } from './intake.js';
 import { limits, budgetLevel, over } from './mix.js';
 
-const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+const SLOTS = ['breakfast', 'lunch', 'lunchDessert', 'dinner', 'dinnerDessert', 'snack']; const MAIN = ['lunch', 'dinner'];
 const EPS = 1e-6;
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -234,9 +234,9 @@ export function setMeal(plan, date, slot, meal, { filler, spread = false, free =
   return freed.length;
 }
 
-export function candidates(slot, profile) {
-  const kind = slot === 'breakfast' ? ['breakfast'] : slot === 'snack' ? ['snack', 'dessert'] : ['meal'];
-  return RECIPES.filter((r) => kind.some((k) => r.kind.includes(k)) && r.solo !== false && isFor(r, profile));
+export function candidates(slot, profile, date = today()) {
+  const kind = MEAL_OF[slot] ? 'dessert' : slot === 'breakfast' || slot === 'snack' ? slot : 'meal';
+  return RECIPES.filter((r) => r.kind.includes(kind) && r.solo !== false && isFor(r, profile) && inSeason(r, date));
 }
 
 // Coût des courses d'un menu, compte tenu des placards et de ce qui est déjà acheté
@@ -250,7 +250,7 @@ export function cheaper(plan, dates, weekDates, cx, profile, only) {
     const m = plan.days[date]?.[slot]; const at = `${date}|${slot}`;
     if (!m?.r || m.leftover || cx.away?.has(at) || cx.eaten?.has(at) || (only && at !== only)) continue;
     const portions = R[m.r]?.servings || 1;
-    const alts = candidates(slot, profile).filter((r) => r.id !== m.r && (portions === 1 || slot === 'breakfast' || slot === 'snack' || r.servings >= portions)).map((r) => {
+    const alts = candidates(slot, profile).filter((r) => r.id !== m.r && (portions === 1 || !MAIN.includes(slot) || r.servings >= portions)).map((r) => {
       const p = clone(plan); setMeal(p, date, slot, { r: r.id }); const t = planCost(p, dates, weekDates, cx); return { r: r.id, save: now - t.est, unknown: t.unknown };
     }).filter((x) => x.save > 0.3).sort((a, b) => a.unknown - b.unknown || b.save - a.save);
     if (alts.length) out.push({ date, slot, r: m.r, alts: alts.slice(0, 3) });
@@ -268,8 +268,10 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   for (const k of locked) { const [d, s] = k.split('|'); const src = sourceOf(p0, d, s); if (src) lock.add(`${src.date}|${src.slot}`); }
   // Un plat personnel a été placé par la personne : il ne bouge pas, ses restes non plus
   for (const d of dates) for (const s of SLOTS) if (R[p0.days[d]?.[s]?.r]?.dish) lock.add(`${d}|${s}`);
+  // Un dessert ajouté à la main reste ; l'app n'en choisit que si la personne en veut dans ses menus
+  for (const d of dates) for (const s of Object.keys(MEAL_OF)) if (p0.days[d]?.[s] && (!profile.desserts || p0.days[d][s].pin)) lock.add(`${d}|${s}`);
   const free = (d, s) => dates.includes(d) && !lock.has(`${d}|${s}`) && !cx.away?.has(`${d}|${s}`) && !cx.eaten?.has(`${d}|${s}`);
-  const pools = Object.fromEntries(SLOTS.map((s) => [s, candidates(s, profile)])); const any = (l) => l[Math.floor(rnd() * l.length)];
+  const pools = Object.fromEntries(SLOTS.map((s) => [s, candidates(s, profile, cx.today).filter((r) => !MEAL_OF[s] || r.servings === 1)])); const any = (l) => l[Math.floor(rnd() * l.length)];
   const favs = new Set(profile.favRecipes || []); const likes = (profile.likes || []).map(norm).filter(Boolean);
   const liked = Object.fromEntries(RECIPES.map((r) => { const t = ` ${norm(r.name)} ${r.ingredients.map((i) => norm(i[2])).join(' ')} `; return [r.id, likes.some((l) => t.includes(` ${l} `))]; }));
   const singles = pools.lunch.filter((r) => r.servings === 1 && r.time <= 25); const filler = () => any(singles.length ? singles : pools.lunch);
@@ -284,8 +286,8 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
     const src = sourceOf(p0, d, s); return !src || (mode === 'fresh' && free(src.date, src.slot));
   }).map((s) => [d, s]));
   clear.forEach(([d, s]) => { delete p0.days[d][s]; });
-  for (const d of dates) for (const s of ['dinner', 'lunch', 'breakfast', 'snack']) {
-    if (p0.days[d][s] || !free(d, s) || (s === 'breakfast' && !profile.breakfast) || (s === 'snack' && !profile.snacks)) continue;
+  for (const d of dates) for (const s of ['dinner', 'lunch', 'breakfast', 'snack', 'lunchDessert', 'dinnerDessert']) {
+    if (p0.days[d][s] || !free(d, s) || (s === 'breakfast' && !profile.breakfast) || (s === 'snack' && !profile.snacks) || (MEAL_OF[s] && (!profile.desserts || !p0.days[d][MEAL_OF[s]]?.r))) continue;
     const r = any(pools[s]); if (!r) continue; p0.days[d][s] = { r: r.id };
     if (r.servings > 1 && (s === 'lunch' || s === 'dinner')) { let left = r.servings - 1; for (let i = 1; i <= 2 && left; i++) { const n = addDays(d, i); if (p0.days[n] && dates.includes(n) && !p0.days[n].lunch && free(n, 'lunch')) { p0.days[n].lunch = { r: r.id, leftover: true }; left--; } } }
   }
@@ -320,7 +322,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
       cur = best; sc = bs;
     } // nouvelle passe depuis le meilleur menu trouvé
     const [d, s] = any(slots); const r = any(sc.t.est > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N) ? low[s] : pools[s]); if (!r) continue;
-    const p = copy(cur); const small = s === 'breakfast' || s === 'snack';
+    const p = copy(cur); const small = !MAIN.includes(s);
     // Petits-déjeuners et collations : reprendre le même plusieurs jours finit les paquets
     if (small && rnd() < 0.2) slots.forEach(([d2, s2]) => { if (s2 === s && rnd() < 0.7) p.days[d2][s] = { r: r.id }; });
     else { if (cur.days[d][s]?.r === r.id && !cur.days[d][s].leftover) continue; setMeal(p, d, s, { r: r.id }, { filler, spread: rnd() < 0.75, free }); }

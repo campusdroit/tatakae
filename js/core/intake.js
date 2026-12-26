@@ -5,7 +5,8 @@ import { CIQUAL } from '../data/ciqual.js';
 import { LABELS } from '../data/labels.js';
 import { FOOD } from '../data/foods.js';
 import { ING, parts, gramsOf } from '../data/ingredients.js';
-import { R } from '../data/recipes.js';
+import { R, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
+import { BEFORE } from '../data/portions-avant.js';
 import { addDays } from './dates.js';
 
 export const KEYS = ['kcal', 'prot', 'carb', 'fat', 'fib', 'sug', 'sat', 'salt'];
@@ -22,15 +23,19 @@ export const per100 = (v) => Object.fromEntries(KEYS.map((k, i) => [k, v[i] ?? n
 export const nutOf = (v, g) => scaleNut(per100(v), g / 100);
 
 // Grammes mangeables d'une unité de base, quand ce n'est pas le poids acheté (coquille, peau, jus de conserve)
-const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9 };
-export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && k !== 'pomme-de-terre' && k !== 'ail') || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais'].includes(k)));
+const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, poire: 145, orange: 140, clementine: 55, peche: 135, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9 };
+export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && k !== 'pomme-de-terre' && k !== 'ail') || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais', 'compote'].includes(k)));
+
+// Même nom, autre aliment : la recette achète des nouilles et des lasagnes sèches, le journal note le plat cuit
+const TABLE = { nouilles: 'nouilles-seches', lasagnes: 'lasagnes-seches' };
+export const tableId = (id) => TABLE[id] || id;
 
 // Et l'inverse : combien d'unités à acheter pour ce poids mangeable
 export const baseQty = (id, g) => g / (EDIBLE[id] ?? (gramsOf(ING[id]) || 1));
 
 // Ingrédients d'une recette pour toutes ses portions, en grammes mangeables, avec leurs valeurs pour 100 g.
 // v = null quand la table ne permet pas de compter l'ingrédient : c'est dit, jamais comblé.
-export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[p.id] || LABELS[p.id] || null : null; return { id: p.id, name: p.name, g, v, ...(v ? { src: CIQUAL[p.id] ? 'Ciqual' : 'Étiquettes' } : {}), fv: FV_ING.has(p.id) }; });
+export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[tableId(p.id)] || LABELS[p.id] || null : null; return { id: p.id, name: p.name, g, v, ...(v ? { src: CIQUAL[tableId(p.id)] ? 'Ciqual' : 'Étiquettes' } : {}), fv: FV_ING.has(p.id) }; });
 const cache = new Map();
 // Une portion de recette : { kcal, prot, carb, fat, fib, fv (g de fruits et légumes), missing }
 export function recipeNut(id) {
@@ -68,10 +73,15 @@ export function dishEntry(dish, t, k = 1, g = null) {
   const n = scaleNut(t.one, k); const c = `${String(Math.round(k * 100) / 100).replace('.', ',')} portion${k >= 2 ? 's' : ''}`;
   return { d: dish.id, name: dish.name || 'Mon plat', k, how: 'g', label: g ? `${Math.round(g)} g` : c, ...(g ? { g: Math.round(g) } : {}), n: r1(n), fv: Math.round(t.fv * k) };
 }
-// Repas du menu coché « Mangé ». Un plat personnel peut être modifié ou supprimé ensuite :
-// ses valeurs du jour sont donc copiées, et le passé ne bouge plus.
+// Repas du menu coché « Mangé ». Une recette ou un plat personnel peut changer ensuite : ses valeurs du
+// jour sont donc copiées (`nut` pour un plat, `pn` pour une recette), et le passé ne bouge plus.
 export function eatenMeal(r) {
-  const rec = R[r]; return { status: 'eaten', r, at: Date.now(), ...(rec?.dish ? { text: rec.name, nut: { ...r1(rec.nut), fv: Math.round(rec.nut.fv) } } : {}) };
+  const rec = R[r]; return { status: 'eaten', r, at: Date.now(), ...(rec?.dish ? { text: rec.name, nut: { ...r1(rec.nut), fv: Math.round(rec.nut.fv) } } : rec ? { pn: { ...r1(recipeNut(r)), fv: Math.round(recipeNut(r).fv) } } : {}) };
+}
+// Valeurs d'une portion d'un repas coché. Avant le 26/12/2026 elles n'étaient pas copiées : on reprend les recettes d'alors.
+export function mealNut(m) {
+  if (m.nut || m.pn) return m.nut || m.pn; const b = BEFORE[m.r];
+  return b ? { ...Object.fromEntries(KEYS.map((k, i) => [k, b[i]])), fv: b[8], part: b[9] ? b[9].split(',') : [] } : recipeNut(m.r);
 }
 // Repas sans détail (restaurant, famille…) : simple ordre de grandeur, sans protéines ni fibres
 export const SIZES = { S: { label: 'Léger', kcal: 400 }, M: { label: 'Moyen', kcal: 700 }, L: { label: 'Copieux', kcal: 1000 } };
@@ -82,17 +92,26 @@ const SIZE_ERR = 0.35; const RECIPE_ERR = 0.15;
 export const MAIN = ['breakfast', 'lunch', 'dinner'];
 export function slotIntake(day, slot) {
   const items = []; const m = day.meals?.[slot]; let unknown = 0;
-  const foods = (day.food || []).filter((e) => e.slot === slot);
-  if (m?.status === 'eaten' && (m.nut || R[m.r])) { const k = m.k || 1; const n = m.nut || recipeNut(m.r); items.push({ meal: true, r: m.r, name: m.nut ? m.text : R[m.r].name, k, n: scaleNut(n, k), fv: n.fv * k, err: RECIPE_ERR }); }
+  const foods = (day.food || []).filter((e) => e.slot === slot && !e.dessert);
+  const eaten = (x, more) => { const k = x.k || 1; const n = mealNut(x); items.push({ meal: true, r: x.r, name: x.nut ? x.text : R[x.r].name, k, n: scaleNut(n, k), fv: n.fv * k, err: RECIPE_ERR, ...more }); };
+  if (m?.status === 'eaten' && (m.nut || R[m.r])) eaten(m);
   else if (m?.status && SIZES[m.size]) items.push({ meal: true, name: m.text || 'Autre chose', size: m.size, n: { ...zero(), kcal: SIZES[m.size].kcal, part: KEYS.slice(1) }, fv: 0, err: SIZE_ERR, rough: true });
   else if (m?.status && !foods.length) unknown = 1; // noté, mais pas de quoi estimer
   for (const e of foods) items.push({ ...e, err: HOW[e.how] ?? 0.3 });
+  // Dessert du repas : compté avec lui, affiché à part. Coché depuis les menus, ou ajouté à la main (`dessert`)
+  const d = day.meals?.[DESSERT_OF[slot]]; if (d?.status === 'eaten' && (d.nut || R[d.r])) eaten(d, { dessert: true });
+  for (const e of day.food || []) if (e.dessert && e.slot === slot) items.push({ ...e, err: HOW[e.how] ?? 0.3 });
   return { items, unknown, ...items.reduce((a, x) => { add(a, x.n); a.fv += x.fv || 0; a.err += x.n.kcal * x.err; return a; }, { ...zero(), fv: 0, err: 0 }) };
 }
 export const SLOTS_ALL = ['breakfast', 'lunch', 'snack', 'dinner', 'drink'];
+// Où ranger un aliment : les mêmes, plus le dessert de chaque repas. where() donne ce qui s'enregistre.
+export const COURSES = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert', 'drink'];
+export const where = (course) => (MEAL_OF[course] ? { slot: MEAL_OF[course], dessert: true } : { slot: course });
+export const courseOf = (e) => (e.dessert ? DESSERT_OF[e.slot] : e.slot);
 export function dayIntake(day) {
   const t = { ...zero(), fv: 0, err: 0, unknown: 0, rough: false, count: 0, mains: 0 };
-  for (const s of SLOTS_ALL) { const x = slotIntake(day, s); add(t, x); t.fv += x.fv; t.err += x.err; t.unknown += x.unknown; t.count += x.items.length; if (x.items.some((i) => i.rough)) t.rough = true; if (MAIN.includes(s) && x.items.length) t.mains++; }
+  for (const s of SLOTS_ALL) { const x = slotIntake(day, s); add(t, x); t.fv += x.fv; t.err += x.err; t.unknown += x.unknown; t.count += x.items.length; if (x.items.some((i) => i.rough)) t.rough = true; if (MAIN.includes(s) && x.items.some((i) => !i.dessert)) t.mains++; // un dessert seul n'est pas un repas
+    }
   // Les erreurs vont souvent dans le même sens : elles s'additionnent, on ne les suppose pas compensées
   const e = Math.max(t.err, t.kcal * 0.1); t.lo = r50(t.kcal - e); t.hi = r50(t.kcal + e); t.level = !t.kcal ? null : e / t.kcal < 0.16 ? 'bon' : e / t.kcal < 0.24 ? 'moyen' : 'large';
   return t;
@@ -106,6 +125,7 @@ const SHARE = { breakfast: 0.22, lunch: 0.36, dinner: 0.32, snack: 0.1 };
 export function planNut(dayPlan = {}) {
   const t = { ...zero(), fv: 0, share: 0 };
   for (const s of Object.keys(SHARE)) { const n = dayPlan[s]?.r && recipeNut(dayPlan[s].r); if (n) { add(t, n); t.fv += n.fv; t.share += SHARE[s]; } }
+  for (const s of Object.values(DESSERT_OF)) { const n = dayPlan[s]?.r && recipeNut(dayPlan[s].r); if (n) { add(t, n); t.fv += n.fv; } } // le dessert fait partie du repas : pas de part en plus
   return t;
 }
 // Écart d'une journée de menus au repère (0 = dedans). Manquer pèse plus que dépasser :

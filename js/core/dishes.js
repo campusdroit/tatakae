@@ -2,7 +2,7 @@
 // donc il se recalcule sans réseau, et une mise à jour de la table ne le change pas en silence.
 // Plat : { id, name, servings, cooked (poids du plat terminé, facultatif), from (recette d'origine), items }
 // Ingrédient : { id, f, name, q, u: 'g' | 'ml', d (g par ml), v (pour 100 g, ou null), src, fv }
-import { zero, add, nutOf, scaleNut, valuesOf, recipeItems, baseQty, FV_FOOD } from './intake.js';
+import { zero, add, nutOf, scaleNut, valuesOf, recipeItems, baseQty, tableId, FV_FOOD } from './intake.js';
 import { CIQUAL_REF } from '../data/ciqual.js';
 import { ING, norm, resolve } from '../data/ingredients.js';
 import { FOOD } from '../data/foods.js';
@@ -27,7 +27,7 @@ export function itemFrom(food, q, u = 'g', id) {
 export function dishFromRecipe(rec, portions, uid) {
   const k = portions / rec.servings;
   return { id: `d:${uid()}`, name: `${rec.name}, ma version`, servings: portions, from: rec.id, items: recipeItems(rec).map((x) => ({
-    id: uid(), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.src || null, state: x.v ? stateOf(CIQUAL_REF[x.id]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
+    id: uid(), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.src || null, state: x.v ? stateOf(CIQUAL_REF[tableId(x.id)]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
 }
 
 // ---------- Menus et courses ----------
@@ -37,7 +37,7 @@ export function dishFromRecipe(rec, portions, uid) {
 // code Ciqual). Sinon l'ingrédient garde sa propre ligne, en grammes et sans prix inventé. Un poids
 // cuit reste un poids cuit : il n'est jamais converti en poids cru.
 const NOT_SAME = ['fruits-rouges', 'dinde-hachee']; // un code Ciqual voisin, mais pas le même produit
-const BY_CODE = new Map(); for (const id of Object.keys(ING)) { const c = CIQUAL_REF[id]?.[0]; if (c && !NOT_SAME.includes(id) && !BY_CODE.has(`c:${c}`)) BY_CODE.set(`c:${c}`, id); }
+const BY_CODE = new Map(); for (const id of Object.keys(ING)) { const c = CIQUAL_REF[tableId(id)]?.[0]; if (c && !NOT_SAME.includes(id) && !BY_CODE.has(`c:${c}`)) BY_CODE.set(`c:${c}`, id); }
 const EGGS = { 'oeuf-dur': 'oeuf', 'oeuf-plat': 'oeuf' };
 const AISLE = { feculents: 'epicerie', proteines: 'proteines', laitiers: 'frais', fruits: 'legumes', legumes: 'legumes', plaisir: 'epicerie', sauces: 'epicerie', boissons: 'epicerie' };
 const GROUP = [[/^(fruits|légumes) crus|herbes fraîches|^pommes de terre/, 'legumes'], [/^(boeuf|porc|poulet|dinde|agneau|gibier|abats|autres viandes|viandes|jambons|saucisse|charcuteries|poissons|mollusques|oeufs)/, 'proteines'], [/^(laits de vaches|fromage|autres fromages|yaourts|crèmes|beurres|margarines|desserts lactés)/, 'frais'], [/^(pains|viennoiseries)/, 'pain'], [/^(pâtes, riz et céréales crus|légumineuses sèches|farines|céréales de petit|fruits séchés|fruits à coque|fruits appertisés|compotes|confitures|chocolats|biscuits|épices|herbes séchées|condiments|sauces|sels|sucres|huiles)/, 'epicerie']];
@@ -57,7 +57,7 @@ export function buyParts(dish) {
 export const cookedItems = (dish) => dish.items.filter((x) => isCooked(x) && !buyId(x));
 export function asRecipe(dish) {
   const t = dishTotals(dish); const parts = buyParts(dish); const servings = t.servings;
-  return { id: dish.id, dish: true, name: dish.name || 'Plat sans nom', servings, parts, nut: { ...t.one, fv: t.fv, missing: t.missing }, kind: ['meal', 'breakfast', 'snack'], tags: [], steps: [], time: null, level: '',
+  return { id: dish.id, dish: true, name: dish.name || 'Plat sans nom', servings, parts, nut: { ...t.one, fv: t.fv, missing: t.missing }, kind: ['meal', 'breakfast', 'snack', 'dessert'], tags: [], steps: [], time: null, level: '',
     balance: [...(t.fv >= 80 ? ['legumes'] : []), ...(t.one.prot >= 15 ? ['proteines'] : [])], ingredients: dish.items.map((x) => [x.q, x.u, x.name, aisleOf(x)]) };
 }
 export function registerDishes(dishes) {

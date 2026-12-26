@@ -5,7 +5,7 @@ import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet, confirmSheet, bar } from '../core/ui.js';
-import { R, SLOTS } from '../data/recipes.js';
+import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
 import { purchases, candidates } from '../core/shopping.js';
 import { PLACES, COSTS, placeOf, statusOf, goOut, comeHome, mealSpending } from '../core/meals.js';
 import { money, num, fillerFor } from './shopping.js';
@@ -15,7 +15,7 @@ import { app } from '../app.js';
 
 let next = false;    // semaine prochaine
 let month = null;    // mois affiché dans les dépenses
-const ORDER = ['breakfast', 'lunch', 'snack', 'dinner'];
+const ORDER = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'];
 const many = (n, one, plur = `${one}s`) => `${n} ${n > 1 ? plur : one}`;
 const simple = (plan, slot) => (slot === 'lunch' || slot === 'dinner' ? fillerFor(plan) : () => candidates(slot, state.profile)[0]);
 // « Proposer d'autres menus » : on prévient avant, et on peut revenir en arrière
@@ -79,8 +79,8 @@ export async function planningView() {
     ${sec('Je mange au CROUS', `<div class="label" style="margin-bottom:8px">Le midi</div><div class="chips wrap" style="margin-bottom:16px">${chips('lunch')}</div><div class="label" style="margin-bottom:8px">Le soir</div><div class="chips wrap">${chips('dinner')}</div>
       ${kept && habit ? '<p class="hint" style="margin-top:12px">Repris chaque semaine. Tu peux changer un jour sans perdre cette habitude.</p><button class="txt-btn" data-a="plForget">Ne plus reprendre</button>'
         : any ? '<button class="txt-btn" style="margin-top:8px" data-a="plKeep">Reprendre ces jours chaque semaine</button>' : habit ? '<button class="txt-btn" style="margin-top:8px" data-a="plForget">Oublier mes jours habituels</button>' : ''}`)}
-    <div class="shop-cols">${days.map((d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}${paused('menus', d) ? ', en pause' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (s === 'breakfast' ? !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
-      return `<button class="line pl-line" data-a="outside" data-d="${d}" data-s="${s}">${R[m?.r] ? plate(m.r) : emptyPlate()}<span class="grow"><span class="subtle">${SLOTS[s].label}</span><span class="nm">${esc(log?.status === 'other' ? log.text || 'Autre chose' : mealName(m) === statusOf(m, log).label ? 'Rien à préparer' : mealName(m))}</span></span>${tag(m, log)}</button>`; }).join(''))).join('')}</div>
+    <div class="shop-cols">${days.map((d) => sec(`${dayName(d)} ${parse(d).getDate()}${d === t ? ', aujourd’hui' : ''}${paused('menus', d) ? ', en pause' : ''}`, ORDER.map((s) => { const m = plan.days[d]?.[s]; const log = recs[d].meals?.[s]; if (!m && !log && (MEAL_OF[s] || s === 'breakfast' ? MEAL_OF[s] || !state.profile.breakfast : s === 'snack' && !state.profile.snacks)) return '';
+      return `<button class="line pl-line" data-a="${MEAL_OF[s] ? 'dessert' : 'outside'}" data-d="${d}" data-s="${s}">${R[m?.r] ? plate(m.r) : emptyPlate()}<span class="grow"><span class="subtle">${SLOTS[s].label}</span><span class="nm">${esc(log?.status === 'other' ? log.text || 'Autre chose' : mealName(m) === statusOf(m, log).label ? 'Rien à préparer' : mealName(m))}</span></span>${tag(m, log)}</button>`; }).join(''))).join('')}</div>
     <section class="sec"><div class="row wrap" style="gap:4px 20px"><a class="txt-btn" href="#/nutrition/courses">Ma liste de courses${icon('right')}</a><a class="txt-btn" href="#/reglages/pause">Je pars quelques jours${icon('right')}</a><a class="txt-btn" href="#/nutrition/depenses">Mes dépenses${icon('right')}</a></div></section>`);
 }
 

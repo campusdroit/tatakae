@@ -43,9 +43,9 @@ export const NEEDS = {
     v(['plaques', 'microondes'], 'Micro-ondes et poêle'),
     v(['plaques'], 'Tout aux plaques', { time: 30, set: { 0: 'Coupe les pommes de terre en fines rondelles, cuis-les 6 à 8 min dans l’eau bouillante salée, puis égoutte-les bien.' } })] },
   'pizza-tortilla': { v: [
-    v(['plaques'], 'À la poêle', { set: { 2: 'Cuis à la poêle couverte 6 à 8 min à feu moyen, jusqu’à ce que le fromage fonde.' } }),
-    v(['four'], 'Au four', { time: 15, set: { 2: 'Cuis environ 8 min au four préchauffé à 200 °C.' } }),
-    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis 5 à 7 min à 180 °C. Bloque les bords de la tortilla avec la garniture pour qu’elle ne se soulève pas.' } })] },
+    v(['plaques'], 'À la poêle', { set: { 2: 'Cuis-les une à la fois à la poêle couverte, 6 à 8 min à feu moyen, jusqu’à ce que le fromage fonde.' } }),
+    v(['four'], 'Au four', { time: 15, set: { 2: 'Cuis les deux environ 8 min au four préchauffé à 200 °C.' } }),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis-les une à la fois, 5 à 7 min à 180 °C. Bloque les bords de la tortilla avec la garniture pour qu’elle ne se soulève pas.' } })] },
   'pizza-maison': { v: [
     v(['four'], 'Au four', { set: { 3: 'Cuis 15 à 18 min au four préchauffé à 220 °C.' } }),
     v(['plaques'], 'À la poêle', { set: { 1: 'Divise la pâte en deux et étale deux petites pizzas de la taille de ta poêle.', 2: 'Cuis une pâte 3 min à feu moyen dans une poêle huilée, retourne-la, puis garnis le côté doré.', 3: 'Couvre et poursuis à feu doux 7 à 8 min, jusqu’à ce que le fromage fonde et que la pâte soit cuite. Recommence avec la deuxième.' } }),
@@ -55,10 +55,21 @@ export const NEEDS = {
     v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Verse dans un petit plat qui tient dans le panier, parsème d’emmental et cuis 8 à 10 min à 180 °C. En deux fois si besoin.' } }),
     v(['plaques'], 'À la poêle', { time: 30, set: { 3: 'Remets tout dans la poêle, parsème d’emmental, couvre et laisse fondre 5 min à feu doux. Pas de croûte dorée, mais bien coulant.' } })] },
   'patates-fromage-blanc': { v: [
-    v(['microondes', 'plaques'], 'Au micro-ondes', { set: { 1: 'Cuis l’œuf dur 9 min dans l’eau bouillante.' } }),
-    v(['plaques'], 'Aux plaques', { time: 30, set: { 0: 'Coupe les pommes de terre en gros morceaux et cuis-les 15 à 20 min dans l’eau bouillante salée.', 1: 'Cuis l’œuf 9 min dans la même casserole.' } }),
-    v(['airfryer'], 'À l’air fryer', { time: 40, set: { 0: 'Pique les pommes de terre et cuis-les 30 à 35 min à 200 °C, jusqu’à ce qu’un couteau s’y enfonce sans résister.', 1: 'Pose l’œuf dans le panier et cuis-le 11 à 13 min à 150 °C, puis passe-le sous l’eau froide.' } })] },
+    v(['microondes', 'plaques'], 'Au micro-ondes', { set: { 1: 'Cuis les œufs durs 9 min dans l’eau bouillante.' } }),
+    v(['plaques'], 'Aux plaques', { time: 30, set: { 0: 'Coupe les pommes de terre en gros morceaux et cuis-les 15 à 20 min dans l’eau bouillante salée.', 1: 'Cuis les œufs 9 min dans la même casserole.' } }),
+    v(['airfryer'], 'À l’air fryer', { time: 45, set: { 0: 'Pique les pommes de terre et cuis-les 35 à 40 min à 200 °C, jusqu’à ce qu’un couteau s’y enfonce sans résister.', 1: 'Pose les œufs dans le panier et cuis-les 11 à 13 min à 150 °C, puis passe-les sous l’eau froide.' } })] },
   'mug-cake': { v: [v(['microondes'], 'Au micro-ondes')] },
+
+  // Desserts (js/data/desserts.js)
+  ...Object.fromEntries(['skyr-miel', 'yaourt-compote', 'yaourt-aux-fruits', 'compote-simple', 'carres-chocolat', 'pomme-chocolat', 'poire-yaourt', 'banane-yaourt-choco', 'clementines', 'orange-cannelle', 'fb-peche', 'fb-fraises'].map((id) => [id, { v: [NONE] }])),
+  'pomme-poelee': { v: [PAN, v(['microondes'], 'Au micro-ondes', { time: 7, set: { 1: 'Mets-la dans un bol avec le beurre et la cannelle, couvre sans fermer et cuis 2 à 3 min à 750 W.', 2: 'Ajoute le miel, mélange, et verse les pommes chaudes sur le yaourt froid.' } })] },
+  'banane-poelee': { v: [PAN] }, 'semoule-lait': { v: [PAN] },
+  'compote-maison': { v: [PAN, v(['microondes'], 'Au micro-ondes', { time: 15, set: { 1: 'Mets-les dans un saladier avec 40 ml d’eau et la cannelle. Couvre sans fermer et cuis 6 à 7 min à 750 W, en remuant à mi-cuisson.' } })] },
+  'mousse-yaourt-choco': { v: [v(['microondes'], 'Au micro-ondes'), v(['plaques'], 'Au bain-marie', { set: { 0: 'Sors les yaourts du frigo 10 min avant. Fais fondre le chocolat au bain-marie, à feu doux.' } })] },
+  'clafoutis-ramequin': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 30, set: { 2: 'Cuis 15 à 18 min à 160 °C : le centre doit être pris.' } }),
+    v(['microondes'], 'Au micro-ondes', { time: 14, set: { 2: 'Cuis un ramequin à la fois, 2 min à 750 W, puis par tranches de 20 s : le centre doit être pris. Moelleux, mais pas doré.' } })] },
 
   // Recettes plaisir (js/data/treats.js)
   'cookies-chocolat': { v: [
@@ -102,7 +113,7 @@ export const NEEDS = {
     v(['microondes'], 'Au micro-ondes', { set: { 0: 'Chauffe le lait 1 min 30 au micro-ondes dans un grand mug, sans le faire bouillir.', 1: 'Ajoute le chocolat en morceaux, le cacao et le sucre. Attends 1 min, puis fouette.', 2: 'Remets 30 s, fouette encore pour le rendre bien lisse et sers aussitôt.' } })] },
   'burger-maison': { v: [
     v(['plaques'], 'À la poêle'),
-    v(['airfryer'], 'À l’air fryer', { set: { 1: 'Cuis les steaks 9 à 12 min à 190 °C, en les retournant à mi-cuisson : ils doivent être cuits à cœur, plus roses au centre.', 2: 'Pose le cheddar sur les steaks et laisse fondre 1 min dans l’appareil éteint.', 3: 'Fais dorer les pains 1 à 2 min à 180 °C.' } })],
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 1: 'Cuis les steaks 9 à 12 min à 190 °C, en les retournant à mi-cuisson : ils doivent être cuits à cœur, plus roses au centre.', 2: 'Pose le cheddar sur les steaks et laisse fondre 1 min dans l’appareil éteint.', 3: 'Fais dorer les pains 1 à 2 min à 180 °C.' } })],
   aid: { grillepain: 'Les pains peuvent dorer au grille-pain s’ils y passent.' } },
   'croque-monsieur': { v: [
     v(['plaques'], 'À la poêle'),
@@ -110,12 +121,12 @@ export const NEEDS = {
     v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis 6 à 8 min à 180 °C, en les retournant à mi-cuisson. Fixe le pain du dessus avec un pic en bois.' } })] },
   'mac-cheese': { v: [PAN] }, 'pates-carbonara': { v: [PAN] }, 'pates-bolognaise': { v: [PAN] },
   'poulet-croustillant': { v: [
-    v(['four'], 'Au four'),
-    v(['airfryer'], 'À l’air fryer', { time: 30, set: { 3: 'Pose les morceaux sans les superposer, avec un filet d’huile. Cuis 10 à 12 min à 190 °C, en les retournant à mi-cuisson : le centre doit être bien blanc.' } }),
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 30, set: { 3: 'Pose les morceaux sans les superposer, avec un filet d’huile. Cuis 10 à 12 min à 190 °C, en les retournant à mi-cuisson : le centre doit être bien blanc.' } }),
     v(['plaques'], 'À la poêle', { time: 30, set: { 3: 'Fais-les dorer dans l’huile à feu moyen, 4 à 5 min par face : le centre doit être bien blanc.' } })] },
   'potatoes-lardons': { v: [
     v(['four', 'plaques'], 'Au four'),
-    v(['airfryer'], 'À l’air fryer', { time: 35, set: { 1: 'Cuis-les 18 à 22 min à 200 °C, en secouant le panier deux fois.', 2: 'Ajoute les lardons dans le panier les 8 dernières minutes : ils doivent être bien cuits.', 3: 'Verse dans un petit plat, parsème de cheddar et remets 2 min à 180 °C.' } }),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 35, set: { 1: 'Cuis-les 18 à 22 min à 200 °C, en secouant le panier deux fois.', 2: 'Ajoute les lardons dans le panier les 8 dernières minutes : ils doivent être bien cuits.', 3: 'Verse dans un petit plat, parsème de cheddar et remets 2 min à 180 °C.' } }),
     v(['plaques'], 'À la poêle', { time: 35, set: { 1: 'Cuis-les 5 min dans l’eau bouillante, égoutte bien, puis fais-les dorer 12 à 15 min dans l’huile à feu moyen.', 3: 'Remets les lardons avec les pommes de terre, parsème de cheddar, couvre et laisse fondre 2 min.' } })] },
   quesadillas: { v: [
     v(['plaques'], 'À la poêle'),
@@ -123,7 +134,7 @@ export const NEEDS = {
   'veloute-carotte': { v: [
     v(['plaques', 'mixeur'], 'À la casserole'),
     v(['plaques'], 'Sans mixeur, à l’ancienne', { set: { 3: 'Hors du feu, écrase les légumes à la fourchette ou au presse-purée, puis ajoute la crème. C’est une soupe épaisse et rustique plutôt qu’un velouté lisse.' } }),
-    v(['thermomix'], 'Au Thermomix', { set: { 1: 'Mets l’oignon, les carottes, les pommes de terre, 700 ml d’eau et le bouillon dans le bol, sans dépasser le repère maximum.', 2: 'Cuis 25 min à 100 °C, vitesse 1 : les légumes doivent s’écraser sans effort.', 3: 'Ajoute la crème, puis mixe 1 min en montant doucement jusqu’à la vitesse 8, couvercle et gobelet en place.' } })] },
+    v(['thermomix'], 'Au Thermomix', { set: { 1: 'Mets l’oignon, les carottes, les pommes de terre, les haricots rincés, 700 ml d’eau et le bouillon dans le bol, sans dépasser le repère maximum.', 2: 'Cuis 25 min à 100 °C, vitesse 1 : les légumes doivent s’écraser sans effort.', 3: 'Ajoute la crème, puis mixe 1 min en montant doucement jusqu’à la vitesse 8, couvercle et gobelet en place.' } })] },
   // Plats de js/data/meals.js
   ...Object.fromEntries(['pates-champignons-ricotta', 'omelette-legumes-fromage', 'galettes-courgettes', 'pates-tomate-mozzarella', 'couscous-legumes', 'haricots-blancs-gratines',
     'ramen-miso', 'ramen-poulet', 'yaki-udon', 'yakisoba', 'udon-curry', 'okonomiyaki', 'gyozas-maison', 'nouilles-cacahuete', 'pates-sardines', 'coquillettes-jambon', 'poulet-moutarde'].map((id) => [id, { v: [PAN] }])),
@@ -131,15 +142,15 @@ export const NEEDS = {
   'quiche-legumes': { v: [v(['four', 'plaques'], 'Au four')] }, 'quiche-lardons': { v: [v(['four', 'plaques'], 'Au four')] },
   'lasagnes-epinards-ricotta': { v: [
     v(['four', 'plaques'], 'Au four'),
-    v(['plaques'], 'À la poêle, couvertes', { time: 55, set: { 3: 'Casse les feuilles. Dans une grande poêle, alterne sauce, feuilles et ricotta, ajoute 200 ml d’eau autour, puis la mozzarella et le parmesan.', 4: 'Couvre et cuis 20 à 25 min à feu doux, jusqu’à ce que les feuilles soient tendres. Pas de croûte dorée, mais très fondant.' } })] },
+    v(['plaques'], 'À la poêle, couvertes', { time: 55, set: { 3: 'Casse les feuilles. Dans une grande poêle, alterne sauce, feuilles et ricotta, ajoute 120 ml d’eau autour, puis la mozzarella et le parmesan.', 4: 'Couvre et cuis 20 à 25 min à feu doux, jusqu’à ce que les feuilles soient tendres. Pas de croûte dorée, mais très fondant.' } })] },
   'gratin-courgettes-pdt': { v: [
     v(['four', 'plaques'], 'Au four'),
     v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Verse dans un petit plat qui tient dans le panier et cuis 20 à 25 min à 170 °C. Couvre d’aluminium bien fixé si le dessus dore trop vite.' } }),
     v(['plaques'], 'À la poêle', { time: 45, set: { 3: 'Range les légumes dans une poêle huilée, verse le mélange et parsème du reste de fromage.', 4: 'Couvre et cuis 15 à 18 min à feu doux, jusqu’à ce que les œufs soient pris.' } })] },
   'pdt-farcies': { v: [
     v(['microondes', 'four', 'plaques'], 'Au four'),
-    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 60, set: { 0: 'Pique les pommes de terre et cuis-les 35 à 40 min à 200 °C : un couteau doit s’y enfoncer sans résister.', 3: 'Remplis les peaux, couvre du reste d’emmental et fais gratiner 6 à 8 min à 190 °C.' } }),
-    v(['microondes', 'plaques'], 'À la poêle', { time: 35, set: { 3: 'Remplis les peaux, couvre du reste d’emmental, pose-les dans la poêle, couvre et laisse fondre 6 min à feu doux.' } })] },
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 60, set: { 0: 'Pique les pommes de terre et cuis-les 35 à 40 min à 200 °C : un couteau doit s’y enfoncer sans résister.', 3: 'Remplis les peaux, couvre du reste d’emmental et fais gratiner 6 à 8 min à 190 °C. Sers avec la salade.' } }),
+    v(['microondes', 'plaques'], 'À la poêle', { time: 35, set: { 3: 'Remplis les peaux, couvre du reste d’emmental, pose-les dans la poêle, couvre et laisse fondre 6 min à feu doux. Sers avec la salade.' } })] },
   'parmentier-lentilles': { v: [
     v(['four', 'plaques'], 'Au four'),
     v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Dans un petit plat qui tient dans le panier, fais gratiner 8 à 10 min à 190 °C. En deux fois si besoin.' } }),
@@ -195,6 +206,8 @@ export function fit(recipe, k) {
 }
 export const canCook = (recipe, k) => fit(recipe, k).ok;
 export const stepsOf = (recipe, variant) => recipe.steps.map((s, i) => variant?.set?.[i] || s);
+// Eau, lait et cuillerées citées dans une étape suivent le nombre de portions ; températures et durées, jamais
+export const scaleStep = (text, k) => (k === 1 ? text : text.replace(/(\d+(?:,\d+)?) (ml|c\. à soupe|c\. à café)/g, (_, q, u) => { const n = Number(q.replace(',', '.')) * k; const v = u === 'ml' ? Math.max(10, Math.round(n / 10) * 10) : Math.max(0.5, Math.round(n * 2) / 2); return `${String(v).replace('.', ',')} ${u}`; }));
 export const timeOf = (recipe, k) => fit(recipe, k).v?.time || recipe.time;
 // Ce qui manque pour la version la plus accessible, quand rien n'est faisable
 export const lacking = (recipe, k) => fit(recipe, k).all.map((x) => x.need.filter((n) => !has(k, n))).sort((a, b) => a.length - b.length)[0].map((n) => GEAR[n].short).join(', ');

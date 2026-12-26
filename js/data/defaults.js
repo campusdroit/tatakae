@@ -24,6 +24,7 @@ export const DEFAULT_PROFILE = {
   likes: [],
   breakfast: true,
   snacks: true,
+  desserts: false,  // desserts ajoutés d'office aux menus ; sinon la personne les place elle-même
   waterGoalGlasses: 6,
   sleepGoalHours: 7.5,
   people: 1,               // nombre de personnes pour les courses

@@ -101,7 +101,8 @@ export default {
 
         <section class="sec"><h2 style="margin-bottom:16px">Nutrition</h2>
           ${rowSwitch('Petit-déjeuner dans les menus', 'Facultatif : si tu n’as pas faim le matin, c’est ok.', 'breakfast', p.breakfast)}
-          ${rowSwitch('Collations et desserts', 'Ajoutés aux menus de la semaine.', 'snacks', p.snacks)}
+          ${rowSwitch('Collations', 'Ajoutées aux menus de la semaine, en dehors des repas.', 'snacks', p.snacks)}
+          ${rowSwitch('Desserts', 'Un petit dessert avec chaque déjeuner et dîner. Sinon, tu en ajoutes un quand tu veux.', 'desserts', p.desserts)}
           ${field('Je n’aime pas', 'dislikes', (p.dislikes || []).join(', '), { kind: 'plist', hint: 'Les recettes qui en contiennent sont écartées. Séparés par des virgules.' })}
           ${field('J’adore', 'likes', (p.likes || []).join(', '), { kind: 'plist' })}
           <div class="label" style="margin-bottom:8px">Soirs de batch cooking</div>
@@ -191,6 +192,7 @@ export default {
     },
     async trackWeight(el) { await saveSettings({ trackWeight: el.checked }); toast('Enregistré'); },
     async breakfast(el) { await saveProfile({ breakfast: el.checked }); toast('Pris en compte dans les prochains menus'); },
+    async desserts(el) { await saveProfile({ desserts: el.checked }); toast('Pris en compte dans les prochains menus'); },
     async snacks(el) { await saveProfile({ snacks: el.checked }); toast('Pris en compte dans les prochains menus'); },
     async import(el) {
       const file = el.files?.[0]; if (!file) return;

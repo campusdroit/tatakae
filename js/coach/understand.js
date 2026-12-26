@@ -86,7 +86,7 @@ export function dayIn(q) { // décalage en jours (0 = aujourd'hui), { js } pour 
   if (/\baujourd hui\b|\bce (soir|midi|matin)\b|\bmaintenant\b/.test(q)) return { add: 0 };
   const i = DAYS.findIndex((d) => new RegExp(`\\b${d}\\b`).test(q)); return i < 0 ? null : { js: i };
 }
-const slotIn = (q) => (/\bpetits? dej|\bmatin\b|\bbrunch\b/.test(q) ? 'breakfast' : /\bmidi\b|\bdejeuner\b|\bdej\b/.test(q) ? 'lunch' : /\bgouter\b|\bcollation\b|\bencas\b|\bsnack\b|\bdessert\b|\bgrignot/.test(q) ? 'snack' : /\bsoir\b|\bdiner\b/.test(q) ? 'dinner' : null);
+const slotIn = (q) => (/\bdesserts?\b/.test(q) ? 'dessert' : /\bpetits? dej|\bmatin\b|\bbrunch\b/.test(q) ? 'breakfast' : /\bmidi\b|\bdejeuner\b|\bdej\b/.test(q) ? 'lunch' : /\bgouter\b|\bcollation\b|\bencas\b|\bsnack\b|\bgrignot/.test(q) ? 'snack' : /\bsoir\b|\bdiner\b/.test(q) ? 'dinner' : null);
 const placeIn = (q) => (/\b(a la|en|de) salle\b|\bmuscu(lation)?\b|\bmachines?\b/.test(q) ? 'salle' : /\bdehors\b|\bexterieur\b|\bparc\b/.test(q) ? 'dehors' : /\bmaison\b|\bchez moi\b/.test(q) ? 'maison' : null);
 function minutesIn(q) {
   const h = q.match(/\b(\d+)(?:_\d+)? ?(?:h|heures?)\b(?: ?(\d+))?/); const m = q.match(/\b(\d+)(?:_\d+)? min\b/);
