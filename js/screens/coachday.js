@@ -17,6 +17,7 @@ import { SOURCE, proof, sure } from '../core/brain.js';
 import { setMeal, clone } from '../core/shopping.js';
 import { fillerFor } from './shopping.js';
 import { proposeSheet } from './sessions.js';
+import { videoSec, videoActions } from './videos.js';
 import { app } from '../app.js';
 
 const pday = (d) => shortDate(d).replace(/\.$/, ''); const five = [1, 2, 3, 4, 5].map((v) => ({ v, l: String(v) })); const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -106,6 +107,7 @@ async function dayView() {
   return page(banner({ tone: 'dusk', back: 'accueil', over: esc(longDate(d.today)), title: esc(d.line), sub: d.stage?.early ? 'J’apprends encore à te connaître.' : 'Des propositions, jamais des obligations.', art: figure(x.action === 'rest' || x.action === 'swap' ? '@the' : x.good ? '@salut' : '@allez', { live: true, box: '34 14 132 128' }) }), `<div class="split"><div>
     <section class="sec act"><h2>${esc(kept ? 'Programme gardé' : x.title)}</h2><p class="tagline">${esc(kept ? `Tu as choisi de garder ta séance. Mon conseil restait : ${low(x.title)}.` : x.text)}</p>${reasonsHtml(x.reasons)}
       ${go ? `<div class="list" style="margin-top:8px">${go}</div>` : ''}<div class="row wrap" style="gap:0 22px;margin-top:6px">${choiceButtons(d)}</div></section>
+    ${videoSec(d)}
     ${w.min ? sec('Marche', `<div class="facts" style="margin-top:0"><div><b>${w.min}<small> min</small></b><span>${low(w.kind)}</span></div>${w.km ? `<div><b>${fmtNum(w.km, 1)}<small> km</small></b><span>à ton allure habituelle</span></div>` : ''}${w.steps ? `<div><b>${w.steps.toLocaleString('fr-FR')}</b><span>pas, d’après ta moyenne</span></div>` : ''}</div><p class="hint" style="margin:14px 0 0">${w.soft ? 'En récupération active : tu dois pouvoir parler sans effort.' : p.length ? 'En complément, seulement si tu en as envie.' : 'Une marche peut être ton activité du jour.'}</p>${more('sport/marche', 'Choisir une marche')}`) : ''}
     ${sec('À table', `<div class="tips-l">${d.food.tips.map((t) => `<div class="insight"><span class="thumb sage">${icon(t.icon)}</span><p><b>${esc(t.title)}</b><br>${esc(t.text)}<br>${src(t.k)}</p></div>`).join('')}</div>
       ${d.food.margin ? `<p class="note sage" style="margin-top:12px"><span>Si tu as faim, tu peux ajouter environ ${d.food.margin} kcal aujourd’hui. Ton objectif ne change pas, et demain non plus.</span></p>` : ''}
@@ -207,6 +209,7 @@ export default {
     // La séance prévue reste au programme : la version en salle est une seconde option, enregistrée dans « Mes séances »
     coSalle: (el) => proposeSheet({ place: 'salle', cat: el.dataset.cat === 'perso' ? 'full' : el.dataset.cat, minutes: [15, 30, 45, 60].reduce((a, b) => (Math.abs(b - el.dataset.m) < Math.abs(a - el.dataset.m) ? b : a)) }),
     async coSex(el) { await saveProfile({ sex: el.dataset.v }); await savePhysio({}); app.refresh(); },
+    vFav: videoActions.vFav,
     async coLvl(el) { await saveProfile({ sportLevel: Number(el.dataset.v) }); app.refresh(); },
     async coTyp(el) { const n = Number(el.dataset.d); const cur = state.profile.physio?.typical; await savePhysio({ typical: n ? Math.max(21, Math.min(45, cur ? cur + n : 28)) : null }); app.refresh(); },
     async coDone(el) { const first = !state.profile.physio?.at; await savePhysio({}); if (first) toast('Ton coach est prêt'); app.go(el.getAttribute('href').slice(2)); },

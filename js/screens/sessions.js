@@ -18,6 +18,7 @@ import { startLive } from './live.js';
 import { guidedPath, guidedName } from './player.js';
 import { on as runOn, weekCount, GOALS as RUN_GOALS } from '../core/run.js';
 import { resumeRun } from './run.js';
+import { sessionVideos } from './videos.js';
 import { app } from '../app.js';
 
 const find = (id) => state.sessions.find((s) => s.id === id);
@@ -51,7 +52,7 @@ export function sessionsView() {
 // Reprend l'ancienne note sur les genoux, seulement si la personne le demande
 const kneeOffer = () => (state.profile.kneeNote && !(state.profile.injuries || []).some((i) => i.zone === 'genou') ? `<div class="note coral" style="margin-top:24px">${icon('bandage')}<div><b>Tes genoux.</b> Ton profil contient une note à leur sujet. Veux-tu que les séances les ménagent ?<br><button class="txt-btn" data-a="sesKnee">Oui, les ménager</button></div></div>` : '');
 
-export function editorView(id, workouts) {
+export function editorView(id, workouts, dec = null) {
   const s = find(id); if (!s) return sessionsView();
   const tired = tiredMuscles(s.items, workouts); const bad = s.items.filter((i) => EX[i.ex] && !fits(EX[i.ex], s.place));
   return page(banner({ tone: 'peach', back: 'sport/mes-seances', over: `${catLabel(s.cat)}, ${PLACES[s.place].toLowerCase()}`, title: esc(s.name), sub: s.items.length ? `${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min` : 'Ajoute ton premier exercice.', extra: `<button class="txt-btn" style="color:inherit" data-a="sesInfo" data-id="${id}">${icon('edit')} Modifier</button>` }), `<div class="narrow"><section class="sec">
@@ -66,7 +67,7 @@ export function editorView(id, workouts) {
     <button class="txt-btn" style="margin-top:10px" data-a="sesBlock" data-id="${id}">${icon('stretch')} Ajouter un échauffement, du gainage ou des étirements</button></section>
     ${s.items.length ? `<section class="sec"><div class="list"><button class="list-item" data-a="sesConvert" data-id="${id}"><span class="thumb sky">${icon('home')}</span><span class="grow"><span class="nm">Adapter à un autre lieu</span><br><span class="subtle">Mêmes muscles, autre matériel</span></span>${icon('right', 'chev')}</button>
       <button class="list-item" data-a="sesDup" data-id="${id}"><span class="thumb sun">${icon('plus')}</span><span class="grow nm">Dupliquer</span></button>
-      <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>
+      <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>${dec ? sessionVideos(dec, { id: s.id, name: s.name, custom: true, minutes: minutesOf(s.items) }, s) : ''}
     <div class="dock"><button class="btn block" data-a="sesGo" data-id="${id}">${icon('play')} Commencer</button>${shortTimes(s.items).length ? `<button class="txt-btn dock-alt" data-a="sesShort" data-id="${id}">J’ai moins de temps</button>` : ''}</div>` : `<section class="sec"><button class="txt-btn" data-a="sesDel" data-id="${id}">${icon('trash')} Supprimer la séance</button></section>`}</div>`);
 }
 

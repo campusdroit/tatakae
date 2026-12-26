@@ -123,6 +123,7 @@ const RULES = [
   ['tired', (q) => /\bmal dormi\b|\bdors mal\b|\bpas (bien |assez |beaucoup )?dormi\b/.test(q)],
   ['pain', (q, p) => HURTS.test(p) || (zoneIn(p) && /\b(fragiles?|sensibles?|abime\w*|soulager|mal)\b/.test(p))],
   ['noPain', (q, p) => p !== q],
+  ['video', (q) => /\bvideos?\b|\byoutube\b|\bizzy\b|\banouk hamel\b|\bmove with nicole\b|\blidia mera\b/.test(q) && !/\b(recettes?|cuisin\w+|repas|plat)\b/.test(q)],
   ['alternative', (q, p, x) => /\bremplac\w+|\balternatives?\b|\ba la place\b|\bautre (exercice|exo|mouvement)\b|\bvariante\b/.test(q) || (x.ex.length && /\baime pas\b|\bdeteste\b|\barrive pas\b|\bpas a faire\b|\btrop dur/.test(q))],
   ['dislike', (q) => /\b(aime|aimes) pas\b|\bdeteste\b/.test(q) && ingredientsIn(q).length > 0],
   ['record', (q, p, x) => /\brecords?\b|\bmeilleure? (perf\w*|serie|charge|score|temps)\b|\bperf(ormances?|s)?\b|\bcombien (je|j ai|est ce que je) (soul\w+|porte\w*|pousse\w*|tir\w+|tien\w*)|\b(quelle|quel|combien) (charge|poids|kg|kilos?)\b.*\b(pour|au|aux|a la|en|sur|dernier|derniere)\b/.test(q) || (x.ex.length > 0 && /\bcombien\b|\bderniere? fois\b/.test(q))],

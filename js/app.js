@@ -214,7 +214,7 @@ const BUSY = ['seance', 'live', 'marche', 'course'];
 let shownDay = today();
 function watchDay() {
   const check = () => {
-    if (document.visibilityState !== 'visible' || today() === shownDay || topSheet() || BUSY.includes(current.name)) return;
+    if (document.visibilityState !== 'visible' || today() === shownDay || topSheet() || BUSY.includes(current.name) || document.querySelector('#v-frame iframe')) return; // jamais pendant une séance ou une vidéo
     if (document.activeElement?.matches?.('input, textarea, select')) return; // jamais pendant une saisie
     shownDay = today(); render();
   };

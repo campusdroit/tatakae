@@ -26,6 +26,8 @@ import { musclesSec, reportActions } from './report.js';
 import { activityForm, distanceActions, distanceChanges } from './distance.js';
 import { runView, runActions, runChanges, syncRun, plannedRun, resumeRun } from './run.js';
 import { perfText } from '../core/distance.js';
+import { videosView, videoActions, videoChanges, sessionVideos } from './videos.js';
+import { coachNow } from '../core/coachday.js';
 import { app } from '../app.js';
 
 let ui = { format: 'full', energy: null, hist: 'all' };
@@ -77,6 +79,7 @@ async function overview() {
     cell(5, 12, [sec('Ma semaine', weekStrip(workouts), { link: '<a class="link" href="#/coach/semaine">Détail et conseils</a>' }), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
       sec('Raccourcis', hub([
       ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
+      ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
       ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Durée, distance, intensité'],
       ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],
@@ -122,7 +125,7 @@ async function workoutDetail(id) {
     <div>${blocks.map((b) => sec(esc(b.label), `<div class="list">${b.items.map((st) => { const ex = EX[st.exId]; return `
       <a class="list-item" href="#/sport/exercice/${ex.id}"><span class="thumb fg ${ZONES[ex.zone].color}">${exo(ex.id)}</span>
         <span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="subtle">${ZONES[ex.zone].label}${st.light ? ', <span class="adapt">allégé</span>' : st.instead ? `, <span class="adapt">remplace ${esc(EX[st.instead].name.toLowerCase())}</span>` : ''}</span></span>
-        <span class="num" style="font-weight:600;white-space:nowrap">${targetLabel(ex, st.target)}</span></a>`; }).join('')}</div>`, { link: b.rounds > 1 ? `<span class="subtle">${b.rounds} tours</span>` : '' })).join('')}</div></div>`);
+        <span class="num" style="font-weight:600;white-space:nowrap">${targetLabel(ex, st.target)}</span></a>`; }).join('')}</div>`, { link: b.rounds > 1 ? `<span class="subtle">${b.rounds} tours</span>` : '' })).join('')}</div></div>${sessionVideos(await coachNow({ workouts: cache.workouts }), { id: w.id, name: w.name, custom: false, minutes: est(ui.format) })}`);
 }
 
 function historyView() {
@@ -158,7 +161,8 @@ export default {
     if (view === 'exercices') return libraryView();
     if (view === 'ajouter') return libraryView(id);
     if (view === 'mes-seances') return sessionsView();
-    if (view === 'modele') return editorView(id, cache.workouts);
+    if (view === 'videos') return videosView([id, more]);
+    if (view === 'modele') return editorView(id, cache.workouts, state.sessions.some((s) => s.id === id && s.items.length) ? await coachNow({ workouts: cache.workouts }) : null);
     if (view === 'parcours') return id ? pathView(id, cache.workouts) : pathsView();
     if (view === 'bilan') return recapView(id);
     if (view === 'blessures') return injuriesView();
@@ -174,7 +178,7 @@ export default {
     history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...distanceActions, ...runActions,
+    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...distanceActions, ...runActions, ...videoActions,
     histPick(el) { ui.hist = el.dataset.v; app.refresh(); },
     async wkLevel(el) { const { w, d } = el.dataset; await setLevel(w, wkLevel(w) + Number(d)); app.refresh(); },
     format(el) { ui.format = el.dataset.v; app.refresh(); },
@@ -191,6 +195,6 @@ export default {
     },
   },
   changes: {
-    ...injuryChanges, ...libChanges, ...walkChanges, ...distanceChanges, ...runChanges,
+    ...injuryChanges, ...libChanges, ...walkChanges, ...distanceChanges, ...runChanges, ...videoChanges,
   },
 };

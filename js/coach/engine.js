@@ -24,6 +24,7 @@ import { activeInjuries, injuryName, verdict, loadOf, BODY_BY } from '../data/in
 import { understand, pathIn } from './understand.js';
 import { PATH } from '../data/paths.js';
 import { mine } from '../core/coaching.js';
+import { CATS as VCATS } from '../core/videos.js';
 import { tracks } from '../core/cycle.js';
 
 const fmt1 = (n) => (n == null ? '—' : fmtNum(n, 1));
@@ -352,6 +353,7 @@ function learn(u) { // le parcours, l'étape où en est la personne, et rien de 
     ${x.need && !(state.profile.equipment || []).includes(x.need) ? p(esc(x.needText)) : ''}${p('Répète chaque étape autant de fois que tu veux. Je ne peux pas te promettre de délai.')}${p(link(`sport/parcours/${id}`, on ? 'Continuer' : `Ouvrir « ${esc(x.name)} »`))}`;
 }
 
+const VIDEO_Q = [['pilates', /pilates|izzy|anouk|nicole|lidia/], ['yoga', /yoga/], ['mobilite', /etire|mobilite|souplesse|stretch/], ['recup', /recup|courbatur/], ['core', /abdo|gainage|ventre/], ['haut', /\bbras\b|\bhaut\b|epaule|\bdos\b/], ['bas', /jambe|fessier|cuisse|\bbas\b/], ['doux', /cardio doux|doux|marche/], ['cardio', /cardio|hiit/], ['full', /full body|corps entier/], ['renfo', /renfo|muscu|haltere/]];
 const ANSWERS = {
   learn,
   crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
@@ -361,7 +363,8 @@ const ANSWERS = {
   pause: () => pauseTalk(), zone, craving, worked: (u, c) => worked(c), monthly: (u, c) => monthly(c), sick, otherPain, body, frequency: (u, c) => frequency(c),
   create: () => `${p('Tu peux composer tes propres séances, ou m’en laisser proposer une selon le lieu, le temps et ton objectif.')}${p(link('sport/mes-seances', 'Ouvrir Mes séances'))}`,
   warmup: (u, c) => `${p('Cinq minutes suffisent : mouvements amples, sans forcer. Les séances guidées commencent déjà par un échauffement.')}${muscle({ ...u, muscles: { groups: ['mobilite'], label: 't’échauffer' } })}`,
-  activity: () => `${p('Ça compte autant qu’une séance. Note-la en quelques secondes après l’avoir faite.')}${p(link('sport/activite', 'Noter une activité'))}`,
+  video: (u) => { const k = VIDEO_Q.find(([, r]) => r.test(u.q))?.[0]; return `${p('J’ai une bibliothèque de vidéos YouTube à suivre. En haut, je te propose celles qui vont avec ton programme et ton état du jour.')}${p(`${k ? `${link(`sport/videos/${k}`, `Vidéos : ${VCATS[k][0]}`)}<br>` : ''}${link('sport/videos', 'Voir toutes les vidéos')}`)}`; },
+  activity: (u) => /\byoga\b|\bpilates\b/.test(u.q) ? `${p('Ça compte autant qu’une séance. Tu peux suivre une vidéo, puis la noter.')}${p(`${link(`sport/videos/${/yoga/.test(u.q) ? 'yoga' : 'pilates'}`, 'Voir les vidéos')}<br>${link('sport/activite', 'Noter une activité')}`)}` : `${p('Ça compte autant qu’une séance. Note-la en quelques secondes après l’avoir faite.')}${p(link('sport/activite', 'Noter une activité'))}`,
   avatar: () => p(link('reglages/avatar', 'Modifier mon avatar')),
   noPain: () => p('Tant mieux. Si une gêne apparaît pendant une séance, le bouton <b>Inconfort</b> est là.'),
   fine: (u, c) => `${p('Ça fait plaisir à lire.')}${workoutsOn(today(), c.workouts).length ? '' : nextSession({ day: null }, c)}`,

@@ -32,7 +32,7 @@ export function guidedMin(w, format = 'full') { return estimateMinutes(buildSess
 const CAT = { A: 'haut', B: 'abdos', C: 'jambesFessiers' };
 export function plannedItems(date, workouts) {
   const out = []; const w = plannedWorkout(date, state.profile); const on = workouts.filter((x) => x.date === date);
-  if (w) { const min = w.custom ? minutesOf(w.session.items) : guidedMin(w); out.push({ kind: 'lift', id: w.id, custom: !!w.custom, name: w.name, minutes: min, hard: liftHard(w, min, workouts), place: w.custom ? w.session.place : 'maison', cat: w.custom ? w.session.cat : CAT[w.id] || 'full', done: on.some((x) => x.kind !== 'activity'), moved: w.moved || null }); }
+  if (w) { const min = w.custom ? minutesOf(w.session.items) : guidedMin(w); out.push({ kind: 'lift', id: w.id, custom: !!w.custom, name: w.name, minutes: min, hard: liftHard(w, min, workouts), place: w.custom ? w.session.place : 'maison', cat: w.custom ? w.session.cat : CAT[w.id] || 'full', done: on.some((x) => x.kind !== 'activity' || (x.instead && x.instead === String(w.id))), moved: w.moved || null }); }
   if (run.on(state.run) && !runStop()) {
     const r = run.plannedOn(state.run, date, workouts, now(), offRun);
     if (r) out.push({ kind: 'run', id: `${r.entry.i}-${r.slot}`, name: r.s.name, minutes: Math.round(run.totalSec(r.s.blocks) / 60), meters: run.metersOf(r.s.blocks, run.kmRef(state.run, workouts)), hard: !!r.s.hard, place: 'dehors', done: !!r.done || on.some((x) => x.activity === 'run') });
