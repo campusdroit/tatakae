@@ -18,6 +18,10 @@ export const ING = {
   'jambon-cru': c('Jambon cru', 'tranche', 'proteines', { pack: 6, w: 15, al: ['jambon sec', 'jambon de pays'] }),
   jambon: c('Jambon', 'tranche', 'proteines', { pack: 4, w: 40, al: ['jambon blanc', 'jambon ou blanc de dinde'], fam: 'jambon' }),
   'steak-hache': c('Steak haché', 'g', 'proteines', { pack: 250, units: { '': 125 }, al: ['steaks hachés', 'bœuf haché', 'viande hachée'] }),
+  'poulet-cuisse': c('Cuisses de poulet désossées, sans peau', 'g', 'proteines', { pack: 400, al: ['cuisses de poulet désossées et sans peau', 'cuisse de poulet désossée', 'haut de cuisse de poulet', 'cuisse de poulet'] }),
+  'boeuf-rumsteck': c('Bœuf à émincer (rumsteck)', 'g', 'proteines', { pack: 250, al: ['bœuf à émincer', 'bœuf émincé', 'rumsteck', 'bœuf'] }),
+  'steak-hache-5': c('Bœuf haché 5 %', 'g', 'proteines', { pack: 250, units: { '': 125 }, al: ['steak haché 5 %', 'bœuf haché maigre'] }),
+  'porc-filet': c('Filet mignon de porc', 'g', 'proteines', { pack: 400, al: ['filet mignon', 'porc'] }),
   'saumon-cru': c('Pavé de saumon', 'g', 'proteines', { pack: 125, units: { '': 125 }, al: ['saumon', 'saumon frais'] }),
   lardons: c('Lardons', 'g', 'proteines', { pack: 200, al: ['lardons fumés', 'allumettes de lardons'] }),
 
@@ -42,6 +46,13 @@ export const ING = {
   chou: c('Chou blanc', '', 'legumes', { each: true, w: 1000, units: { g: 1 / 1000 }, al: ['chou', 'chou pointu'] }),
   'pomme-de-terre': c('Pommes de terre', 'g', 'legumes', { units: { '': 150 }, al: ['patate'] }),
 
+  'patate-douce-crue': c('Patates douces', 'g', 'legumes', { units: { '': 300 }, al: ['patate douce'] }),
+  'pak-choi': c('Pak choï', 'g', 'legumes', { units: { '': 200 }, al: ['pak choi', 'bok choy'] }),
+  aubergine: c('Aubergines', '', 'legumes', { w: 300 }),
+  avocat: c('Avocats', '', 'legumes', { each: true }),
+  ciboule: c('Oignons verts', 'tige', 'legumes', { pack: 6, w: 12, units: { '': 1 }, al: ['cébette', 'ciboule', 'oignon nouveau'] }),
+  'pousses-soja': c('Pousses de haricot mungo (soja)', 'g', 'legumes', { pack: 200, al: ['pousses de soja', 'germes de soja', 'pousses de haricot mungo'] }),
+
   'fromage-blanc': c('Fromage blanc', 'g', 'frais', { pack: 500, units: { 'c. à soupe': 25 }, al: ['fromage blanc nature'] }),
   lait: c('Lait', 'ml', 'frais', { pack: 1000, al: ['lait demi-écrémé'] }),
   beurre: c('Beurre', 'g', 'frais', { pack: 250, units: { noisette: 10 }, al: ['beurre doux'] }),
@@ -62,6 +73,9 @@ export const ING = {
   tofu: c('Tofu ferme', 'g', 'frais', { pack: 200, al: ['tofu', 'tofu nature'] }),
   gnocchis: c('Gnocchis', 'g', 'frais', { pack: 400, al: ['gnocchis à poêler'] }),
   creme: c('Crème légère', 'ml', 'frais', { pack: 200, al: ['crème fluide', 'crème liquide'] }),
+  'creme-7': c('Crème légère à 7 %', 'ml', 'frais', { pack: 200, al: ['crème à 7 %'] }),
+  feta: c('Feta', 'g', 'frais', { pack: 200 }),
+  'yaourt-grec': c('Yaourt à la grecque', 'g', 'frais', { pack: 500, units: { '': 125, pot: 125, 'c. à soupe': 25 }, al: ['yaourt grec'] }),
   emmental: c('Emmental râpé', 'g', 'frais', { pack: 200, al: ['gruyère râpé', 'fromage râpé'] }),
 
   cheddar: c('Cheddar', 'g', 'frais', { pack: 200, units: { tranche: 20 }, al: ['cheddar en tranches'] }),
@@ -69,7 +83,7 @@ export const ING = {
   pates: c('Pâtes', 'g', 'epicerie', { pack: 500, fam: 'pates', al: ['spaghetti', 'penne'] }),
   'pates-completes': c('Pâtes complètes', 'g', 'epicerie', { pack: 500, fam: 'pates' }),
   'petites-pates': c('Petites pâtes', 'g', 'epicerie', { pack: 500, fam: 'pates', al: ['coquillettes'] }),
-  riz: c('Riz', 'g', 'epicerie', { pack: 500, fam: 'riz', al: ['riz blanc', 'riz cuit', 'riz basmati', 'riz long'] }),
+  riz: c('Riz', 'g', 'epicerie', { pack: 500, fam: 'riz', al: ['riz blanc', 'riz cuit', 'riz basmati', 'riz long', 'riz jasmin', 'riz thaï'] }),
   'riz-arborio': c('Riz rond (type arborio)', 'g', 'epicerie', { pack: 500, fam: 'riz', al: ['riz rond', 'riz à risotto', 'riz arborio', 'riz japonais'] }),
   semoule: c('Semoule', 'g', 'epicerie', { pack: 500, al: ['couscous', 'semoule de blé'] }),
   lasagnes: c('Feuilles de lasagnes', 'g', 'epicerie', { pack: 500, units: { feuille: 18 }, al: ['lasagnes'] }),
@@ -87,6 +101,8 @@ export const ING = {
   'haricots-blancs': c('Haricots blancs', 'boîte', 'epicerie', { pack: 1, w: 400, units: { '': 1 } }),
   mais: c('Maïs', 'g', 'epicerie', { pack: 150, units: { 'boîte': 150 } }),
   'lait-coco': c('Lait de coco', 'ml', 'epicerie', { pack: 200, units: { brique: 200, 'boîte': 400 } }),
+  'lait-coco-leger': c('Lait de coco allégé', 'ml', 'epicerie', { pack: 200, al: ['lait de coco léger'] }),
+  panko: c('Chapelure panko', 'g', 'epicerie', { pack: 200, units: { 'c. à soupe': 5 }, al: ['panko'] }),
   'lentilles-corail': c('Lentilles corail', 'g', 'epicerie', { pack: 500 }),
   lentilles: c('Lentilles vertes', 'g', 'epicerie', { pack: 500, al: ['lentilles'] }),
   chocolat: c('Chocolat noir', 'g', 'epicerie', { pack: 100, units: { 'carré': 10, tablette: 100 }, al: ['chocolat'] }),
@@ -94,6 +110,7 @@ export const ING = {
   'beurre-cacahuete': c('Beurre de cacahuète', 'g', 'epicerie', { pack: 350, units: { 'c. à soupe': 18 } }),
 
   'poisson-blanc': c('Poisson blanc surgelé', 'g', 'surgeles', { pack: 400, units: { filet: 120, '': 120 }, al: ['poisson blanc', 'colin', 'colin surgelé', 'cabillaud', 'merlu', 'lieu'] }),
+  'crevettes-crues': c('Crevettes crues décortiquées surgelées', 'g', 'surgeles', { pack: 300, al: ['crevettes', 'crevettes crues', 'crevettes crues décortiquées'] }),
   'legumes-surgeles': c('Mélange de légumes surgelés', 'g', 'surgeles', { pack: 750, al: ['légumes surgelés'] }),
   epinards: c('Épinards surgelés', 'g', 'surgeles', { pack: 750, units: { 'poignée': 50 }, al: ['épinards', 'épinards ou petits pois surgelés'] }),
   'haricots-verts': c('Haricots verts surgelés', 'g', 'surgeles', { pack: 750, al: ['haricots verts'] }),
@@ -108,18 +125,26 @@ export const ING = {
 
   miel: c('Miel', 'g', 'placard', { pack: 250, units: { 'c. à soupe': 20, 'c. à café': 7 } }),
   cacao: c('Cacao en poudre', 'g', 'placard', { pack: 250, units: { 'c. à soupe': 7, 'c. à café': 2.5 }, al: ['cacao'] }),
-  huile: c('Huile', 'ml', 'placard', { pack: 1000, al: ['huile de tournesol'], fam: 'huile' }),
+  huile: c('Huile', 'ml', 'placard', { pack: 1000, units: { spray: 0.25 }, al: ['huile de tournesol'], fam: 'huile' }),
   'huile-olive': c('Huile d’olive', 'ml', 'placard', { pack: 500, fam: 'huile' }),
   'sauce-soja': c('Sauce soja', 'ml', 'placard', { pack: 150 }),
   ketchup: c('Ketchup', 'g', 'placard', { pack: 450, units: { 'c. à soupe': 17 } }),
   'creme-balsamique': c('Crème balsamique', 'ml', 'placard', { pack: 250, al: ['creme de vinaigre balsamique', 'veloute balsamique', 'veloute de vinaigre balsamique'] }),
+  mayonnaise: c('Mayonnaise', 'g', 'placard', { pack: 235, units: { 'c. à soupe': 15, 'c. à café': 5 } }),
+  vinaigre: c('Vinaigre de riz ou de cidre', 'ml', 'placard', { pack: 500, al: ['vinaigre', 'vinaigre de riz', 'vinaigre de cidre', 'vinaigre blanc'] }),
+  worcestershire: c('Sauce Worcestershire', 'ml', 'placard', { pack: 150, al: ['worcestershire'] }),
+  sriracha: c('Sauce sriracha', 'g', 'placard', { pack: 200, units: { 'c. à soupe': 17, 'c. à café': 6 }, al: ['sriracha'] }),
+  'huile-pimentee': c('Huile pimentée croustillante', 'g', 'placard', { pack: 200, units: { 'c. à café': 5 }, al: ['crispy chili oil'] }),
   vinaigrette: c('Vinaigrette', 'ml', 'placard', { pack: 350 }),
-  bouillon: c('Cubes de bouillon', 'cube', 'placard', { pack: 8, w: 10, units: { '': 1 }, al: ['cube de bouillon', 'bouillon'] }),
+  bouillon: c('Cubes de bouillon', 'cube', 'placard', { pack: 8, w: 10, units: { '': 1, ml: 1 / 500 }, al: ['cube de bouillon', 'bouillon', 'bouillon de poulet dégraissé', 'bouillon de poulet'] }),
   'sucre-roux': c('Sucre roux', 'g', 'placard', { pack: 500, units: { 'c. à soupe': 12 }, al: ['sucre'] }),
   levure: c('Levure chimique', 'sachet', 'placard', { pack: 1, units: { '': 1 } }),
   moutarde: c('Moutarde', 'g', 'placard', { pack: 350, units: { 'c. à soupe': 15, 'c. à café': 5 } }),
   maizena: c('Fécule de maïs (Maïzena)', 'g', 'placard', { pack: 400, units: { 'c. à soupe': 10, 'c. à café': 3 }, al: ['fécule', 'maïzena'] }),
   gingembre: c('Gingembre en poudre', 'g', 'placard', { pack: 40, units: { 'c. à café': 2.5 }, al: ['gingembre'] }),
+  'ail-poudre': c('Ail en poudre', 'g', 'placard', { pack: 60, units: { 'c. à café': 3 }, al: ['ail semoule'] }),
+  'oignon-poudre': c('Oignon en poudre', 'g', 'placard', { pack: 60, units: { 'c. à café': 2.5 }, al: ['oignon semoule'] }),
+  piment: c('Piment en poudre', 'g', 'placard', { pack: 35, units: { 'c. à café': 2, 'pincée': 0.3 }, al: ['piment', 'piment de cayenne'] }),
   herbes: c('Herbes de Provence', 'g', 'placard', { pack: 20, units: { 'c. à café': 1 } }),
   curry: c('Curry en poudre', 'g', 'placard', { pack: 40, units: { 'c. à café': 2.5 }, al: ['curry', 'curry ou garam masala'] }),
   paprika: c('Paprika', 'g', 'placard', { pack: 40, units: { 'c. à café': 2.5 } }),
@@ -137,6 +162,10 @@ export const ING = {
   dashi: c('Dashi en poudre', 'g', 'asie', { pack: 40, units: { 'c. à café': 3 }, al: ['dashi', 'hondashi'] }),
   'curry-japonais': c('Curry japonais en tablette', 'g', 'asie', { pack: 220, units: { 'carré': 20 }, al: ['curry japonais', 'roux de curry japonais'] }),
   gochujang: c('Gochujang', 'g', 'asie', { pack: 200, units: { 'c. à soupe': 18, 'c. à café': 6 }, al: ['pâte de piment coréenne'] }),
+  kimchi: c('Kimchi', 'g', 'asie', { pack: 300 }),
+  tteok: c('Tteok (bâtonnets de riz coréens)', 'g', 'asie', { pack: 500, al: ['tteok', 'galettes de riz coréennes'] }),
+  'vermicelles-patate': c('Vermicelles de patate douce', 'g', 'asie', { pack: 500, al: ['dangmyeon', 'nouilles de patate douce'] }),
+  'pate-haricot-noir': c('Pâte de haricots noirs coréenne (chunjang)', 'g', 'asie', { pack: 300, units: { 'c. à soupe': 18 }, al: ['chunjang', 'pâte de haricots noirs'] }),
   nori: c('Feuilles de nori', 'feuille', 'asie', { pack: 10, w: 2.5, units: { '': 1 }, al: ['nori', 'algue nori'] }),
   wakame: c('Wakamé séché', 'g', 'asie', { pack: 50, units: { 'c. à café': 1.5 }, al: ['wakamé'] }),
   'huile-sesame': c('Huile de sésame', 'ml', 'asie', { pack: 250 }),
@@ -225,21 +254,21 @@ export function showQty(q, u) {
 
 // Rubriques de « Mes placards »
 export const PANTRY = [
-  ['feculents', 'Pâtes, riz, semoule', ['pates', 'pates-completes', 'petites-pates', 'riz', 'riz-arborio', 'avoine', 'farine', 'chapelure', 'semoule', 'lasagnes', 'lentilles', 'lentilles-corail']],
-  ['conserves', 'Conserves', ['tomates-concassees', 'coulis', 'thon', 'maquereaux', 'sardines', 'pois-chiches', 'haricots-rouges', 'haricots-blancs', 'mais', 'lait-coco', 'olives', 'compote']],
-  ['epices', 'Épices et condiments', ['curry', 'paprika', 'cumin', 'cannelle', 'origan', 'gingembre', 'herbes', 'moutarde', 'maizena', 'bouillon', 'miel', 'cacao', 'chocolat', 'amandes', 'sucre-roux', 'sucre', 'cafe', 'levure']],
-  ['huiles', 'Huiles et sauces', ['huile', 'huile-olive', 'sauce-soja', 'vinaigrette', 'creme-balsamique', 'ketchup', 'beurre-cacahuete']],
-  ['asie', 'Cuisines d’Asie', ['nouilles', 'udon', 'miso', 'mirin', 'dashi', 'huile-sesame', 'sesame', 'nori', 'wakame', 'curry-japonais', 'pate-curry', 'gochujang']],
-  ['frais', 'Produits frais', ['oeuf', 'lait', 'fromage-blanc', 'beurre', 'parmesan', 'emmental', 'cheddar', 'mozzarella', 'ricotta', 'fromage-frais', 'cottage', 'yaourt', 'creme', 'tofu', 'lardons', 'steak-hache', 'oignon', 'ail', 'chou', 'carotte', 'pomme-de-terre', 'banane', 'pomme', 'poire', 'orange', 'clementine', 'skyr', 'yaourt-fruits']],
-  ['surgeles', 'Produits surgelés', ['poisson-blanc', 'epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges']],
+  ['feculents', 'Pâtes, riz, semoule', ['pates', 'pates-completes', 'petites-pates', 'riz', 'riz-arborio', 'avoine', 'farine', 'chapelure', 'panko', 'semoule', 'lasagnes', 'lentilles', 'lentilles-corail']],
+  ['conserves', 'Conserves', ['tomates-concassees', 'coulis', 'thon', 'maquereaux', 'sardines', 'pois-chiches', 'haricots-rouges', 'haricots-blancs', 'mais', 'lait-coco', 'lait-coco-leger', 'olives', 'compote']],
+  ['epices', 'Épices et condiments', ['curry', 'paprika', 'cumin', 'cannelle', 'origan', 'gingembre', 'ail-poudre', 'oignon-poudre', 'piment', 'herbes', 'moutarde', 'maizena', 'bouillon', 'miel', 'cacao', 'chocolat', 'amandes', 'sucre-roux', 'sucre', 'cafe', 'levure']],
+  ['huiles', 'Huiles et sauces', ['huile', 'huile-olive', 'sauce-soja', 'vinaigrette', 'creme-balsamique', 'ketchup', 'mayonnaise', 'vinaigre', 'sriracha', 'worcestershire', 'huile-pimentee', 'beurre-cacahuete']],
+  ['asie', 'Cuisines d’Asie', ['nouilles', 'udon', 'miso', 'mirin', 'dashi', 'huile-sesame', 'sesame', 'nori', 'wakame', 'curry-japonais', 'pate-curry', 'gochujang', 'kimchi', 'tteok', 'vermicelles-patate', 'pate-haricot-noir']],
+  ['frais', 'Produits frais', ['oeuf', 'lait', 'fromage-blanc', 'beurre', 'parmesan', 'emmental', 'cheddar', 'mozzarella', 'ricotta', 'fromage-frais', 'cottage', 'yaourt', 'creme', 'tofu', 'lardons', 'steak-hache', 'oignon', 'ail', 'chou', 'carotte', 'pomme-de-terre', 'patate-douce-crue', 'avocat', 'feta', 'yaourt-grec', 'banane', 'pomme', 'poire', 'orange', 'clementine', 'skyr', 'yaourt-fruits']],
+  ['surgeles', 'Produits surgelés', ['poisson-blanc', 'crevettes-crues', 'epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges']],
 ];
 
 // ---------- Ce qu'on met dans le panier ----------
 // Mot courant du conditionnement ; sinon « paquet ». Au détail (pas de `pack`) : pièces ou poids.
 const PACK_WORD = Object.fromEntries(Object.entries({
-  'boîte': 'oeuf poisson-blanc tomates-concassees cacao bouillon sucre', barquette: 'dinde dinde-hachee poulet poulet-cuit steak-hache saumon-cru lardons blanc-dinde jambon jambon-cru tomates-cerises', bouteille: 'lait huile huile-olive sauce-soja ketchup vinaigrette creme-balsamique mirin huile-sesame',
-  pot: 'fromage-blanc ricotta fromage-frais cottage skyr miel moutarde beurre-cacahuete miso gochujang pate-curry olives', brique: 'coulis lait-coco creme', sachet: 'parmesan emmental legumes-surgeles epinards haricots-verts brocoli fruits-rouges amandes nori wakame sesame dashi', lot: 'yaourt yaourt-fruits compote',
-  tablette: 'chocolat curry-japonais', plaquette: 'beurre', boule: 'mozzarella', 'tête': 'ail', flacon: 'gingembre herbes curry paprika cumin cannelle origan poivre',
+  'boîte': 'oeuf poisson-blanc tomates-concassees cacao bouillon sucre', barquette: 'poulet-cuisse boeuf-rumsteck steak-hache-5 porc-filet dinde dinde-hachee poulet poulet-cuit steak-hache saumon-cru lardons blanc-dinde jambon jambon-cru tomates-cerises', bouteille: 'lait huile huile-olive sauce-soja ketchup vinaigrette creme-balsamique mirin huile-sesame vinaigre worcestershire sriracha',
+  pot: 'fromage-blanc ricotta fromage-frais cottage skyr miel moutarde beurre-cacahuete miso gochujang pate-curry olives yaourt-grec mayonnaise kimchi huile-pimentee pate-haricot-noir', brique: 'coulis lait-coco lait-coco-leger creme creme-7', sachet: 'parmesan emmental legumes-surgeles epinards haricots-verts brocoli fruits-rouges amandes nori wakame sesame dashi crevettes-crues tteok vermicelles-patate panko pousses-soja', lot: 'yaourt yaourt-fruits compote',
+  tablette: 'chocolat curry-japonais', plaquette: 'beurre', boule: 'mozzarella', 'tête': 'ail', flacon: 'ail-poudre oignon-poudre piment gingembre herbes curry paprika cumin cannelle origan poivre',
 }).flatMap(([w, ids]) => ids.split(' ').map((id) => [id, w])));
 // 640 g de pâtes, vendues par 500 g → « 2 paquets de 500 g »
 export function packLabel(id, buy, u = '') {

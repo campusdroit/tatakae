@@ -4,7 +4,7 @@
 import { CIQUAL } from '../data/ciqual.js';
 import { LABELS } from '../data/labels.js';
 import { FOOD } from '../data/foods.js';
-import { ING, parts, gramsOf } from '../data/ingredients.js';
+import { ING, parts, gramsOf, resolve, toBase } from '../data/ingredients.js';
 import { R, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { BEFORE } from '../data/portions-avant.js';
 import { addDays } from './dates.js';
@@ -23,8 +23,8 @@ export const per100 = (v) => Object.fromEntries(KEYS.map((k, i) => [k, v[i] ?? n
 export const nutOf = (v, g) => scaleNut(per100(v), g / 100);
 
 // Grammes mangeables d'une unité de base, quand ce n'est pas le poids acheté (coquille, peau, jus de conserve)
-const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, poire: 145, orange: 140, clementine: 55, peche: 135, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9 };
-export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && k !== 'pomme-de-terre' && k !== 'ail') || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais', 'compote'].includes(k)));
+const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, poire: 145, orange: 140, clementine: 55, peche: 135, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9, 'patate-douce-crue': 0.9, aubergine: 280, avocat: 140 };
+export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && !['pomme-de-terre', 'patate-douce-crue', 'ail', 'avocat'].includes(k)) || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais', 'compote'].includes(k)));
 
 // Même nom, autre aliment : la recette achète des nouilles et des lasagnes sèches, le journal note le plat cuit
 const TABLE = { nouilles: 'nouilles-seches', lasagnes: 'lasagnes-seches' };
@@ -36,6 +36,8 @@ export const baseQty = (id, g) => g / (EDIBLE[id] ?? (gramsOf(ING[id]) || 1));
 // Ingrédients d'une recette pour toutes ses portions, en grammes mangeables, avec leurs valeurs pour 100 g.
 // v = null quand la table ne permet pas de compter l'ingrédient : c'est dit, jamais comblé.
 export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[tableId(p.id)] || LABELS[p.id] || null : null; return { id: p.id, name: p.name, g, v, ...(v ? { src: CIQUAL[tableId(p.id)] ? 'Ciqual' : 'Étiquettes' } : {}), fv: FV_ING.has(p.id) }; });
+// Garnitures facultatives (`extras`, quantités pour UNE portion) : hors des valeurs de la recette, chacune avec son apport
+export const extrasOf = (rec) => (rec.extras || []).map(([q, u, name]) => { const id = resolve(name); const g = toBase(id, q, u) * (EDIBLE[id] ?? gramsOf(ING[id])); const v = CIQUAL[tableId(id)] || LABELS[id]; return { id, name, q, u, g, n: v ? nutOf(v, g) : null }; });
 // Poids d'une portion : somme des ingrédients avant cuisson, sans l'eau ajoutée. Jamais converti en poids cuit.
 export function portionWeight(rec) {
   if (!rec?.ingredients || rec.dish || !rec.servings) return null;

@@ -1,15 +1,15 @@
 // Déjeuners et dîners ajoutés le 26/12/2026 : plats chauds, complets et économiques, cuisines d'Asie comprises.
 // Mêmes champs que js/data/recipes.js, plus :
 //   prep    minutes de préparation active ; `time` reste le temps total, la cuisson est la différence
-//   cuisine 'japon' ou 'asie'
+//   cuisine clé de CUISINES (js/data/cuisines.js) : 'japon', 'coree', 'asie', 'mexique'…
 //   opt     produits facultatifs : comptés dans les valeurs, jamais ajoutés d'office aux courses
 //   about   ce que la recette doit à l'originale, et ce qui a été simplifié
 // Sauces : ricotta et fromage frais à feu doux, détendus à l'eau de cuisson ; yaourt et fromage blanc
 // seulement froids ou hors du feu, car ils tranchent en bouillant.
-const m = (id, name, color, o) => ({ id, name, color, kind: ['meal'], tags: [], ...o });
-const PL = ['proteines', 'legumes', 'feculents'];
-const oilOlive = [1, 'filet', 'huile d’olive', 'placard'];
-const oil = [1, 'filet', 'huile', 'placard'];
+export const m = (id, name, color, o) => ({ id, name, color, kind: ['meal'], tags: [], ...o });
+export const PL = ['proteines', 'legumes', 'feculents'];
+export const oilOlive = [1, 'filet', 'huile d’olive', 'placard'];
+export const oil = [1, 'filet', 'huile', 'placard'];
 
 export const MEALS = [
   // ===================== VÉGÉTARIEN =====================
@@ -200,7 +200,7 @@ export const MEALS = [
     about: 'Recette d’inspiration, proche des nouilles au sésame chinoises, avec du beurre de cacahuète. Ce n’est pas un plat traditionnel.',
   }),
   m('bibimbap', 'Bibimbap aux légumes & œufs', 'coral', {
-    cuisine: 'asie', time: 35, prep: 18, level: 'facile', servings: 1, tags: ['plaisir'], balance: PL, opt: ['sesame'],
+    cuisine: 'coree', time: 35, prep: 18, level: 'facile', servings: 1, tags: ['plaisir'], balance: PL, opt: ['sesame'],
     ingredients: [[80, 'g', 'riz', 'epicerie'], [2, '', 'œufs', 'proteines'], [100, 'g', 'épinards surgelés', 'surgeles'], [1, '', 'carotte', 'legumes'], [100, 'g', 'champignons', 'legumes'], [0.5, '', 'courgette', 'legumes'], [1, 'c. à soupe', 'gochujang', 'asie'], [1, 'c. à café', 'sauce soja', 'placard'], [2, 'c. à café', 'huile de sésame', 'asie'], oil, [1, 'c. à café', 'sésame', 'asie']],
     steps: ['Lance la cuisson du riz.', 'Fais sauter chaque légume à part, 3 à 4 min, avec un peu d’huile : carotte en bâtonnets, courgette en demi-lunes, champignons, puis épinards bien pressés.', 'Mélange gochujang, sauce soja, huile de sésame et 1 c. à soupe d’eau.', 'Fais cuire les œufs au plat.', 'Dispose les légumes sur le riz, pose les œufs, ajoute la sauce et mélange tout avant de manger.'],
     swaps: ['Œufs → tofu doré', 'Les légumes → ceux du frigo'],

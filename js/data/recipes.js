@@ -7,6 +7,8 @@ import { norm, parts } from './ingredients.js';
 import { suits } from './diets.js';
 import { TREATS } from './treats.js';
 import { MEALS } from './meals.js';
+import { ASIE } from './meals-asie.js';
+import { PATATE } from './meals-patate.js';
 import { DESSERTS } from './desserts.js';
 import { canCook } from './gear.js';
 
@@ -329,7 +331,7 @@ const PREP = {
 for (const r of [...BASE, ...TREATS]) r.prep = Math.min(r.time, PREP[r.id] ?? r.time);
 
 // `off` : plus jamais proposée ni listée, mais gardée pour les menus et le journal qui la citent déjà
-const ALL = [...BASE, ...MEALS, ...TREATS, ...DESSERTS];
+const ALL = [...BASE, ...MEALS, ...ASIE, ...PATATE, ...TREATS, ...DESSERTS];
 export const RECIPES = ALL.filter((r) => !r.off);
 export const R = Object.fromEntries(ALL.map((r) => [r.id, r]));
 
@@ -358,5 +360,5 @@ export const isFor = (recipe, profile) => !recipe.off && agrees(recipe, profile)
 export function fmtQty(q, unit) {
   if (!q) return unit || '';
   const n = q === 0.5 ? '½' : q === 0.25 ? '¼' : q === 0.75 ? '¾' : Number.isInteger(q) ? String(q) : q.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-  return unit ? `${n} ${unit}` : n;
+  return unit ? `${n} ${q < 2 ? unit.replace(/^(gousse|spray|tranche|feuille|pincée|tige|carré|pot|boîte)s$/, '$1') : unit}` : n;
 }

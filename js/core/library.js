@@ -3,13 +3,15 @@
 import { RECIPES } from '../data/recipes.js';
 import { ING, parts } from '../data/ingredients.js';
 import { ASIA, onlyAsia } from '../data/asia.js';
+import { isAsian } from '../data/cuisines.js';
+import { NEEDS } from '../data/gear.js';
 import { recipeNut } from './intake.js';
 import { priceOf, portionCost } from './shopping.js';
 
 const memo = (fn) => { const m = new Map(); return (r) => { if (r.dish) return fn(r); if (!m.has(r.id)) m.set(r.id, fn(r)); return m.get(r.id); }; };
-const MEAT = ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'steak-hache'];
+const MEAT = ['dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'poulet-cuisse', 'steak-hache', 'steak-hache-5', 'boeuf-rumsteck', 'porc-filet'];
 const DELI = ['jambon-cru', 'lardons', 'jambon', 'blanc-dinde'];
-const FISH = ['thon', 'maquereaux', 'sardines', 'poisson-blanc', 'saumon-cru', 'dashi'];
+const FISH = ['thon', 'maquereaux', 'sardines', 'poisson-blanc', 'saumon-cru', 'crevettes-crues', 'dashi'];
 const PULSES = ['pois-chiches', 'haricots-rouges', 'haricots-blancs', 'lentilles', 'lentilles-corail', 'tofu'];
 const PASTA = ['pates', 'pates-completes', 'petites-pates', 'lasagnes', 'gnocchis'];
 
@@ -18,7 +20,7 @@ export const traits = memo((r) => {
   const list = parts(r).filter((p) => p.id && !p.opt); const ids = new Set(list.map((p) => p.id)); const any = (l) => l.some((x) => ids.has(x));
   const meat = any(MEAT); const deli = any(DELI); const fish = any(FISH);
   return { ids, meat, deli, fish, veg: !meat && !deli && !fish, egg: list.some((p) => p.id === 'oeuf' && p.q / r.servings >= 1), pulse: any(PULSES), pasta: any(PASTA), noodle: any(['nouilles', 'udon']),
-    rice: any(['riz', 'riz-arborio']), potato: any(['pomme-de-terre']), asia: list.filter((p) => ASIA[p.id]).map((p) => p.id), trip: list.some((p) => onlyAsia(p.id)) };
+    rice: any(['riz', 'riz-arborio']), potato: any(['pomme-de-terre']), sweetpot: any(['patate-douce-crue']), asia: list.filter((p) => ASIA[p.id]).map((p) => p.id), trip: list.some((p) => onlyAsia(p.id)) };
 });
 
 // Déjeuner et dîner : beaucoup de plats vont aux deux. Le midi, il faut que ce soit rapide ou prêt d'avance ;
@@ -44,13 +46,19 @@ export function costLines(r, cx, k = 1) {
 }
 
 // ---------- Filtres ----------
+// Une recette peut répondre à plusieurs filtres : tout se lit dans ses ingrédients, ses apports, son temps et son matériel.
+const BOWL = /\b(bowl|bol|donburi|bibimbap|oyakodon|tamagodon|ramen)\b/i;
+const oneDish = (r) => r.kind.includes('meal') && (r.tags.some((x) => ['bol', 'plat unique', 'une seule poêle'].includes(x)) || BOWL.test(r.name));
+const inOven = (r) => r.kind.includes('meal') && (NEEDS[r.id]?.v || []).some((v) => v.need.includes('four') || v.need.includes('airfryer'));
 const cookTime = (r, time) => (time ? time(r) : r.time);
 export const FILTERS = [
   ['veg', 'Végétarien', (r) => traits(r).veg], ['fish', 'Poisson', (r) => traits(r).fish && !traits(r).meat], ['meat', 'Viande', (r) => traits(r).meat || traits(r).deli],
-  ['cheap', 'Petits budgets', (r, o) => o.cost(r).level === 'low'], ['quick', 'Rapides', (r, o) => cookTime(r, o.time) <= 20], ['ahead', 'À préparer à l’avance', (r) => !!r.batch],
-  ['pasta', 'Pâtes', (r) => traits(r).pasta], ['rice', 'Riz', (r) => traits(r).rice], ['potato', 'Pommes de terre', (r) => traits(r).potato],
+  ['cheap', 'Petits budgets', (r, o) => ['low', 'mid'].includes(o.cost(r).level)], ['quick', 'Rapides', (r, o) => cookTime(r, o.time) <= (r.kind.includes('meal') ? 30 : 20)], ['ahead', 'À préparer à l’avance', (r) => !!r.batch],
+  ['pasta', 'Pâtes', (r) => traits(r).pasta], ['rice', 'Riz', (r) => traits(r).rice], ['potato', 'Pommes de terre', (r) => traits(r).potato], ['sweetpot', 'Patate douce', (r) => traits(r).sweetpot],
   ['egg', 'Œufs', (r) => traits(r).egg], ['pulse', 'Légumineuses', (r) => traits(r).pulse],
-  ['japan', 'Cuisine japonaise', (r) => r.cuisine === 'japon'], ['asia', 'Cuisine asiatique', (r) => !!r.cuisine],
+  ['japan', 'Cuisine japonaise', (r) => r.cuisine === 'japon'], ['korea', 'Cuisine coréenne', (r) => r.cuisine === 'coree'], ['asia', 'Cuisine asiatique', isAsian],
+  ['medit', 'Cuisine méditerranéenne', (r) => r.cuisine === 'mediterranee'], ['america', 'Américaine et tex-mex', (r) => ['usa', 'mexique'].includes(r.cuisine)],
+  ['protein', 'Riches en protéines', (r) => r.kind.includes('meal') && recipeNut(r.id).prot >= 30], ['oven', 'Four et air fryer', inOven], ['bowl', 'Bowls et plats complets', oneDish],
   ['soup', 'Ramen et soupes', (r) => /ramen|soupe|veloute|velouté|minestrone/i.test(r.name)], ['noodle', 'Nouilles', (r) => traits(r).noodle],
   ['treat', 'Plaisir', (r) => r.tags.includes('plaisir')], ['slow', 'Plus élaborées', (r) => r.level === 'élaboré'],
   ['morning', 'Petit-déjeuner', (r) => r.kind.includes('breakfast')], ['sweet', 'Collations', (r) => r.kind.includes('snack')], ['dessert', 'Desserts', (r) => r.kind.includes('dessert')],

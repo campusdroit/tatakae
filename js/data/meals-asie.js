@@ -1,0 +1,227 @@
+// Cuisines japonaise et coréenne : de vrais plats, avec leurs sauces et leurs marinades.
+// Mêmes champs que js/data/meals.js, plus :
+//   extras  garnitures facultatives, quantités pour UNE portion : hors des valeurs et des courses, chacune avec son apport
+//   given   quantités transmises par la personne : gardées telles quelles, même sous le minimum d'un repas (scripts/satiete.mjs)
+// Volaille et porc : toujours cuits à cœur. La friture d'origine devient four, air fryer ou poêle, et la fiche le dit.
+import { m, PL, oil } from './meals.js';
+
+const VERT = [1, 'tige', 'oignon vert'];
+const SESAME = [1, 'c. à café', 'graines de sésame'];
+
+export const ASIE = [
+  m('poulet-miel-sriracha', 'Poulet miel & sriracha', 'coral', {
+    cuisine: 'asie', time: 15, prep: 5, level: 'rapide', servings: 2, solo: false, given: true, tags: ['bol', 'plaisir'], balance: PL, extras: [VERT, SESAME, [1, 'c. à café', 'huile pimentée croustillante']],
+    ingredients: [[400, 'g', 'cuisses de poulet désossées et sans peau', 'proteines'], [400, 'g', 'pak choï', 'legumes'], [80, 'g', 'riz jasmin', 'epicerie'], [15, 'g', 'sauce soja', 'placard'], [30, 'g', 'sriracha', 'placard'], [20, 'g', 'miel', 'placard'], [1, 'c. à café', 'ail en poudre', 'placard'], [1, 'c. à café', 'oignon en poudre', 'placard'], [150, 'ml', 'bouillon de poulet dégraissé', 'placard'], [150, 'ml', 'lait de coco allégé', 'epicerie'], [50, 'ml', 'crème à 7 %', 'frais'], [10, 'g', 'maïzena', 'placard'], [2, 'sprays', 'huile', 'placard'], [1, 'pincée', 'sel', 'placard'], [1, 'pincée', 'poivre', 'placard']],
+    steps: ['Lance la cuisson du riz. Chauffe une poêle avec deux sprays d’huile, sale et poivre le poulet des deux côtés et fais-le dorer. Réserve.', 'Déglace les sucs avec la sauce soja. Ajoute la sriracha, le miel, l’ail et l’oignon en poudre, mélange et laisse frémir.', 'Ajoute le bouillon, le lait de coco et la crème. Remets le poulet dans la sauce et laisse mijoter jusqu’à cuisson complète : le jus doit être clair, sans trace rosée.', 'Délaye la maïzena dans un peu d’eau froide et verse-la petit à petit, jusqu’à une sauce nappante.', 'Coupe les pak choï dans la longueur, rince-les et fais-les griller côté coupé. Ajoute un fond d’eau et cuis 4 min à couvert.', 'Sers le riz, le pak choï et le poulet tranché, avec une généreuse quantité de sauce.'],
+    swaps: ['Pak choï → épinards ou brocoli', 'Sriracha → harissa, moitié moins, avec un peu de vinaigre', 'Crème à 7 % → crème légère ordinaire, un peu plus riche'],
+    tip: 'La portion de riz est petite : 40 g crus par personne. Si tu as grand faim, passe à 65 g.',
+    about: 'Recette d’inspiration, entre la Thaïlande et les États-Unis : sriracha, miel et coco. Ce n’est pas un plat traditionnel.',
+  }),
+
+  // ===================== CUISINE JAPONAISE =====================
+  m('katsu-poulet', 'Chicken katsu & sauce tonkatsu maison', 'sun', {
+    cuisine: 'japon', time: 35, prep: 20, level: 'facile', servings: 2, tags: ['plaisir', 'croustillant'], balance: PL, extras: [SESAME, [1, 'c. à café', 'moutarde']],
+    ingredients: [[250, 'g', 'blanc de poulet', 'proteines'], [30, 'g', 'farine', 'epicerie'], [1, '', 'œuf', 'proteines'], [60, 'g', 'panko', 'epicerie'], [130, 'g', 'riz', 'epicerie'], [300, 'g', 'chou blanc', 'legumes'], [1, '', 'carotte', 'legumes'], [0.5, '', 'citron', 'legumes'], [2, 'c. à soupe', 'huile', 'placard'], [3, 'c. à soupe', 'ketchup', 'placard'], [2, 'c. à soupe', 'sauce worcestershire', 'placard'], [1, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à café', 'sucre roux', 'placard']],
+    steps: ['Lance le riz. Émince le chou très finement, râpe la carotte et garde-les au frais dans de l’eau froide : ils seront croquants.', 'Mélange ketchup, sauce Worcestershire, sauce soja et sucre. C’est la sauce tonkatsu.', 'Ouvre les blancs en deux dans l’épaisseur et aplatis-les à 1,5 cm. Sale, poivre, puis passe-les dans la farine, l’œuf battu et le panko, en appuyant.', 'Fais dorer les escalopes dans l’huile à feu moyen, 4 à 5 min par face : le centre doit être bien blanc.', 'Laisse reposer 2 min sur une grille, puis tranche en lanières.', 'Sers sur le riz avec le chou bien égoutté, le citron et la sauce.'],
+    swaps: ['Panko → pain sec râpé gros', 'Sauce Worcestershire → 1 c. à soupe de sauce soja et 1 c. à café de vinaigre', 'Poulet → filet mignon de porc aplati : c’est le tonkatsu d’origine'],
+    tip: 'Sur une grille plutôt que dans l’assiette, la panure reste croustillante dessous.',
+    about: 'Le katsu se fait frit dans un bain d’huile. Ici, peu d’huile à la poêle, au four ou à l’air fryer : un peu moins gonflé, toujours croustillant.',
+  }),
+  m('donburi-teriyaki', 'Donburi au poulet teriyaki', 'coral', {
+    cuisine: 'japon', time: 30, prep: 12, level: 'facile', servings: 2, tags: ['bol', 'réconfort'], balance: PL, extras: [SESAME, VERT, [0.5, 'feuille', 'nori']],
+    ingredients: [[300, 'g', 'haut de cuisse de poulet', 'proteines'], [140, 'g', 'riz', 'epicerie'], [3, 'c. à soupe', 'sauce soja', 'placard'], [3, 'c. à soupe', 'mirin', 'asie'], [1, 'c. à soupe', 'miel', 'placard'], [1, 'gousse', 'ail', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [1, 'c. à café', 'maïzena', 'placard'], [300, 'g', 'brocoli surgelé', 'surgeles'], [2, '', 'carottes', 'legumes'], oil],
+    steps: ['Lance le riz. Mélange sauce soja, mirin, miel, ail râpé et gingembre.', 'Cuis le brocoli et les carottes en rubans 6 min à la vapeur ou dans un fond d’eau.', 'Fais dorer le poulet à plat dans l’huile, 6 min sans le bouger, puis 4 min de l’autre côté.', 'Verse la sauce et laisse mijoter 3 min en arrosant le poulet : le jus doit être clair.', 'Délaye la fécule dans 2 c. à soupe d’eau, ajoute-la et laisse épaissir 30 s, jusqu’à une sauce brillante.', 'Tranche le poulet, pose-le sur le riz avec les légumes et nappe de sauce.'],
+    swaps: ['Mirin → 3 c. à soupe d’eau et 1 c. à soupe de sucre', 'Cuisse → blanc de poulet, 2 min de moins'],
+    about: 'Au Japon, la sauce teriyaki est surtout soja, mirin, saké et sucre. L’ail et la fécule sont des ajouts courants hors du Japon : la sauce nappe mieux.',
+  }),
+  m('curry-japonais-poulet', 'Curry japonais au poulet', 'coral', {
+    cuisine: 'japon', time: 45, prep: 15, level: 'facile', servings: 2, batch: true, tags: ['réconfort', 'batch', 'plaisir'], balance: PL, extras: [[1, '', 'œuf'], VERT],
+    ingredients: [[250, 'g', 'haut de cuisse de poulet', 'proteines'], [140, 'g', 'riz', 'epicerie'], [55, 'g', 'curry japonais', 'asie'], [2, '', 'oignons', 'legumes'], [2, '', 'carottes', 'legumes'], [200, 'g', 'pommes de terre', 'legumes'], [0.5, '', 'pomme', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [1, 'c. à café', 'sauce soja', 'placard'], [2, 'c. à café', 'huile', 'placard']],
+    steps: ['Fais bien dorer les oignons émincés 10 min dans l’huile : ils donnent le goût rond de la sauce.', 'Ajoute le poulet en gros morceaux et le gingembre, et fais-le colorer 4 min.', 'Ajoute carottes et pommes de terre en morceaux, la pomme râpée et 450 ml d’eau. Couvre et cuis 18 min. Lance le riz.', 'Coupe le feu et fais fondre les morceaux de curry en remuant. Ajoute la sauce soja.', 'Remets 5 min à feu doux, en remuant : la sauce devient épaisse et brillante. Sers avec le riz.'],
+    swaps: ['Curry en tablette → voir « Produits d’Asie » plus bas, pour un roux maison', 'Pomme → 1 c. à café de miel', 'Poulet croustillant à la place : c’est un katsu curry'],
+    tip: 'Encore meilleur le lendemain. Rallonge-le d’un peu d’eau en le réchauffant.',
+    about: 'C’est la façon courante de le faire au Japon, avec un roux en tablette. La pomme râpée est un ajout familial classique.',
+  }),
+  m('tantanmen', 'Ramen épicé au bœuf & sésame (tantanmen)', 'coral', {
+    cuisine: 'japon', time: 25, prep: 12, level: 'facile', servings: 1, tags: ['bol', 'réconfort', 'plaisir'], balance: PL, extras: [[1, '', 'œuf'], VERT, [1, 'c. à café', 'huile pimentée croustillante']],
+    ingredients: [[75, 'g', 'nouilles de blé', 'asie'], [110, 'g', 'bœuf haché 5 %', 'proteines'], [200, 'g', 'pak choï', 'legumes'], [80, 'g', 'pousses de soja', 'legumes'], [1, 'c. à soupe', 'beurre de cacahuète', 'epicerie'], [1, 'c. à soupe', 'miso', 'asie'], [1, 'c. à café', 'gochujang', 'asie'], [1, 'c. à café', 'sauce soja', 'placard'], [150, 'ml', 'lait', 'frais'], [1, 'gousse', 'ail', 'legumes'], [0.5, 'c. à café', 'gingembre', 'placard'], [1, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à soupe', 'sésame', 'asie']],
+    steps: ['Écrase le sésame grillé. Dans un grand bol, mélange-le avec le beurre de cacahuète, la moitié du miso et la sauce soja.', 'Fais dorer le bœuf dans l’huile de sésame à feu vif, en l’émiettant. Ajoute ail, gingembre, gochujang et le reste du miso, et cuis encore 2 min : la viande doit être bien brune.', 'Chauffe 200 ml d’eau avec le lait, sans faire bouillir.', 'Cuis les nouilles selon le paquet. Ajoute le pak choï et les pousses de soja dans la même eau, les 2 dernières minutes. Égoutte.', 'Délaye la base du bol avec le lait chaud, ajoute nouilles et légumes, puis la viande au centre.'],
+    swaps: ['Pousses de soja → chou émincé', 'Lait → boisson au soja, comme souvent au Japon', 'Gochujang → 1 c. à café de sriracha'],
+    tip: 'Le bouillon concentre le sel : tu peux en laisser une partie au fond du bol.',
+    about: 'Le tantanmen est la version japonaise des nouilles dandan du Sichuan. La cacahuète remplace une partie de la pâte de sésame, et le gochujang la pâte de piment et de fèves.',
+  }),
+  m('yakisoba-poulet', 'Yakisoba au poulet & chou', 'coral', {
+    cuisine: 'japon', time: 25, prep: 12, level: 'facile', servings: 1, tags: ['une seule poêle'], balance: PL, extras: [SESAME, [0.5, 'feuille', 'nori'], [2, 'c. à café', 'mayonnaise']],
+    ingredients: [[80, 'g', 'nouilles de blé', 'asie'], [120, 'g', 'blanc de poulet', 'proteines'], [180, 'g', 'chou blanc', 'legumes'], [1, '', 'carotte', 'legumes'], [0.5, '', 'oignon', 'legumes'], [1.5, 'c. à soupe', 'sauce worcestershire', 'placard'], [1, 'c. à soupe', 'ketchup', 'placard'], [2, 'c. à café', 'sauce soja', 'placard'], [1, 'c. à café', 'sucre roux', 'placard'], oil],
+    steps: ['Cuis les nouilles une minute de moins que sur le paquet, rince-les à l’eau froide et égoutte.', 'Mélange sauce Worcestershire, ketchup, sauce soja et sucre.', 'Fais dorer le poulet en fines lanières 5 min dans l’huile, à feu vif : plus rien de rosé.', 'Ajoute oignon, carotte et chou émincés, et fais sauter 5 min : ils restent un peu croquants.', 'Ajoute les nouilles et la sauce. Laisse accrocher 1 min sans remuer, puis fais sauter 1 min.'],
+    swaps: ['Poulet → crevettes, 3 min suffisent', 'Sauce Worcestershire → 1 c. à soupe de sauce soja et 1 c. à café de vinaigre'],
+    about: 'Le porc est la viande habituelle. La sauce est proche de la vraie, dont la Worcestershire est la base ; le gingembre rouge mariné a été laissé de côté.',
+  }),
+  m('gyozas-poulet', 'Gyozas maison au poulet & chou', 'sage', {
+    cuisine: 'japon', time: 75, prep: 50, level: 'élaboré', servings: 2, tags: ['plaisir', 'croustillant'], balance: PL, extras: [SESAME, [1, 'c. à café', 'huile pimentée croustillante']],
+    ingredients: [[180, 'g', 'farine', 'epicerie'], [250, 'g', 'haut de cuisse de poulet', 'proteines'], [300, 'g', 'chou blanc', 'legumes'], [1, '', 'carotte', 'legumes'], [2, 'gousses', 'ail', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [2, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à soupe', 'vinaigre de riz', 'placard'], [2, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à soupe', 'huile', 'placard']],
+    steps: ['Mélange la farine et 100 ml d’eau très chaude, pétris 5 min et laisse reposer 30 min sous un bol.', 'Hache finement le chou et la carotte, sale, attends 10 min, puis presse fort dans un torchon.', 'Hache le poulet au couteau. Mélange-le avec les légumes, l’ail, le gingembre, l’huile de sésame et la moitié de la sauce soja.', 'Divise la pâte en 24 boules, étale-les en disques fins, garnis d’une cuillerée, mouille le bord et plisse.', 'Fais dorer le dessous 2 min dans l’huile. Ajoute 80 ml d’eau, couvre et cuis 8 min. Découvre pour que l’eau s’évapore et que le dessous croustille. Ouvre-en un : la farce doit être blanche.', 'Mélange le reste de sauce soja et le vinaigre : c’est la sauce où les tremper.'],
+    swaps: ['La pâte → 24 galettes à gyoza toutes prêtes, au rayon frais ou surgelé des épiceries asiatiques', 'Poulet → bœuf haché 5 %', 'Chou blanc → chou chinois, plus tendre'],
+    tip: 'Congèle-les crus, à plat. Ils cuisent sans décongélation, 3 min de plus.',
+    about: 'Les gyozas japonais sont le plus souvent au porc. La cuisson, dorée puis à la vapeur, est bien celle d’origine.',
+  }),
+  m('onigiri-saumon', 'Onigiri au saumon, omelette & crudités', 'plum', {
+    cuisine: 'japon', time: 45, prep: 20, level: 'facile', servings: 1, tags: ['à emporter'], balance: PL, extras: [[1, 'c. à soupe', 'sésame'], [1, 'c. à café', 'sriracha']],
+    ingredients: [[90, 'g', 'riz rond', 'epicerie'], [100, 'g', 'saumon', 'proteines'], [1, '', 'œuf', 'proteines'], [2, 'feuilles', 'nori', 'asie'], [0.25, '', 'concombre', 'legumes'], [1, '', 'carotte', 'legumes'], [80, 'g', 'chou blanc', 'legumes'], [1, 'c. à soupe', 'vinaigre de riz', 'placard'], [2, 'c. à café', 'sauce soja', 'placard'], [1, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Rince le riz, cuis-le 12 min à couvert dans 135 ml d’eau à feu doux, puis laisse gonfler 10 min hors du feu.', 'Cuis le saumon 4 min par face dans l’huile : il doit se défaire et être opaque. Émiette-le avec la moitié de la sauce soja.', 'Bats l’œuf avec 1 c. à café d’eau, cuis-le en fine omelette 2 min dans la même poêle, roule-la et coupe-la en tronçons.', 'Émince le chou, râpe la carotte, tranche le concombre. Assaisonne avec le vinaigre, l’huile de sésame et le reste de sauce soja.', 'Mouille et sale tes mains. Aplatis une poignée de riz tiède, mets du saumon au centre, referme et presse en triangle. Fais-en trois.', 'Entoure-les de nori au moment de manger, pour qu’elle reste croquante.'],
+    swaps: ['Saumon → un reste de poulet teriyaki, ou du thon', 'Riz rond → riz japonais, encore plus collant'],
+    tip: 'À manger dans la journée. Pour les emporter, garde-les au frais.',
+    about: 'Le saumon salé et grillé est une des garnitures les plus courantes. L’omelette et les crudités en font un repas entier, comme dans un bento.',
+  }),
+  m('saumon-teriyaki', 'Saumon teriyaki, riz & haricots verts au sésame', 'coral', {
+    cuisine: 'japon', time: 25, prep: 8, level: 'facile', servings: 2, tags: ['plaisir'], balance: PL, extras: [VERT, [1, 'c. à café', 'huile pimentée croustillante']],
+    ingredients: [[250, 'g', 'saumon', 'proteines'], [140, 'g', 'riz rond', 'epicerie'], [400, 'g', 'haricots verts surgelés', 'surgeles'], [3, 'c. à soupe', 'sauce soja', 'placard'], [3, 'c. à soupe', 'mirin', 'asie'], [1, 'c. à soupe', 'sucre roux', 'placard'], [1, 'c. à café', 'gingembre', 'placard'], [1, 'c. à soupe', 'sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Lance le riz. Cuis les haricots verts 8 min dans l’eau bouillante salée et égoutte-les.', 'Mélange sauce soja, mirin, sucre et gingembre. Écrase le sésame et mélange-le aux haricots avec 1 c. à soupe de cette sauce.', 'Chauffe l’huile à feu moyen. Pose le saumon côté peau 5 min, puis retourne-le 2 min.', 'Verse la sauce autour et laisse réduire 2 à 3 min en arrosant le poisson : elle devient sirupeuse.', 'Sers sur le riz, nappé de sauce, avec les haricots verts.'],
+    swaps: ['Mirin → 3 c. à soupe d’eau et 1 c. à soupe de sucre', 'Haricots verts → brocoli'],
+    about: 'Teriyaki désigne la cuisson : laquer en faisant briller. Les haricots au sésame écrasé s’appellent gomaae. Le saké de l’original a été laissé de côté.',
+  }),
+  m('karaage', 'Karaage, poulet croustillant soja & gingembre', 'sun', {
+    cuisine: 'japon', time: 45, prep: 15, level: 'facile', servings: 2, tags: ['plaisir', 'croustillant'], balance: PL, extras: [[1, 'c. à café', 'sriracha'], SESAME],
+    ingredients: [[300, 'g', 'haut de cuisse de poulet', 'proteines'], [2, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à soupe', 'mirin', 'asie'], [2, 'gousses', 'ail', 'legumes'], [1.5, 'c. à café', 'gingembre', 'placard'], [50, 'g', 'maïzena', 'placard'], [1.5, 'c. à soupe', 'huile', 'placard'], [120, 'g', 'riz', 'epicerie'], [350, 'g', 'chou blanc', 'legumes'], [1, '', 'carotte', 'legumes'], [1, 'c. à soupe', 'mayonnaise', 'placard'], [0.5, '', 'citron', 'legumes']],
+    steps: ['Coupe le poulet en gros morceaux. Mélange-le avec la sauce soja, le mirin, l’ail râpé et le gingembre, et laisse mariner 15 min au frigo.', 'Lance le riz. Émince finement le chou et râpe la carotte.', 'Égoutte le poulet et roule-le dans la fécule, en appuyant : il doit être blanc partout. Attends 3 min.', 'Mélange-le avec l’huile, étale-le sur une plaque et cuis 20 à 22 min au four préchauffé à 220 °C, en le retournant à mi-cuisson : le jus doit être clair.', 'Sers brûlant avec le riz, les légumes croquants, le citron et la mayonnaise.'],
+    swaps: ['Maïzena → fécule de pomme de terre, la plus proche de l’originale', 'Mirin → 1 c. à café de sucre'],
+    tip: 'Ne serre pas les morceaux : s’ils se touchent, ils cuisent à la vapeur et ramollissent.',
+    about: 'Le vrai karaage est frit, souvent deux fois. Au four ou à l’air fryer, la croûte est plus fine, mais la marinade est la même.',
+  }),
+  m('gyudon', 'Gyudon, bol de riz au bœuf & oignon', 'coral', {
+    cuisine: 'japon', time: 20, prep: 8, level: 'rapide', servings: 1, tags: ['bol', 'réconfort'], balance: PL, extras: [VERT, SESAME],
+    ingredients: [[80, 'g', 'riz', 'epicerie'], [120, 'g', 'bœuf émincé', 'proteines'], [1, '', 'oignon', 'legumes'], [1, '', 'œuf', 'proteines'], [150, 'g', 'épinards surgelés', 'surgeles'], [0.5, 'c. à café', 'dashi', 'asie'], [1.5, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à soupe', 'mirin', 'asie'], [0.5, 'c. à café', 'gingembre', 'placard'], [2, 'c. à café', 'huile', 'placard']],
+    steps: ['Lance le riz. Place la viande 15 min au congélateur si tu peux : elle se tranche alors très finement.', 'Cuis l’œuf 7 min dans l’eau bouillante, puis passe-le sous l’eau froide et écale-le.', 'Fais revenir l’oignon en lamelles 4 min dans l’huile. Ajoute 100 ml d’eau, le dashi, la sauce soja, le mirin et le gingembre, puis les épinards. Laisse frémir 5 min.', 'Ajoute le bœuf en l’étalant et cuis 2 min, juste le temps qu’il change de couleur : il reste tendre.', 'Verse sur le riz avec le jus, et pose l’œuf coupé en deux.'],
+    swaps: ['Rumsteck → toute viande à fondue, déjà tranchée', 'Dashi → un peu de bouillon'],
+    about: 'Le gyudon des chaînes japonaises utilise une poitrine de bœuf plus grasse. Le rumsteck est plus maigre : il faut le cuire très peu.',
+  }),
+  m('shogayaki', 'Porc au gingembre (shogayaki), riz & chou', 'sun', {
+    cuisine: 'japon', time: 25, prep: 12, level: 'facile', servings: 2, tags: ['économique'], balance: PL, extras: [[2, 'c. à café', 'mayonnaise'], SESAME],
+    ingredients: [[260, 'g', 'filet mignon de porc', 'proteines'], [1, '', 'oignon', 'legumes'], [1, 'c. à soupe', 'maïzena', 'placard'], [2, 'c. à café', 'gingembre', 'placard'], [2.5, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à soupe', 'mirin', 'asie'], [1, 'c. à soupe', 'miel', 'placard'], [140, 'g', 'riz', 'epicerie'], [350, 'g', 'chou blanc', 'legumes'], [2, '', 'tomates', 'legumes'], [1.5, 'c. à soupe', 'huile', 'placard']],
+    steps: ['Lance le riz. Émince le chou très finement et coupe les tomates en quartiers.', 'Mélange sauce soja, mirin, miel et gingembre.', 'Tranche le porc en fines escalopes et poudre-les de fécule.', 'Fais fondre l’oignon 4 min dans l’huile, ajoute le porc et dore-le 2 à 3 min par face : il ne doit plus être rosé.', 'Verse la sauce et laisse réduire 1 à 2 min, en enrobant la viande. Sers avec le riz, le chou et les tomates.'],
+    swaps: ['Gingembre en poudre → 20 g de gingembre frais râpé, bien plus parfumé', 'Porc → escalope de dinde'],
+    about: 'Shogayaki veut dire « grillé au gingembre ». C’est un plat familial très courant, avec du gingembre frais et du porc un peu plus gras.',
+  }),
+  m('omurice', 'Omurice, omelette au riz sauté & poulet', 'sun', {
+    cuisine: 'japon', time: 30, prep: 12, level: 'facile', servings: 1, tags: ['réconfort', 'anti-gaspi'], balance: PL, extras: [[1, 'c. à soupe', 'ketchup']],
+    ingredients: [[70, 'g', 'riz', 'epicerie'], [80, 'g', 'blanc de poulet', 'proteines'], [2, '', 'œufs', 'proteines'], [0.5, '', 'oignon', 'legumes'], [1, '', 'carotte', 'legumes'], [120, 'g', 'champignons', 'legumes'], [80, 'g', 'haricots verts surgelés', 'surgeles'], [2, 'c. à soupe', 'ketchup', 'placard'], [2, 'c. à café', 'sauce worcestershire', 'placard'], [1, 'c. à soupe', 'lait', 'frais'], [10, 'g', 'beurre', 'frais'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Cuis le riz, ou utilise 180 g de riz déjà cuit et froid : il se saute mieux.', 'Dans l’huile, fais dorer le poulet en petits dés 4 min, puis ajoute oignon, carotte, champignons et haricots verts en petits morceaux, 7 min.', 'Ajoute le riz, le ketchup et la sauce Worcestershire, et fais sauter 3 min. Mets-le dans une assiette, en forme d’amande.', 'Bats les œufs avec le lait. Fais mousser le beurre à feu moyen, verse les œufs et remue 20 s, puis laisse prendre 1 min.', 'Fais glisser l’omelette sur le riz.'],
+    swaps: ['Poulet → jambon', 'Les légumes → ceux du frigo'],
+    about: 'Omurice vient de « omelette » et « rice ». C’est un yoshoku, la cuisine occidentale vue par le Japon : le ketchup y est tout à fait d’origine.',
+  }),
+
+  // ===================== CUISINE CORÉENNE =====================
+  m('poulet-frit-coreen', 'Korean fried chicken, sauce gochujang', 'coral', {
+    cuisine: 'coree', time: 45, prep: 18, level: 'facile', servings: 2, tags: ['plaisir', 'croustillant'], balance: PL, extras: [SESAME, VERT],
+    ingredients: [[320, 'g', 'haut de cuisse de poulet', 'proteines'], [50, 'g', 'maïzena', 'placard'], [1, 'c. à café', 'ail en poudre', 'placard'], [1.5, 'c. à soupe', 'huile', 'placard'], [2, 'c. à soupe', 'gochujang', 'asie'], [2, 'c. à soupe', 'ketchup', 'placard'], [1, 'c. à soupe', 'miel', 'placard'], [1, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à soupe', 'vinaigre de riz', 'placard'], [2, 'gousses', 'ail', 'legumes'], [120, 'g', 'riz', 'epicerie'], [350, 'g', 'chou blanc', 'legumes'], [1, '', 'carotte', 'legumes']],
+    steps: ['Émince le chou et la carotte, sale-les, ajoute la moitié du vinaigre et laisse au frais : ce sont les crudités vinaigrées qui vont avec. Lance le riz.', 'Coupe le poulet en morceaux, sèche-le bien, sale, puis roule-le dans la fécule et l’ail en poudre. Attends 5 min.', 'Mélange-le avec l’huile, étale-le sur une plaque et cuis 22 à 25 min au four préchauffé à 220 °C, en le retournant à mi-cuisson : le jus doit être clair.', 'Fais frémir 2 min gochujang, ketchup, miel, sauce soja, ail râpé, le reste de vinaigre et 2 c. à soupe d’eau.', 'Enrobe le poulet brûlant de sauce au dernier moment et sers avec le riz et les crudités.'],
+    swaps: ['Gochujang → 1 c. à soupe de sriracha et 1 c. à café de miso', 'Chou → radis blanc en dés, comme en Corée'],
+    tip: 'La sauce se met au tout dernier moment : c’est ce qui garde le croustillant.',
+    about: 'L’original, le yangnyeom chicken, est frit deux fois. La sauce sucrée, piquante et au ketchup est bien la vraie.',
+  }),
+  m('dakgangjeong', 'Dakgangjeong, bouchées de poulet laquées au miel', 'sun', {
+    cuisine: 'coree', time: 35, prep: 15, level: 'facile', servings: 2, tags: ['plaisir', 'croustillant'], balance: PL, extras: [SESAME, [1, 'pincée', 'piment en poudre']],
+    ingredients: [[280, 'g', 'blanc de poulet', 'proteines'], [40, 'g', 'maïzena', 'placard'], [2, 'c. à soupe', 'huile', 'placard'], [1.5, 'c. à soupe', 'miel', 'placard'], [1, 'c. à soupe', 'gochujang', 'asie'], [1.5, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à soupe', 'vinaigre de riz', 'placard'], [2, 'gousses', 'ail', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [15, 'g', 'amandes', 'epicerie'], [120, 'g', 'riz', 'epicerie'], [350, 'g', 'brocoli surgelé', 'surgeles']],
+    steps: ['Lance le riz et cuis le brocoli 8 min à la vapeur ou dans un fond d’eau.', 'Coupe le poulet en dés de 2 cm, sèche-les, sale et roule-les dans la fécule.', 'Fais-les dorer dans l’huile à feu moyen-vif, 8 à 10 min, en les tournant : croustillants dehors, bien blancs dedans. Réserve.', 'Essuie la poêle. Fais bouillonner 2 min miel, gochujang, sauce soja, vinaigre, ail râpé et gingembre : la sauce doit faire des fils.', 'Remets le poulet, enrobe-le 30 s, puis parsème d’amandes concassées. Sers avec le riz et le brocoli.'],
+    swaps: ['Amandes → cacahuètes, plus proches de l’original', 'Gochujang → 1 c. à café de sriracha, plus doux'],
+    about: 'Plus collant et plus croquant que le poulet frit à la sauce : on le laque au sirop, avec des fruits à coque. L’original est frit deux fois.',
+  }),
+  m('bibimbap-boeuf', 'Bibimbap au bœuf mariné', 'coral', {
+    cuisine: 'coree', time: 35, prep: 20, level: 'facile', servings: 1, tags: ['bol', 'plaisir'], balance: PL, extras: [SESAME, [0.5, 'feuille', 'nori'], [40, 'g', 'kimchi']],
+    ingredients: [[75, 'g', 'riz', 'epicerie'], [100, 'g', 'bœuf émincé', 'proteines'], [1, '', 'œuf', 'proteines'], [100, 'g', 'épinards surgelés', 'surgeles'], [1, '', 'carotte', 'legumes'], [80, 'g', 'pousses de soja', 'legumes'], [1, 'c. à soupe', 'gochujang', 'asie'], [1, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à café', 'sucre roux', 'placard'], [1, 'c. à café', 'vinaigre de riz', 'placard'], [1, 'gousse', 'ail', 'legumes'], [2, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Lance le riz. Mélange le bœuf en fines lanières avec la sauce soja, la moitié du sucre, l’ail râpé et la moitié de l’huile de sésame. Laisse mariner 15 min.', 'Plonge les pousses de soja 2 min dans l’eau bouillante et presse-les. Fais fondre les épinards, presse-les aussi. Fais sauter la carotte en bâtonnets 3 min.', 'Mélange gochujang, vinaigre, le reste de sucre et d’huile de sésame, et 1 c. à soupe d’eau.', 'Saisis le bœuf 2 min à feu très vif, puis cuis l’œuf au plat dans l’huile.', 'Dispose tout en quartiers sur le riz, l’œuf au centre et la sauce dessus. Mélange bien avant de manger.'],
+    swaps: ['Pousses de soja → courgette sautée', 'Bœuf → bœuf haché 5 %, mariné de la même façon'],
+    tip: 'Riz tassé dans une poêle huilée, 5 min sans remuer : tu obtiens la croûte dorée du bibimbap en pot de pierre.',
+    about: 'Chaque légume se prépare à part, comme en Corée. Les fougères et les racines de campanule, difficiles à trouver, ont été laissées de côté.',
+  }),
+  m('bulgogi', 'Bulgogi de bœuf, riz & feuilles de salade', 'coral', {
+    cuisine: 'coree', time: 40, prep: 15, level: 'facile', servings: 2, tags: ['plaisir'], balance: PL, extras: [SESAME, VERT, [1, 'c. à café', 'gochujang']],
+    ingredients: [[280, 'g', 'bœuf émincé', 'proteines'], [0.5, '', 'poire', 'legumes'], [3, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à soupe', 'sucre roux', 'placard'], [3, 'gousses', 'ail', 'legumes'], [1.5, 'c. à soupe', 'huile de sésame', 'asie'], [1, '', 'oignon', 'legumes'], [2, '', 'carottes', 'legumes'], [200, 'g', 'champignons', 'legumes'], [140, 'g', 'riz', 'epicerie'], [0.5, '', 'salade', 'legumes']],
+    steps: ['Râpe la poire et mélange-la avec la sauce soja, le sucre, l’ail râpé et l’huile de sésame.', 'Tranche le bœuf le plus finement possible, mélange-le à la marinade et laisse 20 min au frigo. Lance le riz.', 'Fais dorer oignon, carottes en fins rubans et champignons 6 min dans une poêle très chaude, puis réserve-les.', 'Saisis le bœuf égoutté en deux fois, 1 à 2 min : il doit caraméliser, pas bouillir.', 'Remets les légumes et le reste de marinade, et fais bouillir 1 min.', 'Sers avec le riz et les feuilles de salade : une bouchée de chaque, roulée dans une feuille.'],
+    swaps: ['Poire → pomme, ou 1 c. à soupe de compote', 'Rumsteck → toute viande à fondue, déjà tranchée'],
+    about: 'La poire attendrit la viande : c’est le secret de la marinade coréenne. En Corée, on le grille souvent à table, avec une viande plus persillée.',
+  }),
+  m('japchae', 'Japchae au bœuf, vermicelles & légumes', 'plum', {
+    cuisine: 'coree', time: 35, prep: 20, level: 'facile', servings: 2, batch: true, tags: ['à emporter'], balance: PL, extras: [SESAME, [1, '', 'œuf']],
+    ingredients: [[130, 'g', 'vermicelles de patate douce', 'asie'], [250, 'g', 'bœuf émincé', 'proteines'], [200, 'g', 'épinards surgelés', 'surgeles'], [2, '', 'carottes', 'legumes'], [1, '', 'poivron', 'legumes'], [150, 'g', 'champignons', 'legumes'], [1, '', 'oignon', 'legumes'], [2, 'gousses', 'ail', 'legumes'], [4, 'c. à soupe', 'sauce soja', 'placard'], [1.5, 'c. à soupe', 'sucre roux', 'placard'], [1.5, 'c. à soupe', 'huile de sésame', 'asie'], [1, 'c. à soupe', 'huile', 'placard']],
+    steps: ['Mélange le bœuf en fines lanières avec 1 c. à soupe de sauce soja et l’ail râpé.', 'Cuis les vermicelles 6 à 7 min dans l’eau bouillante : souples et transparents. Rince-les, égoutte et coupe-les aux ciseaux.', 'Dans l’huile, fais sauter oignon, carottes, poivron et champignons en bâtonnets 6 min à feu vif. Ajoute les épinards et laisse l’eau s’évaporer. Réserve.', 'Saisis le bœuf 2 min à feu très vif.', 'Remets tout dans la poêle avec le reste de sauce soja, le sucre et l’huile de sésame. Fais sauter 2 min : les vermicelles deviennent brillants et ambrés.'],
+    swaps: ['Vermicelles de patate douce → vermicelles de soja, juste trempés', 'Bœuf → lanières de poulet, bien cuites, ou tofu doré'],
+    tip: 'Bon tiède ou froid. Se garde 2 jours au frigo ; un passage à la poêle rend leur souplesse aux vermicelles.',
+    about: 'Plat de fête coréen. Les légumes y sont normalement cuits un par un ; ici, ensemble, pour gagner du temps.',
+  }),
+  m('tteokbokki', 'Tteokbokki, sauce gochujang, œufs & tofu', 'coral', {
+    cuisine: 'coree', time: 25, prep: 8, level: 'rapide', servings: 2, tags: ['réconfort', 'plaisir'], balance: PL, extras: [SESAME, VERT, [30, 'g', 'mozzarella']],
+    ingredients: [[280, 'g', 'tteok', 'asie'], [4, '', 'œufs', 'proteines'], [200, 'g', 'tofu', 'frais'], [300, 'g', 'chou blanc', 'legumes'], [1, '', 'oignon', 'legumes'], [1, '', 'carotte', 'legumes'], [2, 'c. à soupe', 'gochujang', 'asie'], [1, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à café', 'sucre roux', 'placard'], [2, 'gousses', 'ail', 'legumes'], [1, 'c. à café', 'dashi', 'asie']],
+    steps: ['Fais tremper les tteok 10 min dans l’eau tiède s’ils sont durs. Cuis les œufs 9 min dans l’eau bouillante, puis écale-les.', 'Porte 500 ml d’eau à ébullition avec le dashi, le gochujang, la sauce soja, le sucre et l’ail râpé.', 'Ajoute chou, oignon et carotte émincés, 5 min.', 'Ajoute les tteok et le tofu en dés. Laisse mijoter 7 à 8 min en remuant : la sauce devient épaisse et brillante, les tteok tendres mais élastiques.', 'Ajoute les œufs, réchauffe 1 min et sers aussitôt : les tteok durcissent en refroidissant.'],
+    swaps: ['Tofu → galettes de poisson coréennes (eomuk), comme dans la rue à Séoul', 'Tteok → gnocchis, ajoutés les 3 dernières minutes'],
+    tip: 'Les tteok sont très élastiques : coupe-les en deux et mâche bien.',
+    about: 'La sauce est celle des échoppes. Le tofu remplace les galettes de poisson, et il y a plus de chou pour en faire un repas.',
+  }),
+  m('kimbap', 'Kimbap maison au bœuf & légumes', 'sage', {
+    cuisine: 'coree', time: 55, prep: 35, level: 'élaboré', servings: 2, tags: ['à emporter', 'plaisir'], balance: PL, extras: [SESAME, [30, 'g', 'kimchi']],
+    ingredients: [[150, 'g', 'riz rond', 'epicerie'], [4, 'feuilles', 'nori', 'asie'], [180, 'g', 'bœuf haché 5 %', 'proteines'], [2, '', 'œufs', 'proteines'], [250, 'g', 'épinards surgelés', 'surgeles'], [2, '', 'carottes', 'legumes'], [0.25, '', 'concombre', 'legumes'], [1.5, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à café', 'sucre roux', 'placard'], [1, 'gousse', 'ail', 'legumes'], [1.5, 'c. à soupe', 'huile de sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Rince le riz, cuis-le 12 min à couvert dans 225 ml d’eau, puis laisse gonfler 10 min. Mélange-le avec la moitié de l’huile de sésame et une pincée de sel, et laisse tiédir.', 'Fais dorer le bœuf à feu vif avec la sauce soja, le sucre et l’ail, jusqu’à ce qu’il soit bien brun et sec.', 'Cuis les œufs battus en fine omelette dans l’huile, puis coupe-la en longues bandes. Fais sauter les carottes en bâtonnets 3 min.', 'Fais fondre les épinards, presse-les très fort et assaisonne-les avec le reste d’huile de sésame. Taille le concombre en bâtonnets.', 'Étale une fine couche de riz sur chaque nori, en laissant 3 cm libres en haut. Aligne les garnitures en bas et roule en serrant.', 'Mouille le bord pour coller. Coupe en tranches de 1,5 cm avec un couteau humide.'],
+    swaps: ['Bœuf → thon bien égoutté avec 1 c. à soupe de mayonnaise', 'Natte en bambou → un torchon propre recouvert de film'],
+    tip: 'À manger dans la journée, gardé au frais : le riz durcit au frigo la nuit.',
+    about: 'À la différence des makis, le riz est parfumé au sésame et non vinaigré. Le radis jaune mariné (danmuji) est remplacé par du concombre.',
+  }),
+  m('jjajangmyeon', 'Jjajangmyeon, nouilles à la sauce de haricots noirs', 'plum', {
+    cuisine: 'coree', time: 35, prep: 15, level: 'facile', servings: 2, tags: ['réconfort', 'plaisir'], balance: PL, extras: [[1, '', 'œuf'], SESAME],
+    ingredients: [[160, 'g', 'nouilles de blé', 'asie'], [200, 'g', 'filet mignon de porc', 'proteines'], [60, 'g', 'pâte de haricots noirs', 'asie'], [2, '', 'oignons', 'legumes'], [1, '', 'courgette', 'legumes'], [200, 'g', 'chou blanc', 'legumes'], [0.25, '', 'concombre', 'legumes'], [1, 'c. à soupe', 'sucre roux', 'placard'], [1, 'c. à soupe', 'maïzena', 'placard'], [0.5, 'c. à café', 'gingembre', 'placard'], [2, 'c. à soupe', 'huile', 'placard']],
+    steps: ['Fais frire doucement la pâte de haricots noirs 2 min dans l’huile, en remuant : elle perd son amertume. Réserve-la en laissant l’huile dans la poêle.', 'Fais dorer le porc en petits dés avec le gingembre, 5 min. Ajoute les oignons, le chou et la courgette en dés, 7 min.', 'Remets la pâte de haricots noirs avec le sucre, mélange, puis ajoute 300 ml d’eau. Laisse mijoter 8 min.', 'Délaye la fécule dans 2 c. à soupe d’eau froide et verse-la en remuant : la sauce devient épaisse et noire.', 'Cuis les nouilles selon le paquet et égoutte-les. Nappe de sauce et ajoute le concombre en bâtonnets.'],
+    swaps: ['Nouilles → 140 g de riz : le plat devient un jjajangbap', 'Porc → bœuf haché 5 %'],
+    about: 'Le plat coréen des livraisons et des déménagements, d’origine chinoise. Le porc est ici plus maigre que la poitrine habituelle.',
+  }),
+  m('poulet-soja-ail', 'Bol de riz, poulet croustillant soja & ail', 'sun', {
+    cuisine: 'coree', time: 40, prep: 18, level: 'facile', servings: 2, tags: ['bol', 'croustillant', 'plaisir'], balance: PL, extras: [SESAME, VERT],
+    ingredients: [[300, 'g', 'haut de cuisse de poulet', 'proteines'], [45, 'g', 'maïzena', 'placard'], [1.5, 'c. à soupe', 'huile', 'placard'], [4, 'gousses', 'ail', 'legumes'], [3, 'c. à soupe', 'sauce soja', 'placard'], [1.5, 'c. à soupe', 'miel', 'placard'], [2, 'c. à soupe', 'vinaigre de riz', 'placard'], [0.5, 'c. à café', 'gingembre', 'placard'], [130, 'g', 'riz', 'epicerie'], [0.5, '', 'concombre', 'legumes'], [300, 'g', 'brocoli surgelé', 'surgeles'], [1, 'c. à café', 'huile de sésame', 'asie'], [1, 'pincée', 'piment en poudre', 'placard']],
+    steps: ['Lance le riz et cuis le brocoli 8 min à la vapeur ou dans un fond d’eau.', 'Écrase le concombre avec le plat du couteau et coupe-le en morceaux. Ajoute la moitié du vinaigre, l’huile de sésame, le piment et une pincée de sel. Garde au frais.', 'Coupe le poulet en morceaux, sèche-le, sale et roule-le dans la fécule. Mélange-le avec l’huile.', 'Étale-le sur une plaque et cuis 22 à 25 min au four préchauffé à 220 °C, en le retournant à mi-cuisson : le jus doit être clair.', 'Fais frémir 3 min sauce soja, miel, ail râpé, gingembre et le reste de vinaigre, jusqu’à une sauce sirupeuse.', 'Enrobe le poulet et sers sur le riz avec le brocoli et le concombre.'],
+    swaps: ['Concombre → chou vinaigré', 'Cuisse → blanc de poulet, 5 min de moins'],
+    about: 'C’est la version non piquante du poulet coréen, au soja et à l’ail (ganjang). L’original est frit.',
+  }),
+  m('bol-saumon-coreen', 'Bol coréen au saumon laqué gochujang', 'coral', {
+    cuisine: 'coree', time: 25, prep: 12, level: 'facile', servings: 1, tags: ['bol', 'plaisir'], balance: PL, extras: [SESAME, [0.5, 'feuille', 'nori'], [0.25, '', 'avocat']],
+    ingredients: [[75, 'g', 'riz', 'epicerie'], [125, 'g', 'saumon', 'proteines'], [2, 'c. à café', 'gochujang', 'asie'], [1, 'c. à café', 'miel', 'placard'], [2, 'c. à café', 'sauce soja', 'placard'], [1, 'c. à café', 'huile de sésame', 'asie'], [80, 'g', 'kimchi', 'asie'], [1, '', 'carotte', 'legumes'], [0.25, '', 'concombre', 'legumes'], [100, 'g', 'épinards surgelés', 'surgeles'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Lance le riz. Mélange gochujang, miel, sauce soja et 1 c. à soupe d’eau.', 'Fais fondre les épinards, presse-les et assaisonne-les avec l’huile de sésame. Râpe la carotte et tranche le concombre.', 'Cuis le saumon en gros cubes 5 à 6 min dans l’huile, en le tournant : opaque dedans, doré dehors.', 'Verse la sauce et laque le saumon 1 min à feu doux : le miel brûle vite.', 'Dispose tout sur le riz avec le kimchi.'],
+    swaps: ['Kimchi → chou émincé, vinaigre et une pointe de piment', 'Gochujang → sriracha'],
+    about: 'Bol d’inspiration, sur le principe du deopbap, « riz couvert ». En Corée, il se fait souvent avec du poisson cru ; ici, il est cuit.',
+  }),
+  m('riz-kimchi', 'Riz sauté au kimchi, thon & œuf', 'coral', {
+    cuisine: 'coree', time: 20, prep: 8, level: 'rapide', servings: 1, tags: ['bol', 'anti-gaspi', 'réconfort'], balance: PL, extras: [SESAME, [0.5, 'feuille', 'nori'], [20, 'g', 'mozzarella']],
+    ingredients: [[80, 'g', 'riz', 'epicerie'], [150, 'g', 'kimchi', 'asie'], [1, 'petite boîte', 'thon', 'epicerie'], [1, '', 'œuf', 'proteines'], [0.5, '', 'oignon', 'legumes'], [1, '', 'carotte', 'legumes'], [1, 'c. à café', 'gochujang', 'asie'], [1, 'c. à café', 'sauce soja', 'placard'], [2, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Cuis le riz, ou utilise 200 g de riz déjà cuit et froid : il se saute mieux.', 'Fais dorer l’oignon et la carotte en petits dés 5 min dans la moitié de l’huile de sésame. Ajoute le kimchi coupé, 3 min : il doit caraméliser.', 'Ajoute le gochujang, la sauce soja et le riz. Écrase les paquets et fais sauter 3 min à feu vif.', 'Ajoute le thon égoutté et laisse accrocher 1 min sans remuer. Termine par le reste d’huile de sésame.', 'Cuis l’œuf au plat dans l’huile et pose-le dessus.'],
+    swaps: ['Thon → jambon ou dés de tofu', 'Kimchi → chou sauté avec ail, vinaigre et piment'],
+    tip: 'Un kimchi bien fermenté, un peu acide, est le meilleur pour ce plat.',
+    about: 'Kimchi bokkeumbap : le plat coréen des restes. Au thon en boîte, c’est une version très courante à la maison.',
+  }),
+  m('kimchi-jjigae', 'Ragoût de kimchi, porc & tofu (kimchi jjigae)', 'coral', {
+    cuisine: 'coree', time: 35, prep: 10, level: 'facile', servings: 2, batch: true, tags: ['réconfort', 'batch'], balance: PL, extras: [VERT, [1, '', 'œuf']],
+    ingredients: [[300, 'g', 'kimchi', 'asie'], [180, 'g', 'filet mignon de porc', 'proteines'], [200, 'g', 'tofu', 'frais'], [1, '', 'oignon', 'legumes'], [150, 'g', 'champignons', 'legumes'], [2, 'gousses', 'ail', 'legumes'], [2, 'c. à café', 'gochujang', 'asie'], [1, 'c. à café', 'sucre roux', 'placard'], [0.5, '', 'cube de bouillon', 'placard'], [1.5, 'c. à soupe', 'huile de sésame', 'asie'], [140, 'g', 'riz', 'epicerie']],
+    steps: ['Fais revenir le porc en fines tranches et le kimchi coupé 6 min dans l’huile de sésame.', 'Ajoute l’oignon, l’ail et le gochujang, 2 min.', 'Verse 500 ml d’eau et un peu de jus de kimchi, ajoute le bouillon et le sucre. Couvre et laisse mijoter 15 min. Lance le riz.', 'Ajoute les champignons et le tofu en tranches, et cuis encore 7 min.', 'Goûte : le kimchi sale déjà beaucoup. Sers brûlant, avec le bol de riz à côté.'],
+    swaps: ['Porc → 1 boîte de thon, ajoutée à la fin', 'Kimchi → il n’a pas vraiment de remplaçant ici'],
+    tip: 'Se garde 2 jours au frigo, encore meilleur réchauffé.',
+    about: 'Le ragoût quotidien des maisons coréennes, normalement avec de la poitrine de porc et un kimchi très mûr.',
+  }),
+  m('dakgalbi', 'Dakgalbi, poulet épicé, patate douce & chou', 'coral', {
+    cuisine: 'coree', time: 40, prep: 18, level: 'facile', servings: 2, tags: ['une seule poêle', 'plaisir'], balance: PL, extras: [SESAME, [30, 'g', 'mozzarella']],
+    ingredients: [[300, 'g', 'haut de cuisse de poulet', 'proteines'], [350, 'g', 'patate douce', 'legumes'], [120, 'g', 'tteok', 'asie'], [300, 'g', 'chou blanc', 'legumes'], [1, '', 'oignon', 'legumes'], [1, '', 'carotte', 'legumes'], [2, 'c. à soupe', 'gochujang', 'asie'], [1.5, 'c. à soupe', 'sauce soja', 'placard'], [2, 'c. à café', 'miel', 'placard'], [3, 'gousses', 'ail', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [0.5, 'c. à café', 'curry', 'placard'], oil],
+    steps: ['Mélange gochujang, sauce soja, miel, ail râpé, gingembre et curry. Enrobe le poulet en morceaux et laisse mariner pendant que tu coupes les légumes.', 'Fais dorer la patate douce en fines demi-lunes 6 min dans l’huile.', 'Ajoute le poulet avec sa marinade, le chou, l’oignon et la carotte émincés, et 80 ml d’eau. Couvre et cuis 10 min à feu moyen, en remuant.', 'Ajoute les tteok et cuis 5 min à découvert : la sauce nappe tout et le poulet n’a plus de rosé.', 'Sers dans la poêle, au milieu de la table.'],
+    swaps: ['Tteok → 100 g de patate douce en plus', 'Gochujang → 1 c. à soupe de sriracha et 1 c. à café de miso'],
+    about: 'Spécialité de la ville de Chuncheon, cuite à table sur une grande plaque. La patate douce, le chou et la pointe de curry en font bien partie.',
+  }),
+  m('jjimdak', 'Jjimdak, poulet braisé au soja & patate douce', 'plum', {
+    cuisine: 'coree', time: 50, prep: 15, level: 'facile', servings: 2, batch: true, tags: ['réconfort', 'batch', 'plat unique'], balance: PL, extras: [SESAME, VERT],
+    ingredients: [[300, 'g', 'haut de cuisse de poulet', 'proteines'], [70, 'g', 'vermicelles de patate douce', 'asie'], [300, 'g', 'patate douce', 'legumes'], [2, '', 'carottes', 'legumes'], [1, '', 'oignon', 'legumes'], [150, 'g', 'champignons', 'legumes'], [4, 'c. à soupe', 'sauce soja', 'placard'], [1.5, 'c. à soupe', 'miel', 'placard'], [4, 'gousses', 'ail', 'legumes'], [1, 'c. à café', 'gingembre', 'placard'], [2, 'pincées', 'piment en poudre', 'placard'], [1, 'c. à soupe', 'huile de sésame', 'asie']],
+    steps: ['Fais tremper les vermicelles 20 min dans l’eau tiède.', 'Fais dorer le poulet en gros morceaux 6 min dans l’huile de sésame.', 'Ajoute sauce soja, miel, ail râpé, gingembre, piment et 450 ml d’eau. Ajoute les carottes et l’oignon en morceaux, couvre et cuis 12 min.', 'Ajoute la patate douce en gros dés et les champignons, 12 min à couvert.', 'Ajoute les vermicelles égouttés et cuis 5 min à découvert : ils boivent la sauce et deviennent brillants.'],
+    swaps: ['Vermicelles → 60 g de riz par personne, servi à part', 'Patate douce → pommes de terre'],
+    tip: 'Se garde 2 jours. Ajoute un fond d’eau pour réchauffer, les vermicelles absorbent la sauce.',
+    about: 'Spécialité de la ville d’Andong. Le poulet y est coupé avec les os ; désossé, il cuit plus vite.',
+  }),
+  m('dubu-jorim', 'Tofu laqué épicé (dubu jorim), épinards au sésame', 'sage', {
+    cuisine: 'coree', time: 25, prep: 10, level: 'facile', servings: 1, tags: ['économique'], balance: PL, extras: [VERT, SESAME],
+    ingredients: [[180, 'g', 'tofu', 'frais'], [80, 'g', 'riz', 'epicerie'], [180, 'g', 'épinards surgelés', 'surgeles'], [0.5, '', 'oignon', 'legumes'], [1.5, 'c. à soupe', 'sauce soja', 'placard'], [1, 'c. à café', 'gochujang', 'asie'], [1, 'c. à café', 'miel', 'placard'], [1, 'gousse', 'ail', 'legumes'], [2, 'c. à café', 'huile de sésame', 'asie'], [1, 'c. à café', 'huile', 'placard']],
+    steps: ['Lance le riz. Coupe le tofu en tranches de 1 cm et sèche-les bien dans un torchon.', 'Fais-les dorer dans l’huile à feu moyen, 4 min par face, sans les bouger.', 'Mélange sauce soja, gochujang, miel, ail râpé et 80 ml d’eau. Ajoute l’oignon en lamelles et la sauce dans la poêle, et laisse mijoter 5 min en arrosant le tofu.', 'Fais fondre les épinards, presse-les et assaisonne-les avec l’huile de sésame et une pincée de sel.', 'Sers le tofu laqué sur le riz, avec les épinards.'],
+    swaps: ['Tofu → 2 œufs durs, laqués de la même façon', 'Gochujang → une pointe de piment en poudre'],
+    about: 'Un banchan, ces petits plats d’accompagnement coréens, servi ici en portion de repas. Le piment coréen en flocons est remplacé par le gochujang.',
+  }),
+];

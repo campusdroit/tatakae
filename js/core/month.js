@@ -11,7 +11,7 @@ import { addDays, diffDays, jsDay, weekStart, weekDays, key as dayKey } from './
 
 // ---------- Conservation (jours), volontairement prudente ----------
 const AISLE_KEEP = { proteines: 3, frais: 10, legumes: 7, pain: 6, epicerie: 365, placard: 365, surgeles: 120, asie: 180, extra: 365 };
-const KEEP = { oeuf: 24, beurre: 45, parmesan: 45, emmental: 21, cheddar: 21, skyr: 14, yaourt: 14, 'yaourt-fruits': 14, lait: 7, lardons: 5, jambon: 5, 'blanc-dinde': 5, 'jambon-cru': 14, tortilla: 14,
+const KEEP = { oeuf: 24, beurre: 45, parmesan: 45, emmental: 21, cheddar: 21, skyr: 14, yaourt: 14, 'yaourt-fruits': 14, lait: 7, lardons: 5, feta: 14, 'yaourt-grec': 14, avocat: 4, jambon: 5, 'blanc-dinde': 5, 'jambon-cru': 14, tortilla: 14,
   oignon: 30, ail: 45, 'pomme-de-terre': 30, carotte: 21, chou: 21, pomme: 21, orange: 21, citron: 21, clementine: 14, olives: 60 };
 const OPENED = { coulis: 5, 'tomates-concassees': 4, 'lait-coco': 4, creme: 5, 'pois-chiches': 3, 'haricots-rouges': 3, 'haricots-blancs': 3, thon: 2, compote: 14 }; // une fois ouvert
 export const keepDays = (id) => KEEP[id] || ASIA[id]?.keep || AISLE_KEEP[ING[id]?.a || 'extra'] || 7;

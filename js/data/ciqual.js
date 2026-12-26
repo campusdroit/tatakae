@@ -111,6 +111,24 @@ export const CIQUAL = {
   'kiwi': [60.9, 0.9, 11, 0.6, 2.4, 8.9, 0.1, 0], // Kiwi, chair sans peau, avec pépins, cru
   'peche': [37.9, 0.9, 7.5, 0.2, 1.5, 6.8, 0, 0], // Pêche, chair et peau, sans noyau, crue
   'fraise': [35.1, 0.6, 6, 0, 3.8, 5.6, 0, 0], // Fraise, crue
+  'poulet-cuisse': [116, 19.7, 0, 4.1, 0, 0, 1.1, 0.24], // Poulet, haut de cuisse, viande crue
+  'boeuf-rumsteck': [118, 23.5, 0.4, 2.5, 0, 0, 0.8, 0.14], // Boeuf, rumsteck cru
+  'steak-hache-5': [130, 21.9, 0.3, 4.6, 0, 0, 1.6, 0.1], // Boeuf, steak haché 5% MG cru
+  'porc-filet': [123, 21.2, 0.4, 4.1, 0, 0, 1.7, 0.11], // Porc, filet mignon cru
+  'crevettes-crues': [105, 23.4, 0.7, 0.9, 0, 0, 0.2, 0.6], // Crevette, surgelée, crue
+  'patate-douce-crue': [81.2, 1.6, 17.1, 0.1, 3, 4.2, 0, 0.14], // Patate douce, crue
+  'pak-choi': [14.6, 1.5, 1.2, 0.2, 1, 1.2, 0, 0.16], // Chou chinois pak choï ou pak choy (feuilles vertes ressemblant à des blettes), cru
+  'avocat': [203, 1.6, 0, 20.6, 3.6, 0.4, 4.5, 0.01], // Avocat, chair sans peau, sans noyau, cru
+  'ciboule': [30.8, 2.5, 2.9, 0.5, 2.5, 2.1, 0.1, 0.02], // Ciboule ou ciboulette, fraîche
+  'pousses-soja': [28.3, 2.6, 3.4, 0, 1.7, 3.4, 0, 0.04], // Graine germée de haricot mungo ou pousse de "soja", crue
+  'feta': [273, 15.4, 1.2, 22.6, 0, 0.8, 14.1, 2.51], // Fromage type feta, au lait de vache 100%
+  'yaourt-grec': [103, 3, 3.7, 8.2, 0.1, 3.1, 5.3, 0.08], // Yaourt à la grecque nature
+  'mayonnaise': [692, 1.3, 3.4, 74.5, 0.3, 1.2, 6.8, 1.4], // Mayonnaise (70% MG min.), préemballée
+  'vinaigre': [22.5, 0, 0.9, 0.1, 0, 0, 0, 0.01], // Vinaigre
+  'piment': [376, 12, 29.4, 17.3, 27.2, 10.3, 3.3, 0.07], // Poivre de Cayenne ou piment de Cayenne, poudre
+  'ail-poudre': [346, 16.6, 63.7, 0.7, 9, 2.4, 0.2, 0.15], // Ail séché, poudre
+  'oignon-poudre': [355, 8.9, 74.1, 0.5, 9.2, 37.4, 0.1, 0.05], // Oignon, séché
+  'aubergine': [22.9, 1, 2.7, 0.2, 3, 2.7, 0, 0.01], // Aubergine, crue
   'paprika': [318, 14.1, 18.8, 12.9, 34.9, 10.3, 2.1, 0.17], // Paprika, poudre
   'cumin': [427, 17.8, 33.7, 22.3, 10.5, 2.2, 1.5, 0.42], // Cumin, graine
   'cannelle': [243, 4, 27.5, 1.2, 53.1, 2.2, 0.3, 0.03], // Cannelle, poudre
@@ -138,12 +156,10 @@ export const CIQUAL = {
   'brioche': [356, 8, 52.7, 12.1, 2.1, 14.5, 4.7, 0.98], // Brioche nature, préemballée
   'cereales': [402, 8, 73.2, 7.2, 6, 21.2, 2, 0.6], // Céréales pour petit déjeuner (aliment moyen)
   'muesli': [433, 8.9, 63.4, 14.3, 6.9, 19.4, 3.4, 0.44], // Muesli (aliment moyen)
-  'yaourt-grec': [103, 3, 3.7, 8.2, 0.1, 3.1, 5.3, 0.08], // Yaourt à la grecque nature
   'fb-0': [48.4, 7.3, 4.2, 0, 0, 3.3, 0, 0.09], // Fromage blanc, nature, 0% MG
   'camembert': [280, 19.5, 0, 22.5, 0, 0, 15.8, 1.45], // Camembert, sans précision sur le type de lait (pasteurisé ou cru)
   'comte': [413, 27.8, 0, 33.8, 0, 0, 21.7, 0.84], // Comté
   'chevre': [285, 18.8, 0, 23.3, 0, 0, 16.2, 1.58], // Fromage de chèvre bûche
-  'feta': [273, 15.4, 1.2, 22.6, 0, 0.8, 14.1, 2.51], // Fromage type feta, au lait de vache 100%
   'raclette': [342, 23.4, 0, 27.5, 0, 0, 18.5, 1.69], // Raclette (fromage)
   'fromage-tartiner': [225, 6.2, 3.3, 20.7, 0, 3.3, 13, 0.9], // Fromage frais ou spécialité fromagère non affinée, nature, à tartiner, en barquette, non allégée en matière grasse
   'steak-5': [155, 25.5, 0, 5.8, 0, 0, 2.9, 0.16], // Boeuf, steak haché 5% MG cuit
@@ -169,7 +185,6 @@ export const CIQUAL = {
   'mangue': [71.1, 0.6, 14.3, 0, 1.6, 12.9, 0, 0], // Mangue, chair sans peau, sans noyau, crue
   'ananas': [51.6, 0.2, 11.7, 0, 1.2, 10.5, 0, 0], // Ananas, chair sans peau, cru
   'pasteque': [35.4, 0.7, 8.3, 0, 0.5, 7.9, 0, 0], // Pastèque, chair sans peau, sans pépins, crue
-  'avocat': [203, 1.6, 0, 20.6, 3.6, 0.4, 4.5, 0.01], // Avocat, chair sans peau, sans noyau, cru
   'abricot-sec': [239, 2.9, 59.1, 0.5, 8.3, 34.3, 0.2, 0], // Abricot, dénoyauté, sec
   'datte': [287, 1.8, 64.7, 0.2, 7.3, 64.7, 0.1, 0.1], // Datte, chair et peau, sans noyau, sèche
   'legumes-cuits': [28.7, 1.7, 3.7, 0.3, 2.6, 2, 0.1, 0.11], // Légume cuit (aliment moyen)
@@ -213,7 +228,6 @@ export const CIQUAL = {
   'tarte': [227, 2.5, 32.7, 8.8, 3.3, 20.7, 4.7, 0.31], // Tarte ou tartelette aux pommes
   'creme-dessert': [118, 2.9, 17.3, 4.1, 0.1, 14.4, 2.7, 0.16], // Crème dessert au café, rayon frais
   'creme-fraiche': [285, 2.3, 1.4, 29.9, 0, 1.4, 19.5, 0.07], // Crème 30% MG, épaisse, rayon frais
-  'mayonnaise': [692, 1.3, 3.4, 74.5, 0.3, 1.2, 6.8, 1.4], // Mayonnaise (70% MG min.), préemballée
   'cafe-lait': [21.5, 1.4, 2.3, 0.8, 0, 2.3, 0.5, 0.06], // Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire
   'the': [0.4, 0.1, 0, 0, 0, 0, 0, 0], // Thé infusé, sans sucres ajoutés
   'jus-orange': [45.6, 0.6, 9.6, 0.1, 0.2, 9.6, 0, 0.01], // Jus d'orange, à base de concentré
@@ -341,6 +355,24 @@ export const CIQUAL_REF = {
   'kiwi': [13021,"Kiwi, chair sans peau, avec pépins, cru"],
   'peche': [13043,"Pêche, chair et peau, sans noyau, crue"],
   'fraise': [13014,"Fraise, crue"],
+  'poulet-cuisse': [36019,"Poulet, haut de cuisse, viande crue"],
+  'boeuf-rumsteck': [6206,"Boeuf, rumsteck cru"],
+  'steak-hache-5': [6250,"Boeuf, steak haché 5% MG cru"],
+  'porc-filet': [28204,"Porc, filet mignon cru"],
+  'crevettes-crues': [10038,"Crevette, surgelée, crue"],
+  'patate-douce-crue': [4101,"Patate douce, crue"],
+  'pak-choi': [20340,"Chou chinois pak choï ou pak choy (feuilles vertes ressemblant à des blettes), cru"],
+  'avocat': [13004,"Avocat, chair sans peau, sans noyau, cru"],
+  'ciboule': [11003,"Ciboule ou ciboulette, fraîche"],
+  'pousses-soja': [20183,"Graine germée de haricot mungo ou pousse de \"soja\", crue"],
+  'feta': [12060,"Fromage type feta, au lait de vache 100%"],
+  'yaourt-grec': [19860,"Yaourt à la grecque nature"],
+  'mayonnaise': [11054,"Mayonnaise (70% MG min.), préemballée"],
+  'vinaigre': [11018,"Vinaigre"],
+  'piment': [11088,"Poivre de Cayenne ou piment de Cayenne, poudre"],
+  'ail-poudre': [11023,"Ail séché, poudre"],
+  'oignon-poudre': [20180,"Oignon, séché"],
+  'aubergine': [20053,"Aubergine, crue"],
   'paprika': [11049,"Paprika, poudre"],
   'cumin': [11042,"Cumin, graine"],
   'cannelle': [11025,"Cannelle, poudre"],
@@ -368,12 +400,10 @@ export const CIQUAL_REF = {
   'brioche': [7740,"Brioche nature, préemballée"],
   'cereales': [32003,"Céréales pour petit déjeuner (aliment moyen)"],
   'muesli': [32004,"Muesli (aliment moyen)"],
-  'yaourt-grec': [19860,"Yaourt à la grecque nature"],
   'fb-0': [19644,"Fromage blanc, nature, 0% MG"],
   'camembert': [12001,"Camembert, sans précision sur le type de lait (pasteurisé ou cru)"],
   'comte': [12110,"Comté"],
   'chevre': [12812,"Fromage de chèvre bûche"],
-  'feta': [12060,"Fromage type feta, au lait de vache 100%"],
   'raclette': [12749,"Raclette (fromage)"],
   'fromage-tartiner': [12068,"Fromage frais ou spécialité fromagère non affinée, nature, à tartiner, en barquette, non allégée en matière grasse"],
   'steak-5': [6251,"Boeuf, steak haché 5% MG cuit"],
@@ -399,7 +429,6 @@ export const CIQUAL_REF = {
   'mangue': [13025,"Mangue, chair sans peau, sans noyau, crue"],
   'ananas': [13002,"Ananas, chair sans peau, cru"],
   'pasteque': [13036,"Pastèque, chair sans peau, sans pépins, crue"],
-  'avocat': [13004,"Avocat, chair sans peau, sans noyau, cru"],
   'abricot-sec': [13001,"Abricot, dénoyauté, sec"],
   'datte': [13011,"Datte, chair et peau, sans noyau, sèche"],
   'legumes-cuits': [20499,"Légume cuit (aliment moyen)"],
@@ -443,7 +472,6 @@ export const CIQUAL_REF = {
   'tarte': [23490,"Tarte ou tartelette aux pommes"],
   'creme-dessert': [39246,"Crème dessert au café, rayon frais"],
   'creme-fraiche': [19410,"Crème 30% MG, épaisse, rayon frais"],
-  'mayonnaise': [11054,"Mayonnaise (70% MG min.), préemballée"],
   'cafe-lait': [18151,"Café au lait, café crème ou cappuccino, instantané ou non, sans sucres ajoutés, prêt à boire"],
   'the': [18020,"Thé infusé, sans sucres ajoutés"],
   'jus-orange': [2012,"Jus d'orange, à base de concentré"],

@@ -185,6 +185,87 @@ export const NEEDS = {
   'wrap-chaud-poulet': { v: [
     v(['plaques'], 'À la poêle'),
     v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Cuis 5 à 6 min à 180 °C, la fermeture en dessous.' } })] },
+
+  // Japon et Corée (js/data/meals-asie.js)
+  ...Object.fromEntries(['poulet-miel-sriracha', 'donburi-teriyaki', 'curry-japonais-poulet', 'onigiri-saumon', 'saumon-teriyaki', 'gyudon', 'shogayaki', 'omurice', 'bibimbap-boeuf', 'bulgogi', 'kimbap', 'bol-saumon-coreen', 'riz-kimchi', 'kimchi-jjigae', 'dubu-jorim'].map((id) => [id, { v: [PAN], aid: RICE }])),
+  ...Object.fromEntries(['tantanmen', 'yakisoba-poulet', 'gyozas-poulet', 'japchae', 'tteokbokki', 'jjajangmyeon', 'dakgalbi', 'jjimdak'].map((id) => [id, { v: [PAN] }])),
+  'katsu-poulet': { aid: RICE, v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 3: 'Badigeonne la panure d’huile des deux côtés et cuis 12 à 14 min à 190 °C, en retournant à mi-cuisson : dorée dehors, bien blanche au centre.' } }),
+    v(['four', 'plaques'], 'Au four', { time: 45, set: { 3: 'Badigeonne la panure d’huile des deux côtés, pose les escalopes sur une grille et cuis 18 à 20 min au four préchauffé à 210 °C, en retournant à mi-cuisson : le centre doit être bien blanc.' } })] },
+  karaage: { aid: RICE, v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 40, set: { 3: 'Mélange-le avec l’huile, étale-le dans le panier sans le serrer et cuis 14 à 17 min à 200 °C, en secouant à mi-cuisson : le jus doit être clair. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 40, set: { 3: 'Fais-le dorer dans l’huile à feu moyen, 10 à 12 min, en tournant les morceaux sur toutes leurs faces : le jus doit être clair.' } })] },
+  'poulet-frit-coreen': { aid: RICE, v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 40, set: { 2: 'Mélange-le avec l’huile, étale-le dans le panier sans le serrer et cuis 15 à 18 min à 200 °C, en secouant à mi-cuisson : le jus doit être clair. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 40, set: { 2: 'Fais-le dorer dans l’huile à feu moyen, 10 à 12 min, en tournant les morceaux sur toutes leurs faces : le jus doit être clair.' } })] },
+  'poulet-soja-ail': { aid: RICE, v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 35, set: { 3: 'Étale-le dans le panier sans le serrer et cuis 15 à 18 min à 200 °C, en secouant à mi-cuisson : le jus doit être clair. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 35, set: { 3: 'Fais-le dorer à la poêle à feu moyen, 10 à 12 min, en tournant les morceaux sur toutes leurs faces : le jus doit être clair.' } })] },
+  dakgangjeong: { aid: RICE, v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 2: 'Mélange-les avec l’huile et cuis 11 à 13 min à 200 °C dans le panier, en secouant deux fois : croustillants dehors, bien blancs dedans.' } }),
+    v(['four', 'plaques'], 'Au four', { time: 40, set: { 2: 'Mélange-les avec l’huile, étale-les sur une plaque et cuis 16 à 18 min au four préchauffé à 220 °C, en les retournant à mi-cuisson : bien blancs dedans.' } })] },
+
+  // Patate douce (js/data/meals-patate.js)
+  'curry-pd-coco': { v: [PAN] }, 'dinde-moutarde-pd': { v: [PAN] }, 'moussaka-pd': { v: [v(['four', 'plaques'], 'Au four')] },
+  'pd-farcies-poulet': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 55, set: { 0: 'Pique les patates douces et cuis-les 35 à 40 min à 190 °C, en les tournant à mi-cuisson : un couteau doit s’y enfoncer sans résister.', 4: 'Fais gratiner 5 à 6 min à 190 °C.' } }),
+    v(['microondes', 'plaques'], 'Au micro-ondes', { time: 30, set: { 0: 'Pique les patates douces et cuis-les 10 à 13 min au micro-ondes à pleine puissance, en les tournant à mi-cuisson : elles doivent être tendres au centre.', 4: 'Pose-les dans une poêle, couvre et laisse fondre 5 min à feu doux.' } })] },
+  'bowl-pd-avocat': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 35, set: { 0: 'Coupe les patates douces en dés de 2 cm, mélange-les avec la moitié de l’huile et le cumin, et cuis 16 à 20 min à 195 °C, en secouant deux fois.' } }),
+    v(['plaques'], 'À la poêle', { set: { 0: 'Coupe les patates douces en dés de 1,5 cm, mélange-les avec la moitié de l’huile et le cumin, et cuis-les 10 min à couvert avec un fond d’eau, puis 8 min à découvert pour les dorer.' } })] },
+  'pd-boeuf-epice': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 50, set: { 0: 'Pique les patates douces et cuis-les 35 à 40 min à 190 °C, en les tournant à mi-cuisson : un couteau doit s’y enfoncer sans résister.' } }),
+    v(['microondes', 'plaques'], 'Au micro-ondes', { time: 35, set: { 0: 'Pique les patates douces et cuis-les 10 à 13 min au micro-ondes à pleine puissance, en les tournant à mi-cuisson : elles doivent être tendres au centre.' } })] },
+  'gratin-pd-poulet': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Dans un petit plat qui tient dans le panier, cuis 18 à 20 min à 170 °C. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 45, set: { 3: 'Dans une grande poêle, alterne patates douces, poulet et sauce. Termine par l’emmental.', 4: 'Couvre et cuis 12 à 15 min à feu doux, jusqu’à ce que la sauce épaississe et que le fromage fonde.' } })] },
+  'pd-loaded': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 1: 'Cuis-les en deux fois, 14 à 17 min à 195 °C, en secouant le panier deux fois. Sale à la sortie.', 3: 'Dans un petit plat qui tient dans le panier, pose le poulet et les légumes sur les frites, parsème de cheddar et remets 2 à 3 min à 180 °C.' } })] },
+  'galettes-pd': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['four'], 'Au four', { time: 45, set: { 2: 'Dépose des petits tas aplatis sur une plaque huilée, badigeonne le dessus d’huile et cuis 22 à 25 min au four préchauffé à 210 °C, en les retournant à mi-cuisson.' } })] },
+  'saumon-pd': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 0: 'Coupe les patates douces en quartiers fins, mélange-les avec l’huile et le paprika, et cuis 16 à 18 min à 195 °C, en secouant à mi-cuisson.', 1: 'Pendant ce temps, cuis le brocoli 7 min dans un fond d’eau.', 2: 'Badigeonne le saumon de miel et d’un filet de citron, pose-le sur les patates douces et cuis 8 à 10 min à 180 °C : il doit se défaire à la fourchette.' } })] },
+  'parmentier-pd': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 50, set: { 4: 'Dans un petit plat qui tient dans le panier, fais dorer 8 à 10 min à 190 °C. En deux fois si besoin.' } }),
+    v(['plaques'], 'Sans four', { time: 45, set: { 3: 'Étale la viande dans une grande poêle, couvre de purée et parsème d’emmental.', 4: 'Couvre et laisse fondre 6 min à feu doux.' } })] },
+  'poulet-cajun-pd': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { set: { 2: 'Cuis les légumes 12 min à 190 °C, en deux fois s’ils ne tiennent pas en une couche. Pose le poulet dessus et poursuis 16 à 18 min, en le retournant une fois. Son jus doit être clair.' } })] },
+  'tacos-pd': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 30, set: { 0: 'Coupe les patates douces en petits dés, mélange-les avec l’huile, le cumin et le paprika, et cuis 14 à 16 min à 195 °C, en secouant deux fois.' } }),
+    v(['plaques'], 'À la poêle', { time: 35, set: { 0: 'Coupe les patates douces en petits dés, mélange-les avec l’huile, le cumin et le paprika, et cuis-les 8 min à couvert avec un fond d’eau, puis 6 min à découvert pour les dorer.' } })] },
+  'gnocchis-pd': { v: [
+    v(['microondes', 'plaques'], 'Au micro-ondes et aux plaques'),
+    v(['plaques'], 'Tout aux plaques', { time: 75, set: { 0: 'Cuis les patates douces entières, avec la peau, 25 à 30 min dans l’eau : elles se gorgent moins. Pèle-les, écrase-les finement et laisse sécher 2 min dans la casserole chaude.' } })] },
+  'burger-pd': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 0: 'Coupe les patates douces en frites de 1 cm, sèche-les, mélange-les avec l’huile et le paprika, et cuis 16 à 20 min à 195 °C, en secouant deux fois.' } })] },
+  'veloute-pd-crevettes': { v: [v(['plaques', 'mixeur'], 'Avec un mixeur')] },
+  'pd-thon-olives': { v: [
+    v(['microondes'], 'Au micro-ondes'),
+    v(['airfryer'], 'À l’air fryer', { time: 50, set: { 0: 'Pique la patate douce et cuis-la 35 à 40 min à 190 °C, en la tournant à mi-cuisson : un couteau doit s’y enfoncer sans résister.' } }),
+    v(['four'], 'Au four', { time: 60, set: { 0: 'Pique la patate douce et cuis-la 45 à 50 min au four préchauffé à 200 °C : un couteau doit s’y enfoncer sans résister.' } })] },
+  'korokke-pd': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Badigeonne-les d’huile et cuis 11 à 13 min à 195 °C, en les retournant à mi-cuisson.' } }),
+    v(['four', 'plaques'], 'Au four', { time: 70, set: { 4: 'Badigeonne-les d’huile, pose-les sur une plaque et cuis 20 min au four préchauffé à 210 °C, en les retournant à mi-cuisson.' } })] },
+  'pd-pois-chiches-feta': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 1: 'Mélange-les avec l’huile, le cumin et le paprika, et cuis 16 à 20 min à 195 °C, en secouant deux fois. En deux fois si besoin.' } })] },
 };
 
 const kit = (k) => ({ own: k?.own || {}, custom: k?.custom || [] });

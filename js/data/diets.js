@@ -15,6 +15,9 @@ export const TAGS = {
   chocolat: 'lns', amandes: 'n', 'beurre-cacahuete': 'a', 'poisson-blanc': 'f', 'legumes-surgeles': '', epinards: '', 'haricots-verts': '', brocoli: '', 'fruits-rouges': '',
   'pain-graines': 'ge', 'pain-complet': 'g', pain: 'g', tortilla: 'g', 'pain-burger': 'gelo', miel: 'm', cacao: '', huile: '', 'huile-olive': '', 'sauce-soja': 'sg', ketchup: '', 'creme-balsamique': '', vinaigrette: 'd', bouillon: 'vglo', 'sucre-roux': '', levure: 'g', moutarde: 'd', maizena: '', gingembre: '', herbes: '', curry: 'd', paprika: '', cumin: '', cannelle: '', origan: '', sel: '', poivre: '',
   nouilles: 'go', udon: 'g', miso: 'sg', mirin: '', dashi: 'f', 'curry-japonais': 'glsv', gochujang: 'sg', nori: 'c', wakame: 'c', 'huile-sesame': 'e', sesame: 'e', 'pate-curry': 'fc',
+  'poulet-cuisse': 'v', 'boeuf-rumsteck': 'v', 'steak-hache-5': 'v', 'porc-filet': 'vp', 'crevettes-crues': 'c', 'patate-douce-crue': '', 'pak-choi': '', aubergine: '', avocat: '', ciboule: '', 'pousses-soja': 's',
+  feta: 'l', 'yaourt-grec': 'l', 'creme-7': 'l', mayonnaise: 'od', vinaigre: '', worcestershire: 'fg', sriracha: '', 'huile-pimentee': 'sea', 'ail-poudre': '', 'oignon-poudre': '', piment: '', 'lait-coco-leger': '', panko: 'g',
+  kimchi: 'fc', tteok: 'g', 'vermicelles-patate': '', 'pate-haricot-noir': 'sg',
 };
 // Bouillon : en cubes, il existe en version légumes. Il n'écarte donc pas une recette végétarienne, seulement les allergies.
 const SOFT = { bouillon: 'v', 'curry-japonais': 'v' };
