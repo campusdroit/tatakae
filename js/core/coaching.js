@@ -50,8 +50,9 @@ export function progressOf(id, workouts) {
 }
 
 // Dose du jour : ce qui a déjà été fait, jamais au-delà de l'objectif de l'étape
-export function doseOf(id, i, workouts) {
-  const s = PATH[id].steps[i]; const h = exHistory(s.ex, workouts).find((x) => x.sets.length && x.mode === (isTime(s) ? 'time' : 'reps')); if (!h) return s.from;
+export const doseOf = (id, i, workouts) => doseFor(PATH[id].steps[i], workouts);
+export function doseFor(s, workouts) { // s : { ex, from, goal }
+  const h = exHistory(s.ex, workouts).find((x) => x.sets.length && x.mode === (isTime(s) ? 'time' : 'reps')); if (!h) return s.from;
   const did = Math.min(...h.sets.map((x) => val(h, x))); const plan = (isTime(s) ? h.plan?.sec : h.plan?.reps) || s.from;
   let v = h.fb.diff === 'difficile' || hurt(h) || did < plan ? Math.min(did, plan) : Math.max(did, plan);
   if (hurt(h) || diffDays(h.date, today()) > 21) v = Math.round(v * 0.8);

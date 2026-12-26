@@ -16,6 +16,7 @@ import { uid } from '../core/db.js';
 import { pref, allowed, whyNot, fits, gearText, muscles, defaults, exHistory, setsText, topKg, kgText, alternatives, suggest, isCardio } from '../core/training.js';
 import { variant } from '../core/training.js';
 import { altCard, peek } from './replace.js';
+import { fiche, confirmTech } from './calis.js';
 import { app } from '../app.js';
 
 const f = { q: '', group: '', gear: '', kind: '', lvl: '', place: '', fav: false };
@@ -103,19 +104,23 @@ export function exerciseView(id, workouts) {
   const loaded = hist.some((h) => topKg(h)); const asc = [...hist].reverse();
   const val = (h) => Math.max(...h.sets.map((x) => x.reps || x.sec || 0)) / (h.mode === 'cardio' ? 60 : 1);
   const unit = isCardio(e) ? ' min' : e.type === 'time' ? ' s' : ' rép.';
+  const cal = fiche(id, workouts); const rest = cal && e.steps.length > 2 ? e.steps.slice(1) : e.steps; // en calisthénie, la première étape est la position de départ
   const sg = all.length ? suggest(defaults(id), workouts) : null;
   return `${topbar({ backBtn: 'sport/exercices' })}<div class="wrap"><div class="split exo-top"><div class="exo-head">${viewer(id, { prim: e.prim, sec: e.sec, full: true })}</div><div class="exo-id">
     <p class="over" style="margin-top:var(--sp-4)">${GROUPS[e.group]}</p><h1>${esc(e.name)}</h1>
-    <p class="tags" style="margin-top:var(--sp-4)"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span></p>
+    <p class="tags" style="margin-top:var(--sp-4)"><span class="tag">${esc(gearText(e))}</span>${e.custom ? '<span class="tag">Ajouté par toi</span>' : `<span class="tag">${KINDS[e.kind]}</span><span class="tag">${DIFF[e.lvl]}</span>`}<span class="tag num">${isCardio(e) ? `${e.target / 60} min` : targetLabel(e, e.target)}</span>${cal ? cal.tag : ''}</p>
     ${no ? `<p class="note coral" style="margin-top:var(--sp-4)"><span><b>Non proposé dans tes séances.</b> ${esc(no)}.</span></p>` : ''}
     <button class="btn block" style="margin-top:var(--sp-4)" data-a="libAddTo" data-id="${id}">${icon('plus')} Ajouter à une séance</button></div></div>
     <div class="split"><div>
       ${hasFigure(id) ? sec('Départ et arrivée', `<div class="poses"><figure>${exo(id, { pose: 0 })}<figcaption>Départ</figcaption></figure><figure>${exo(id, { pose: 1, muscles: e.prim, sec: e.sec })}<figcaption>Arrivée</figcaption></figure></div>${e.prim.length ? `<p class="subtle pose-key"><span class="key km"></span>Muscles qui travaillent. Fais tourner le personnage plus haut pour les voir de tous les côtés.</p>` : ''}`) : '<section class="sec"><p class="note"><span>Pas de démonstration pour cet exercice : tu l’as ajouté à la main.</span></p></section>'}
-      ${e.steps.length ? sec('Comment faire', `<ol class="steps">${e.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${e.cues.length ? `<p><b>À garder en tête.</b> ${esc(e.cues.join('. '))}.</p>` : ''}${e.pat ? `<p><b>Respiration.</b> ${PATTERNS[e.pat][1]}</p>` : ''}`) : ''}
+      ${e.steps.length ? sec('Comment faire', `${rest === e.steps ? '' : `<p style="margin-top:0"><b>Position de départ.</b> ${esc(e.steps[0])}</p>`}<ol class="steps">${rest.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>${e.cues.length ? `<p><b>À garder en tête.</b> ${esc(e.cues.join('. '))}.</p>` : ''}${e.pat ? `<p><b>Respiration.</b> ${PATTERNS[e.pat][1]}</p>` : ''}`) : ''}
       ${e.err.length ? sec('Erreurs fréquentes', `<ul class="dots">${e.err.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${e.warn ? `<p class="note coral" style="margin-top:var(--sp-3)"><span><b>Précaution.</b> ${esc(e.warn)}</span></p>` : ''}${e.kneeNote && whyNot(e) === '' && (state.profile.injuries || []).some((i) => i.zone === 'genou' && i.active !== false) ? `<p class="note" style="margin-top:var(--sp-3)"><span>${esc(e.kneeNote)}</span></p>` : ''}`) : ''}
+      ${cal ? cal.safe : ''}
     </div><div>
+      ${cal ? cal.prereq + cal.doses : ''}
       ${sec('Muscles', `<div class="mus-row">${muscleMap(e.prim, e.sec)}<div><p><span class="key k1"></span><b>Principaux</b><br>${esc(muscles(e.prim))}</p>${e.sec.length ? `<p><span class="key k2"></span><b>Secondaires</b><br>${esc(muscles(e.sec))}</p>` : ''}</div></div>`)}
       ${e.easier ? sec('Adapter', `<p><b>Plus facile.</b> ${esc(e.easier)}</p><p><b>Plus difficile.</b> ${esc(e.harder)}</p>${ladder(id)}`) : ''}
+      ${cal ? cal.next : ''}
       ${sec('Mes performances', hist.length ? `${lineChart(asc.map((h) => ({ x: h.date, y: loaded ? topKg(h) || 0 : val(h) })), { color: 'var(--coral)', unit: loaded ? ' kg' : unit, label: 'Évolution' })}${loaded && id === 'assisted-pullup' ? '<p class="subtle">Ici, la charge est une aide : quand la courbe descend, tu progresses.</p>' : ''}
         ${loaded ? `<h3 class="mini-h">Meilleure série</h3>${lineChart(asc.map((h) => ({ x: h.date, y: val(h) })), { color: 'var(--dusk)', unit, decimals: 0, label: 'Répétitions' })}` : ''}
         <div class="list">${hist.slice(0, 6).map((h) => `<div class="list-item"><span class="grow"><span class="nm num">${setsText(h)}</span><br><span class="subtle">${esc(shortDate(h.date))}, ${esc(h.title)}</span></span></div>`).join('')}</div>
@@ -130,11 +135,11 @@ export const libActions = {
   libGroup(el) { f.group = el.dataset.v; app.refresh(); },
   libFilters() { filterSheet(); },
   libNew() { customSheet(); },
-  async libAdd(el) { await add(pickFor, el.dataset.id); toast('Ajouté à la séance'); app.refresh(); },
+  async libAdd(el) { if (!(await confirmTech(el.dataset.id))) return; await add(pickFor, el.dataset.id); toast('Ajouté à la séance'); app.refresh(); },
   libAddTo(el) {
     const id = el.dataset.id; const l = state.sessions;
     const s = openSheet({ title: 'Ajouter à une séance', body: `${l.length ? `<div class="list">${l.map((x) => `<button class="list-item" data-a="to" data-v="${x.id}"><span class="grow nm">${esc(x.name)}</span>${icon('plus')}</button>`).join('')}</div>` : '<p class="muted">Tu n’as pas encore créé de séance.</p>'}<a class="btn secondary block" style="margin-top:var(--sp-3)" href="#/sport/mes-seances">Mes séances</a>`,
-      actions: { to: async (b) => { await add(b.dataset.v, id); s.close(); toast('Ajouté à la séance'); } } });
+      actions: { to: async (b) => { if (!(await confirmTech(id))) return; await add(b.dataset.v, id); s.close(); toast('Ajouté à la séance'); } } });
   },
   async libPref(el) {
     const { id, k } = el.dataset; const cur = { ...pref(id) }; cur[k] = !cur[k]; if (k === 'fav' && cur.fav) cur.avoid = false; if (k === 'avoid' && cur.avoid) cur.fav = false;

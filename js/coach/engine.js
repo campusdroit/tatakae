@@ -21,7 +21,8 @@ import { R, isAllowed } from '../data/recipes.js';
 import { WK } from '../data/workouts.js';
 import { GROUPS, MUSCLES } from '../data/library.js';
 import { activeInjuries, injuryName, verdict, loadOf, BODY_BY } from '../data/injuries.js';
-import { understand, pathIn } from './understand.js';
+import { understand, pathIn, figureIn } from './understand.js';
+import { figureInfo, reqText } from '../core/calis.js';
 import { PATH } from '../data/paths.js';
 import { mine } from '../core/coaching.js';
 import { CATS as VCATS } from '../core/videos.js';
@@ -113,7 +114,7 @@ const place = (u) => u.place || 'maison';
 const PLACE = { maison: 'à la maison, avec ton matériel', salle: 'en salle', dehors: 'dehors' };
 const soft = (id) => (verdict(id, state.profile.injuries) === 'light' ? ', en douceur' : '');
 function muscle(u) {
-  const at = place(u); const pool = Object.values(EX).filter((e) => u.muscles.groups.includes(e.group) && !e.custom);
+  const at = place(u); const pool = Object.values(EX).filter((e) => u.muscles.groups.includes(e.group) && !e.custom && !e.tech);
   const here = pool.filter((e) => fits(e, at)); const ok = here.filter(allowed); const lvl = state.profile.sportLevel || 1;
   const score = (e) => (state.exPrefs[e.id]?.fav ? -5 : 0) + (soft(e.id) ? 4 : 0) + Math.max(0, e.lvl - lvl) * 3 + (e.kind === 'poly' ? -1 : 0);
   ok.sort((a, b) => score(a) - score(b)); const out = here.length - ok.length; const inj = injuryNames();
@@ -136,7 +137,7 @@ function howto(u) {
 
 function zone(u) { // exercices qui ne sollicitent pas du tout la zone citée
   const z = BODY_BY[u.zone]; const at = place(u); const noted = activeInjuries(state.profile.injuries).some((i) => i.zone === u.zone);
-  const ok = Object.values(EX).filter((e) => !e.custom && e.kind !== 'mob' && fits(e, at) && allowed(e) && !loadOf(e.id)[u.zone]).sort((a, b) => a.lvl - b.lvl);
+  const ok = Object.values(EX).filter((e) => !e.custom && !e.tech && e.kind !== 'mob' && fits(e, at) && allowed(e) && !loadOf(e.id)[u.zone]).sort((a, b) => a.lvl - b.lvl);
   const seen = new Set(); const l = ok.filter((e) => !seen.has(e.group) && seen.add(e.group)).slice(0, 4);
   return `${l.length ? `${p(`Sans solliciter la zone « ${esc(low(z.label))} », ${PLACE[at]} :`)}${list(l.map((e) => `${exLink(e.id)} <span class="subtle">(${esc(low(GROUPS[e.group]))})</span>`))}` : ''}${p(noted ? 'Cette zone est déjà notée : tes séances en tiennent compte.' : `Si cette zone te gêne, note-la dans ${link('sport/blessures', 'Blessures')} et tes séances s’adapteront.`)}${note('En cas de douleur, demande l’avis d’un médecin ou d’un kiné.')}`;
 }
@@ -354,9 +355,15 @@ function learn(u) { // le parcours, l'étape où en est la personne, et rien de 
     ${x.need && !(state.profile.equipment || []).includes(x.need) ? p(esc(x.needText)) : ''}${p('Répète chaque étape autant de fois que tu veux. Je ne peux pas te promettre de délai.')}${p(link(`sport/parcours/${id}`, on ? 'Continuer' : `Ouvrir « ${esc(x.name)} »`))}`;
 }
 
+function calis(u, c) { // la figure citée : où elle en est, ou les bases qui manquent
+  const id = figureIn(u.q); if (!id) return `${p('L’espace Calisthénie part de ce que tu sais faire : fondamentaux, séances à ton niveau et figures par étapes.')}${p(link('sport/calisthenie', 'Ouvrir Calisthénie'))}`;
+  const i = figureInfo(id, c.workouts); const go = p(link(`sport/calisthenie/figures/${id}`, `Ouvrir « ${esc(i.f.name)} »`));
+  if (i.lack.length) return `${p(`Avant <b>${esc(i.f.name)}</b>, il te faut ces bases :`)}${list(i.lack.map((r) => `${exLink(r[0])}, ${reqText(r)}`))}${p('Elles protègent tes articulations. Si tu les maîtrises déjà, dis-le sur la page de la figure.')}${go}`;
+  return `${p(i.done ? `Tu as terminé les étapes de <b>${esc(i.f.name)}</b>.` : i.on ? `Tu en es à l’étape ${i.m.step + 1} sur ${i.f.steps.length} : <b>${esc(low(i.f.steps[i.m.step].name))}</b>.` : `Tu as les bases pour commencer <b>${esc(i.f.name)}</b>. Ça commence par ${exLink(i.f.steps[0].ex)}.`)}${i.f.caution ? p(esc(i.f.caution)) : ''}${go}`;
+}
 const VIDEO_Q = [['pilates', /pilates|izzy|anouk|nicole|lidia/], ['yoga', /yoga/], ['mobilite', /etire|mobilite|souplesse|stretch/], ['recup', /recup|courbatur/], ['core', /abdo|gainage|ventre/], ['haut', /\bbras\b|\bhaut\b|epaule|\bdos\b/], ['bas', /jambe|fessier|cuisse|\bbas\b/], ['doux', /cardio doux|doux|marche/], ['cardio', /cardio|hiit/], ['full', /full body|corps entier/], ['renfo', /renfo|muscu|haltere/]];
 const ANSWERS = {
-  learn, puffy,
+  learn, calis, puffy,
   crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), run: running, water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,

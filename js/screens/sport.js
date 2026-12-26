@@ -20,6 +20,7 @@ import { sessionsView, editorView, shortSheet, sessionActions, liveBanner } from
 import { recap } from './live.js';
 import { resumeOuting } from './sortie.js';
 import { walkHub, walkActions, walkChanges } from './walk.js';
+import { calisView, calisActions, calisChanges, calisNow } from './calis.js';
 import { pathsView, pathView, pathActions, dedSheet } from './paths.js';
 import { wkLevel, setLevel, levelAdvice, active, mine } from '../core/coaching.js';
 import { PATH } from '../data/paths.js';
@@ -70,7 +71,7 @@ async function overview() {
   const t = today();
   const planned = plannedWorkout(t, state.profile);
   const gap = lastWorkoutGap(workouts); const off = paused('seances');
-  const learning = active().find((x) => !mine(x).finished) || null;
+  const learning = active().find((x) => !mine(x).finished && PATH[x].group !== 'calis') || null;
   const runToday = plannedRun(t, workouts); const runLeft = runToday && !runToday.done;
   const free = !planned || workoutsOn(t, workouts).length;
   const sub = !off && runLeft ? `Aujourd’hui, course : ${esc(runToday.s.name.toLowerCase())}.` : off ? 'Ton programme est en pause.' : planned?.custom ? (free ? 'La séance du jour est faite.' : `Aujourd’hui : ${esc(planned.name)}.`) : planned && !workoutsOn(t, workouts).length ? `Aujourd’hui, séance ${planned.id} : ${esc(planned.name.charAt(0).toLowerCase() + planned.name.slice(1))}.` : free && planned ? 'La séance du jour est faite.' : 'Pas de séance prévue aujourd’hui.';
@@ -83,6 +84,7 @@ async function overview() {
       sec('Raccourcis', hub([
       ['parcours', 'route', 'sage', 'Mes parcours', 'GPS, cartes et trajets'],
       ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
+      ['sport/calisthenie', 'arm', 'coral', 'Calisthénie', calisNow()],
       ['sport/videos', 'play', 'plum', 'Vidéos', 'Pilates, yoga, cardio à suivre'],
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
       ['sport/activite/tapis', 'sport', 'sun', 'Tapis à la salle', 'Marche ou course, plat ou incliné'],
@@ -168,6 +170,8 @@ export default {
     if (view === 'mes-seances') return sessionsView();
     if (view === 'videos') return videosView([id, more]);
     if (view === 'modele') return editorView(id, cache.workouts, state.sessions.some((s) => s.id === id && s.items.length) ? await coachNow({ workouts: cache.workouts }) : null);
+    if (view === 'calisthenie') return calisView(id, more, cache.workouts);
+    if (view === 'parcours' && String(id || '').startsWith('cal-')) return calisView('figures', id, cache.workouts);
     if (view === 'parcours') return id ? pathView(id, cache.workouts) : pathsView();
     if (view === 'bilan') return recapView(id);
     if (view === 'blessures') return injuriesView();
@@ -183,7 +187,7 @@ export default {
     history.replaceState(null, '', `#/sport/modele/${id}`); shortSheet(id, Number(query.min) || null);
   },
   actions: {
-    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...distanceActions, ...runActions, ...videoActions,
+    ...injuryActions, ...libActions, ...sessionActions, ...walkActions, ...reportActions, ...pathActions, ...calisActions, ...distanceActions, ...runActions, ...videoActions,
     histPick(el) { ui.hist = el.dataset.v; app.refresh(); },
     async wkLevel(el) { const { w, d } = el.dataset; await setLevel(w, wkLevel(w) + Number(d)); app.refresh(); },
     format(el) { ui.format = el.dataset.v; app.refresh(); },
@@ -200,6 +204,6 @@ export default {
     },
   },
   changes: {
-    ...injuryChanges, ...libChanges, ...walkChanges, ...distanceChanges, ...runChanges, ...videoChanges,
+    ...injuryChanges, ...libChanges, ...walkChanges, ...calisChanges, ...distanceChanges, ...runChanges, ...videoChanges,
   },
 };

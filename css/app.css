@@ -632,3 +632,15 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
   .walk-stage + .player-main { padding: var(--sp-3) var(--sp-3) 0; align-self: center; } .walk-stage + .player-main .big { font-size: 56px; } .walk-stage + .player-main .timer { margin: 0; } .walk-stage ~ .player-actions { padding-top: var(--sp-2); padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom)); }
 }
 .mill-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-3); text-align: left; } .mill-row .input { width: 104px; text-align: right; }
+
+/* Calisthénie */
+.cal-caps { display: grid; gap: var(--sp-3); } .cal-caps > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--sp-3); } .cal-caps .nm { font-weight: 600; } .cal-caps .subtle { grid-column: 1 / -1; }
+.cal-seg { display: inline-flex; gap: var(--sp-1); flex: none; } .cal-seg i { width: 26px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); } .cal-seg i.on { background: var(--coral); } .cal-seg.off i { opacity: .4; }
+.cal-pil .list-item { align-items: flex-start; } .cal-pil .row.between { gap: var(--sp-2); } .cal-pil .txt-btn { padding-left: 0; }
+.cal-two { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); } button.prog { width: 100%; text-align: left; font: inherit; color: inherit; } .progs button.prog { width: auto; }
+.cal-fams { display: grid; gap: 0 var(--sp-5); } .cal-fams a { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; min-height: 66px; text-decoration: none; border-bottom: .5px solid var(--line); } .cal-fams .grow > span { display: block; } .cal-fams .nm { font-weight: 600; }
+.cal-ladder { margin-top: var(--sp-4); } .cal-ladder a { display: flex; align-items: center; gap: var(--sp-3); min-height: 60px; padding: var(--sp-3) 0; text-decoration: none; border-bottom: .5px solid var(--line); } .cal-ladder .grow { min-width: 0; } .cal-ladder .nm { font-weight: 600; }
+.cal-check { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--fill); color: var(--coral-ink); } .cal-check.on { background: var(--ok); color: var(--surface); }
+.cal-doses { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); } .cal-doses span { display: block; line-height: 1.3; font-size: var(--fs-sub); } .cal-doses b { display: block; font-size: var(--fs-body); margin: var(--sp-1) 0 2px; }
+@media (min-width: 700px) { .cal-two, .cal-fams { grid-template-columns: 1fr 1fr; } }
+.cal-src .link, .cal-pil .link { white-space: normal; }

@@ -110,6 +110,11 @@ const LEARN = /\bappren\w+|\breussir\b|\barriver a\b|\b(ma|une|la) premiere (pom
 const PATHS_Q = [['ecart', /\bgrand ecart\b/], ['tractions', /\btractions?\b/], ['pompes', /\bpompes?\b/], ['planche', /\bplanche\b|\bgainage\b|\babdos?\b/], ['hanches', /\b(hanches?|chevilles?)\b/], ['dos', /\bmobilite\b.*\b(dos|epaules?)\b/], ['etirer', /\bsouples?(se)?\b|\betire\w*/], ['hanches', /\bmobilite\b/], ['stabilite', /\bequilibre\b|\bstabilite\b/], ['endurance', /\bendurance\b|\bcardio\b|\bsouffle\b/], ['force', /\b(plus )?forte?\b|\bforce\b|\bsquats?\b/]];
 export const pathIn = (q) => PATHS_Q.find(([, r]) => r.test(q))?.[0] || null;
 
+// Calisthénie : la figure citée, ou l'espace entier
+const FIGS = [['cal-handstand', /\bhand ?stands?\b|\bpoirier\b|\bequilibre sur les mains\b/], ['cal-crow', /\bcrow\b|\b(pose|posture|figure) du corbeau\b|\bcorbeau\b/], ['cal-lsit', /\bl ?sit\b/], ['cal-pistol', /\bpistols?\b|\bsquats? (sur )?une (seule )?jambe\b/], ['cal-hollow', /\bhollow\b/], ['cal-dips', /\bdips?\b/], ['cal-pompes', /\bpompes? (avancees?|d archer|diamant)\b/]];
+export const figureIn = (q) => FIGS.find(([, r]) => r.test(q))?.[0] || null;
+const CALIS = /\bcall?ist?h?enie?s?\b|\bcalisthenics?\b|\bstreet ?workout\b/;
+
 const RULES = [
   ['crisis', (q) => /\bsuicid\w*|\b(envie|idees?) (de mourir|noires?|d en finir)|\ben finir avec (la|ma) vie\b|\bplus envie de vivre\b|\bme (faire du mal|tuer|mutiler)\b|\bme scarifi\w*/.test(q)],
   ['emergency', (q, p) => (/\b(poitrine|thorax|thoracique|coeur)\b/.test(p) && /\b(mal|douleurs?|serre\w*|oppress\w*|pique\w*|brule)\b/.test(p) && !/courbatur/.test(p)) || /\bmalaise\b|\bevanoui\w*|\bperdu connaissance\b|\b(peux|arrive|arrives) (pas|plus) a respirer\b|\bmal a respirer\b|\bpalpitations?\b/.test(p)],
@@ -125,6 +130,7 @@ const RULES = [
   ['pain', (q, p) => HURTS.test(p) || (zoneIn(p) && /\b(fragiles?|sensibles?|abime\w*|soulager|mal)\b/.test(p))],
   ['noPain', (q, p) => p !== q],
   ['video', (q) => /\bvideos?\b|\byoutube\b|\bizzy\b|\banouk hamel\b|\bmove with nicole\b|\blidia mera\b/.test(q) && !/\b(recettes?|cuisin\w+|repas|plat)\b/.test(q)],
+  ['calis', (q) => CALIS.test(q) || (!!figureIn(q) && !/\bcombien\b|\brecords?\b|\bremplac\w+|\baime pas\b/.test(q))],
   ['alternative', (q, p, x) => /\bremplac\w+|\balternatives?\b|\ba la place\b|\bautre (exercice|exo|mouvement)\b|\bvariante\b/.test(q) || (x.ex.length && /\baime pas\b|\bdeteste\b|\barrive pas\b|\bpas a faire\b|\btrop dur/.test(q))],
   ['dislike', (q) => /\b(aime|aimes) pas\b|\bdeteste\b/.test(q) && ingredientsIn(q).length > 0],
   ['record', (q, p, x) => /\brecords?\b|\bmeilleure? (perf\w*|serie|charge|score|temps)\b|\bperf(ormances?|s)?\b|\bcombien (je|j ai|est ce que je) (soul\w+|porte\w*|pousse\w*|tir\w+|tien\w*)|\b(quelle|quel|combien) (charge|poids|kg|kilos?)\b.*\b(pour|au|aux|a la|en|sur|dernier|derniere)\b/.test(q) || (x.ex.length > 0 && /\bcombien\b|\bderniere? fois\b/.test(q))],

@@ -46,7 +46,7 @@ export async function startLive(s, { short = null, path = null } = {}) {
 }
 
 // Échauffement et retour au calme ajoutés autour d'une séance personnelle ; le modèle n'est pas modifié
-const canFrame = () => !L().path && !String(L().sessionId).startsWith('ded:');
+const canFrame = () => !L().path && !/^(ded|cal):/.test(String(L().sessionId));
 const framed = (w) => L().items.some((i) => i.w === w);
 function frame(w, on) {
   const l = L(); const own = l.items.filter((i) => i.w !== w); const base = own.filter((i) => !i.w);
@@ -333,7 +333,7 @@ export default {
     async lvSave() {
       const l = L(); if (l.saving) return; l.saving = true;
       if (l.keep && changed()) await putSession({ ...template(), items: newItems() });
-      const back = l.path ? `sport/parcours/${l.path.id}` : 'sport'; await saveTastes(l.items); await addWorkout(asWorkout()); await saveLive(null); toast('Séance enregistrée'); app.go(back);
+      const back = l.path ? (l.cat === 'calis' ? `sport/calisthenie/figures/${l.path.id}` : `sport/parcours/${l.path.id}`) : l.cat === 'calis' ? 'sport/calisthenie' : 'sport'; await saveTastes(l.items); await addWorkout(asWorkout()); await saveLive(null); toast('Séance enregistrée'); app.go(back);
     },
     async lvDrop() { await saveLive(null); app.go('sport/mes-seances'); },
     lvQuit() {

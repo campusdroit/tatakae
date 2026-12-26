@@ -10,6 +10,7 @@ import { verdict, loadOf, activeInjuries, injuryName } from '../data/injuries.js
 import { LADDERS } from '../data/moves.js';
 import { fmtNum } from './ui.js';
 import { dedicated, taste } from './coaching.js';
+import { ready } from './calis.js';
 
 export const pref = (id) => state.exPrefs[id] || {};
 export const isBlocked = (e) => (state.profile.blockedPatterns || []).includes(e.pat);
@@ -78,8 +79,9 @@ export function nudge(e, kg, dir, place = 'maison') {
   return (dir > 0 ? own.find((k) => k > (kg || 0)) : [...own].reverse().find((k) => k < (kg || 0))) ?? null;
 }
 // Variante du même geste, plus facile ou plus difficile, faisable et autorisée
-export function variant(id, dir, place = 'maison') {
-  for (const l of LADDERS) { const k = l.indexOf(id); if (k < 0) continue; for (let j = k + dir; j >= 0 && j < l.length; j += dir) if (fits(EX[l[j]], place) && allowed(EX[l[j]])) return l[j]; }
+// `can` : condition de plus, par exemple les prérequis d'un exercice technique
+export function variant(id, dir, place = 'maison', can = () => true) {
+  for (const l of LADDERS) { const k = l.indexOf(id); if (k < 0) continue; for (let j = k + dir; j >= 0 && j < l.length; j += dir) if (fits(EX[l[j]], place) && allowed(EX[l[j]]) && can(l[j])) return l[j]; }
   return null;
 }
 export const step = (e) => (mainGear(e) === 'haltères' ? 1 : 2.5);
@@ -123,7 +125,7 @@ export function suggest(item, workouts, where = null) {
     return { kind: 'up', patch: back ? { kg: next, reps: 10 } : { kg: next }, text: `Tu peux essayer ${kgText(next)}${back ? ', en revenant à 10 répétitions' : ''}.`, why };
   }
   const cur = item.mode === 'reps' ? item.reps : item.sec; const max = item.mode === 'reps' ? 20 : item.mode === 'cardio' ? 2700 : 60; const add = item.mode === 'reps' ? 2 : item.mode === 'cardio' ? 120 : 5;
-  const up1 = cur >= Math.min(max, item.mode === 'reps' ? 15 : max) ? variant(item.ex, 1, place) : null;
+  const up1 = cur >= Math.min(max, item.mode === 'reps' ? 15 : max) ? variant(item.ex, 1, place, (id) => !EX[id].tech || ready(id, workouts)) : null;
   if (up1 && EX[up1].kind !== 'mob') return { kind: 'up', patch: null, variant: up1, text: `Tu peux essayer « ${EX[up1].name} », avec moins de répétitions.`, why };
   if (cur >= max) return { kind: 'keep', text: 'Passe à la version plus difficile plutôt que d’allonger.', why: e.harder || why };
   return { kind: 'up', patch: item.mode === 'reps' ? { reps: cur + add } : { sec: cur + add }, text: `Tu peux viser ${u(cur + add)}.`, why };
@@ -213,6 +215,7 @@ export const REASONS = {
 };
 const inter = (a, b) => a.filter((v) => b.includes(v));
 
+const easierRung = (a, b) => LADDERS.some((l) => l.includes(b) && l.indexOf(b) < l.indexOf(a));
 function closeness(a, b) {
   const common = inter(a.prim, b.prim);
   if (!common.length || !a.pat) return null;
@@ -243,6 +246,7 @@ export function alternatives(id, { place = null, filter = 'tout', reason = null,
   if (!a || !a.pat) return { list, excluded, none: true, unknown: true };
   for (const b of Object.values(EX)) {
     if (b.id === id || skip.includes(b.id) || b.custom) continue;
+    if (b.tech && !easierRung(a.id, b.id)) continue; // un exercice technique demande des prérequis : jamais proposé comme équivalent
     const tier = closeness(a, b); if (!tier) continue;
     if (at && !fits(b, at)) continue;
     if (f.ok && !f.ok(b)) continue;
@@ -311,7 +315,7 @@ export const CATS = {
   jambesFessiers: ['Jambes et fessiers', ['hip-ext', 'squat', 'hinge', 'hip-abd', 'knee-flex', 'calf']], abdos: ['Abdominaux', ['plank', 'deadbug', 'side-plank', 'crunch', 'twist']],
   haut: ['Haut du corps', ['push-h', 'pull-v', 'push-v', 'pull-h', 'curl', 'ext-tri']], bas: ['Bas du corps', ['hip-ext', 'squat', 'knee-flex', 'hip-abd', 'calf', 'hinge']],
   full: ['Full body', ['hip-ext', 'push-h', 'pull-h', 'squat', 'push-v', 'plank', 'curl']], stabilite: ['Équilibre et stabilité', ['balance', 'balance', 'deadbug', 'side-plank', 'hip-abd', 'ankle']], cardio: ['Cardio', ['walk', 'cardio', 'cardio', 'cardio']],
-  mobilite: ['Mobilité et récupération', ['mob-haut', 'mob-bas', 'mob-bas', 'mob-haut', 'souffle']], perso: ['Personnalisée', []],
+  mobilite: ['Mobilité et récupération', ['mob-haut', 'mob-bas', 'mob-bas', 'mob-haut', 'souffle']], calis: ['Calisthénie', []], perso: ['Personnalisée', []],
 };
 export const catLabel = (c) => CATS[c]?.[0] || 'Personnalisée';
 
@@ -321,7 +325,7 @@ export function propose({ cat, place, minutes, goal, pats = null }, workouts) {
   if (cat === 'mobilite') return dedicated({ theme: 'mobilite', minutes, place }, workouts);
   const lvl = state.profile.sportLevel || 1; const rec = recovery(workouts); const t = today(); const used = new Set(); const items = []; const notes = [];
   const pick = (pat) => {
-    const pool = Object.values(EX).filter((e) => !e.custom && e.pat === pat && !used.has(e.id) && e.lvl <= Math.max(lvl, 1) + (lvl > 1 ? 1 : 0) && fits(e, place) && allowed(e));
+    const pool = Object.values(EX).filter((e) => !e.custom && !e.tech && e.pat === pat && !used.has(e.id) && e.lvl <= Math.max(lvl, 1) + (lvl > 1 ? 1 : 0) && fits(e, place) && allowed(e));
     const s = (e) => (pref(e.id).fav ? -6 : 0) + taste(e.id) + Math.abs(e.lvl - lvl) * 2 + (verdict(e.id, state.profile.injuries) === 'light' ? 5 : 0) + (place === 'salle' ? (isLoaded(e) || e.gear.includes('cardio') ? -4 : 0) : isLoaded(e) ? -3 : e.gear.includes('élastiques') ? -2 : 0) - e.int + (lastKg(e.id, workouts) ? -2 : 0);
     return pool.sort((a, b) => s(a) - s(b))[0];
   };

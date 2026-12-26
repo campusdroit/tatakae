@@ -35,6 +35,7 @@ export const state = {
   dishes: [],       // plats personnels (js/core/dishes.js)
   foodPrefs: {},    // { fav: [], recent: [] } : identifiants d'aliments, r:recette, d:plat
   pauses: [],       // mode pause : périodes { id, mod, from, end, seen } (js/core/pause.js)
+  calis: {},        // calisthénie : { tests: { ex: { sets, n, at } } (n à 0 : pas encore), goals: [{ id, ex, n, at, off }] }
   paths: {},        // parcours : { id: { step, since, startedAt, done: { étape: date }, finished, stopped, at } }
   walkPrefs: {},    // { sound, vibrate, restricted, cleared }
   run: {},          // course à pied : { id, goal, level, days, weeks…, vmas, cleared, prefs } (js/core/run.js)
@@ -63,7 +64,7 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}]]) state[k] = await kvGet(k, d);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}]]) state[k] = await kvGet(k, d);
   registerCustom(state.customEx); registerDishes(state.dishes);
   state.onboarded = await kvGet('onboarded', false);
   return state;
@@ -80,6 +81,7 @@ export const saveSessions = (v) => saveKey('sessions', v);
 export const savePrograms = (v) => saveKey('programs', v);
 export const saveExPrefs = (v) => saveKey('exPrefs', v);
 export const savePaths = (v) => saveKey('paths', v);
+export const saveCalis = (patch) => saveKey('calis', { ...state.calis, ...patch });
 export const saveLive = (v) => saveKey('live', v);
 export const saveGuided = (v) => saveKey('guided', v);
 export const saveBackup = (patch) => saveKey('backup', { ...state.backup, ...patch });

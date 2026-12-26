@@ -4,6 +4,8 @@
 // plus (exercices complémentaires, choisis selon le temps, le matériel et les blessures).
 // soft : souplesse, où le critère est le confort et la régularité, jamais l'amplitude.
 // Les seuils sont des repères généraux et prudents, non validés par un professionnel.
+import { FIGURES } from './calis-figures.js';
+
 export const PATH_GROUPS = { force: 'Force et poids du corps', souplesse: 'Souplesse et mobilité', prepa: 'Préparation physique' };
 
 const st = (name, ex, sets, from, goal, why, plus = [], days = 2) => ({ name, ex, sets, from, goal, why, plus, days });
@@ -121,7 +123,8 @@ export const PATHS = [
     ],
   },
 ];
-export const PATH = Object.fromEntries(PATHS.map((p) => [p.id, p]));
+// Les figures de calisthénie suivent les mêmes règles, mais vivent dans leur propre espace (js/screens/calis.js)
+export const PATH = Object.fromEntries([...PATHS, ...FIGURES].map((p) => [p.id, p]));
 
 // Séances dédiées : une réserve d'exercices, dans l'ordre où ils s'enchaînent bien.
 export const THEMES = {

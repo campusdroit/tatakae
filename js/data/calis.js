@@ -126,10 +126,10 @@ export const REQ = {
   'pike-pushup': [['pushup', 3, 8], ['pike-hold', 3, 20]],
   'scap-pull': [['dead-hang', 3, 15]], 'band-pullup': [['scap-pull', 3, 6]], 'negative-pullup': [['scap-pull', 3, 8]], chinup: [['negative-pullup', 3, 3]], pullup: [['negative-pullup', 3, 4]],
   'split-squat': [['squat', 3, 10]], 'reverse-lunge': [['squat', 3, 10]], 'bulgarian-squat': [['split-squat', 3, 10], ['one-leg-stand', 2, 30]], 'box-pistol': [['split-squat', 3, 10], ['one-leg-stand', 2, 30]], 'assisted-pistol': [['box-pistol', 3, 6]], 'pistol-squat': [['assisted-pistol', 3, 6], ['one-leg-reach', 2, 6]],
-  'mountain-climber': [['high-plank', 2, 20]], 'plank-tap': [['high-plank', 3, 30]], 'side-plank': [['side-plank-knee', 2, 30]], 'tuck-hollow': [['dead-bug', 2, 8]], 'hollow-hold': [['tuck-hollow', 3, 20]], 'hollow-rock': [['hollow-hold', 3, 20]],
+  'mountain-climber': [['high-plank', 2, 20]], 'plank-tap': [['high-plank', 3, 30]], 'tuck-hollow': [['dead-bug', 2, 8]], 'hollow-hold': [['tuck-hollow', 3, 20]], 'hollow-rock': [['hollow-hold', 3, 20]],
   'hanging-knee-raise': [['dead-hang', 3, 20], ['dead-bug', 2, 8]], 'hanging-leg-raise': [['hanging-knee-raise', 3, 8]],
   'crow-lean': [['high-plank', 2, 20]], 'crow-one-foot': [['crow-lean', 3, 15]], crow: [['crow-one-foot', 3, 8]],
-  'lsit-feet': [['high-plank', 2, 20]], 'tuck-lsit': [['lsit-feet', 3, 15], ['tuck-hollow', 2, 20]], 'one-leg-lsit': [['tuck-lsit', 3, 12]], 'l-sit': [['one-leg-lsit', 3, 8], ['hollow-hold', 2, 20]],
+  'lsit-feet': [['high-plank', 2, 20]], 'tuck-lsit': [['lsit-feet', 3, 15], ['tuck-hollow', 2, 20]], 'one-leg-lsit': [['tuck-lsit', 3, 12]], 'l-sit': [['one-leg-lsit', 3, 8]],
   'pike-hold': [['high-plank', 2, 20]], 'wall-l': [['pike-hold', 3, 25], ['high-plank', 3, 30]], 'wall-handstand': [['wall-l', 3, 20]], 'wall-float': [['wall-handstand', 3, 30]], handstand: [['wall-float', 3, 6], ['wall-handstand', 3, 40]],
 };
 const TECH = ['decline-pushup', 'diamond-pushup', 'archer-pushup', 'support-hold', 'negative-dip', 'dip', 'pike-pushup', 'chinup', 'bulgarian-squat', 'box-pistol', 'assisted-pistol', 'pistol-squat', 'hollow-rock', 'hanging-knee-raise', 'hanging-leg-raise', 'crow-lean', 'crow-one-foot', 'crow', 'lsit-feet', 'tuck-lsit', 'one-leg-lsit', 'l-sit', 'wall-l', 'wall-handstand', 'wall-float', 'handstand'];
