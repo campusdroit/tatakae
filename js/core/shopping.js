@@ -4,8 +4,11 @@
 import { RECIPES, R, isFor, AISLES } from '../data/recipes.js';
 import { ING, norm, resolve, idsFor, parts, toBase, gramsOf, parseEntry } from '../data/ingredients.js';
 import { PRICES, PRICE_META } from '../data/prices.js';
+import { PRICES_ASIA, ASIA_META } from '../data/prices-asie.js';
+import { ASIA, onlyAsia } from '../data/asia.js';
 import { addDays, diffDays, jsDay } from './dates.js';
 import { planGap } from './intake.js';
+import { limits, budgetLevel, over } from './mix.js';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
 const EPS = 1e-6;
@@ -38,6 +41,10 @@ export const PRICE_SOURCES = [
     const d = ING[key]; const row = d && PRICES[key]?.[store || 'all'];
     return row ? { per: toUnit(d, row[cx.tier === 'eco' ? 1 : 0]), src: store ? 'store' : 'all', date: row[3], n: row[2] } : null;
   },
+  // Produits japonais absents des relevés en supermarché : tarifs publics de deux épiceries
+  function asiaShops(key, store, cx) {
+    const row = !store && PRICES_ASIA[key]; return row ? { per: toUnit(ING[key], row[cx.tier === 'eco' ? 1 : 0]), src: 'asie', date: row[3], n: row[2] } : null;
+  },
 ];
 // Prix dans l'enseigne si on le connaît, sinon prix habituel toutes enseignes confondues.
 export function priceOf(key, store, cx) {
@@ -52,7 +59,7 @@ function findPrice(key, store, cx) {
 const inStore = (p) => p && (p.src === 'store' || p.src === 'perso');
 
 // ---------- Besoins des menus ----------
-// cx : { today, people, eco, tier, prices, pantry, away (Set date|repas pris ailleurs), eaten (Set date|repas déjà mangé) }
+// cx : { today, people, eco, tier, prices, pantry, away (Set date|repas pris ailleurs), eaten (Set date|repas déjà mangé), recent ({ produit : date du dernier achat }) }
 export function demand(plan, dates, cx) {
   const map = new Map();
   for (const date of dates) for (const slot of SLOTS) {
@@ -61,7 +68,7 @@ export function demand(plan, dates, cx) {
     const k = m.p ? m.p / rec.servings : ((m.n || rec.servings) / rec.servings) * (cx.people || 1); // n : portions réellement utiles
     for (const x of parts(rec)) {
       const cur = map.get(x.key) || { key: x.key, id: x.id, name: x.name, u: x.u, aisle: x.aisle, uses: [] };
-      cur.uses.push({ date, slot, r: rec.id, q: x.q * k, eaten: !!cx.eaten?.has(`${date}|${slot}`) });
+      cur.uses.push({ date, slot, r: rec.id, q: x.q * k, ...(x.opt ? { opt: true } : {}), eaten: !!cx.eaten?.has(`${date}|${slot}`) });
       map.set(x.key, cur);
     }
   }
@@ -123,9 +130,12 @@ export function buildList(plan, dates, weekDates, cx) {
     const legacy = !b && (it.extras?.length && !it.uses.length ? it.extras.every((e) => e.checked) : old.has(it.key));
     if (legacy || rest < EPS) rest = 0;
     const buy = !rest ? 0 : d?.pack ? Math.ceil(rest / d.pack - EPS) * d.pack : !d || !['g', 'ml'].includes(d.u) ? Math.ceil(rest - EPS) : rest;
-    const price = priceOf(it.key, cx.store, cx);
-    const status = b || legacy ? (rest ? 'buy' : 'done') : need < EPS ? 'have' : d?.a === 'placard' && !want[it.key] && !it.extras?.length ? 'check' : 'buy';
-    lines.push({ ...it, need, rest, buy, status, bought: b, legacy, price, cost: price && buy ? price.per * buy : null, stock, mate,
+    const price = priceOf(it.key, cx.store, cx); const asked = want[it.key] || it.extras?.length || delta[it.key];
+    // Facultatif partout, ou produit qui se garde et acheté il y a peu : on demande avant de compter un achat
+    const optional = inScope.length > 0 && inScope.every((u) => u.opt); const last = cx.recent?.[it.key];
+    const recent = last && ASIA[it.key] && ASIA[it.key].keep >= 30 && diffDays(last, cx.today) <= ASIA[it.key].keep ? last : null;
+    const status = b || legacy ? (rest ? 'buy' : 'done') : need < EPS ? 'have' : (d?.a === 'placard' && !want[it.key] && !it.extras?.length) || ((optional || recent) && !asked) ? 'check' : 'buy';
+    lines.push({ ...it, need, rest, buy, status, optional, recent, bought: b, legacy, price, cost: price && buy ? price.per * buy : null, stock, mate,
       recipes: [...new Set(inScope.map((u) => u.r))], auto: inScope.reduce((s, u) => s + u.q, 0) + extraQ });
   }
   // Achats dont la recette a quitté les menus : ils restent dans le suivi du budget
@@ -145,7 +155,9 @@ export function totals(list) {
 }
 const fr = new Intl.Collator('fr');
 export function groupByAisle(all) {
-  const lines = [...all].sort((a, b) => fr.compare(a.name, b.name)); // ici et non dans buildList : le tri ralentit la recherche de menus
+  // Un produit vendu aussi en supermarché n'impose pas de détour : il ne rejoint l'épicerie asiatique que si on y va déjà
+  const trip = all.some((l) => l.aisle === 'asie' && onlyAsia(l.id) && (l.status === 'buy' || l.status === 'done'));
+  const lines = all.map((l) => (l.aisle === 'asie' && !trip ? { ...l, aisle: 'epicerie' } : l)).sort((a, b) => fr.compare(a.name, b.name)); // ici et non dans buildList : le tri ralentit la recherche de menus
   return [['extra', 'Mes ajouts'], ...Object.entries(AISLES)].map(([aisle, label]) => ({ aisle, label: aisle === 'placard' ? 'Fonds de placard' : label, items: lines.filter((l) => l.aisle === aisle) })).filter((g) => g.items.length);
 }
 
@@ -262,6 +274,8 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   const liked = Object.fromEntries(RECIPES.map((r) => { const t = ` ${norm(r.name)} ${r.ingredients.map((i) => norm(i[2])).join(' ')} `; return [r.id, likes.some((l) => t.includes(` ${l} `))]; }));
   const singles = pools.lunch.filter((r) => r.servings === 1 && r.time <= 25); const filler = () => any(singles.length ? singles : pools.lunch);
   if (!pools.lunch.length) return null;
+  // Trop cher : on pioche plus souvent dans le tiers le moins coûteux, sinon un petit budget se cherche au hasard
+  const low = Object.fromEntries(SLOTS.map((s) => [s, pools[s].map((r) => { const c = portionCost(r, cx); return [c.cost + c.unknown, r]; }).sort((a, b) => a[0] - b[0]).slice(0, Math.max(6, Math.ceil(pools[s].length / 3))).map((x) => x[1])]));
 
   for (const d of dates) p0.days[d] ||= {}; // les repas au CROUS ou dehors sont déjà dans les menus : on n'y touche pas
   // Cases à recomposer : tout en mode « fresh », sinon seulement les restes dont le plat n'existe plus
@@ -276,15 +290,16 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
     if (r.servings > 1 && (s === 'lunch' || s === 'dinner')) { let left = r.servings - 1; for (let i = 1; i <= 2 && left; i++) { const n = addDays(d, i); if (p0.days[n] && dates.includes(n) && !p0.days[n].lunch && free(n, 'lunch')) { p0.days[n].lunch = { r: r.id, leftover: true }; left--; } } }
   }
   const slots = dates.flatMap((d) => SLOTS.filter((s) => p0.days[d][s]?.r && free(d, s)).map((s) => [d, s]));
-  const batchDays = settings.menuBatchDays || [1, 4];
+  const batchDays = settings.menuBatchDays || [1, 4]; const lim = limits(budgetLevel({ ...profile, budget: { mode: 'week', week: (budget * 7) / Math.max(1, dates.length) } }), weekDates[0]);
   let weight = 4; // souple d'abord, pour garder de la variété ; strict à la dernière passe si ça dépasse encore
   const score = (p) => {
     const fed = target ? dates.reduce((s, d) => s + planGap(p.days[d], target), 0) * 2.5 : 0; // repère énergétique : compte, mais moins que le budget
-    const t = planCost(p, dates, weekDates, cx); const seen = {}; let x = fed + Math.max(0, t.est + t.unknown * 3 - budget * 0.99) * weight + t.est * 0.06 + t.unknown * 0.6; // un prix inconnu n'est pas gratuit
+    const t = planCost(p, dates, weekDates, cx); const seen = {}; const cooked = []; let x = fed + Math.max(0, t.est + t.unknown * 3 - budget * 0.99) * weight + t.est * 0.06 + t.unknown * 0.6; // un prix inconnu n'est pas gratuit
     for (const d of weekDates) for (const s of SLOTS) {
       const m = p.days[d]?.[s]; const r = m && R[m.r]; if (!r) continue; const main = s === 'lunch' || s === 'dinner';
       if (m.leftover) continue;
       seen[r.id] = (seen[r.id] || 0) + 1;
+      if (main && !r.dish) cooked.push(r);
       if (!dates.includes(d)) continue;
       if (main) {
         if (!r.balance.includes('legumes') || !r.balance.includes('proteines')) x += 1.2;
@@ -295,6 +310,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
       if (favs.has(r.id)) x -= seen[r.id] === 1 ? 1 : 0; if (liked[r.id]) x -= 0.15;
       if (mode === 'adapt' && plan.days[d]?.[s]?.r !== m.r) x += 0.9;
     }
+    x += over(cooked, lim) * 1.6; // viande, charcuterie, détour en épicerie : repères souples
     return { x, t };
   };
   let cur = p0; let sc = score(cur); let best = cur; let bs = sc; const start = now(); let i = 0; const N = 5000; const ROUNDS = 4;
@@ -303,7 +319,7 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
       if (i === N * (ROUNDS - 1)) { if (bs.t.est <= budget) break; weight = 14; bs = score(best); }
       cur = best; sc = bs;
     } // nouvelle passe depuis le meilleur menu trouvé
-    const [d, s] = any(slots); const r = any(pools[s]); if (!r) continue;
+    const [d, s] = any(slots); const r = any(sc.t.est > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N) ? low[s] : pools[s]); if (!r) continue;
     const p = copy(cur); const small = s === 'breakfast' || s === 'snack';
     // Petits-déjeuners et collations : reprendre le même plusieurs jours finit les paquets
     if (small && rnd() < 0.2) slots.forEach(([d2, s2]) => { if (s2 === s && rnd() < 0.7) p.days[d2][s] = { r: r.id }; });
@@ -317,4 +333,4 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
 
 // Produits qui servent à plusieurs recettes : ce qui évite le gaspillage
 export const shared = (list) => list.lines.filter((l) => l.recipes.length > 1 && l.aisle !== 'placard').sort((a, b) => b.recipes.length - a.recipes.length);
-export { PRICE_META };
+export { PRICE_META, ASIA_META };

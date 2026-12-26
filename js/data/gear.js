@@ -124,6 +124,55 @@ export const NEEDS = {
     v(['plaques', 'mixeur'], 'À la casserole'),
     v(['plaques'], 'Sans mixeur, à l’ancienne', { set: { 3: 'Hors du feu, écrase les légumes à la fourchette ou au presse-purée, puis ajoute la crème. C’est une soupe épaisse et rustique plutôt qu’un velouté lisse.' } }),
     v(['thermomix'], 'Au Thermomix', { set: { 1: 'Mets l’oignon, les carottes, les pommes de terre, 700 ml d’eau et le bouillon dans le bol, sans dépasser le repère maximum.', 2: 'Cuis 25 min à 100 °C, vitesse 1 : les légumes doivent s’écraser sans effort.', 3: 'Ajoute la crème, puis mixe 1 min en montant doucement jusqu’à la vitesse 8, couvercle et gobelet en place.' } })] },
+  // Plats de js/data/meals.js
+  ...Object.fromEntries(['pates-champignons-ricotta', 'omelette-legumes-fromage', 'galettes-courgettes', 'pates-tomate-mozzarella', 'couscous-legumes', 'haricots-blancs-gratines',
+    'ramen-miso', 'ramen-poulet', 'yaki-udon', 'yakisoba', 'udon-curry', 'okonomiyaki', 'gyozas-maison', 'nouilles-cacahuete', 'pates-sardines', 'coquillettes-jambon', 'poulet-moutarde'].map((id) => [id, { v: [PAN] }])),
+  ...Object.fromEntries(['tamagodon', 'oyakodon', 'curry-japonais', 'soupe-miso-complete', 'onigiri-thon', 'curry-rouge-coco', 'bibimbap', 'colin-citron', 'saumon-epinards'].map((id) => [id, { v: [PAN], aid: RICE }])),
+  'quiche-legumes': { v: [v(['four', 'plaques'], 'Au four')] }, 'quiche-lardons': { v: [v(['four', 'plaques'], 'Au four')] },
+  'lasagnes-epinards-ricotta': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['plaques'], 'À la poêle, couvertes', { time: 55, set: { 3: 'Casse les feuilles. Dans une grande poêle, alterne sauce, feuilles et ricotta, ajoute 200 ml d’eau autour, puis la mozzarella et le parmesan.', 4: 'Couvre et cuis 20 à 25 min à feu doux, jusqu’à ce que les feuilles soient tendres. Pas de croûte dorée, mais très fondant.' } })] },
+  'gratin-courgettes-pdt': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Verse dans un petit plat qui tient dans le panier et cuis 20 à 25 min à 170 °C. Couvre d’aluminium bien fixé si le dessus dore trop vite.' } }),
+    v(['plaques'], 'À la poêle', { time: 45, set: { 3: 'Range les légumes dans une poêle huilée, verse le mélange et parsème du reste de fromage.', 4: 'Couvre et cuis 15 à 18 min à feu doux, jusqu’à ce que les œufs soient pris.' } })] },
+  'pdt-farcies': { v: [
+    v(['microondes', 'four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 60, set: { 0: 'Pique les pommes de terre et cuis-les 35 à 40 min à 200 °C : un couteau doit s’y enfoncer sans résister.', 3: 'Remplis les peaux, couvre du reste d’emmental et fais gratiner 6 à 8 min à 190 °C.' } }),
+    v(['microondes', 'plaques'], 'À la poêle', { time: 35, set: { 3: 'Remplis les peaux, couvre du reste d’emmental, pose-les dans la poêle, couvre et laisse fondre 6 min à feu doux.' } })] },
+  'parmentier-lentilles': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 4: 'Dans un petit plat qui tient dans le panier, fais gratiner 8 à 10 min à 190 °C. En deux fois si besoin.' } }),
+    v(['plaques'], 'Sans four', { time: 55, set: { 3: 'Étale les lentilles dans une grande poêle, couvre de purée et d’emmental.', 4: 'Couvre et laisse fondre 6 min à feu doux.' } })] },
+  'croquettes-pdt': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Badigeonne-les d’un peu d’huile et cuis 12 à 14 min à 200 °C, en les retournant à mi-cuisson.' } }),
+    v(['plaques', 'four'], 'Au four', { time: 60, set: { 3: 'Pose-les sur une plaque huilée et cuis 20 à 25 min à 210 °C, en les retournant à mi-cuisson.' } })] },
+  'maquereaux-pdt': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 35, set: { 1: 'Cuis 20 à 25 min à 200 °C, en secouant le panier deux fois.' } }),
+    v(['plaques'], 'À la poêle', { time: 40, set: { 1: 'Cuis-les 5 min dans l’eau bouillante, égoutte bien, puis fais-les dorer 15 min dans la poêle à feu moyen.' } })] },
+  'parmentier-poisson': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['plaques'], 'Sans four', { time: 50, set: { 3: 'Mets le poisson, les épinards et la sauce dans une grande poêle. Couvre et cuis 12 à 15 min à feu doux : le poisson doit être opaque et se défaire.', 4: 'Couvre de purée et d’emmental, et laisse fondre 5 min à couvert.' } })] },
+  'poisson-pane': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Badigeonne le poisson d’huile et cuis 10 à 12 min à 200 °C, en le retournant à mi-cuisson : opaque dedans.' } }),
+    v(['plaques', 'four'], 'Au four', { set: { 3: 'Pose le poisson sur une plaque huilée et cuis 15 à 18 min à 210 °C, en le retournant à mi-cuisson : opaque dedans.' } })] },
+  'gratin-thon-pdt': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 40, set: { 3: 'Dans un petit plat qui tient dans le panier, cuis 14 à 16 min à 180 °C.' } }),
+    v(['plaques'], 'À la poêle', { time: 40, set: { 2: 'Dans la poêle, alterne pommes de terre, thon égoutté et rondelles de tomates. Verse la sauce, ajoute les herbes et l’emmental.', 3: 'Couvre et cuis 12 min à feu doux.' } })] },
+  'gratin-pdt-jambon': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 50, set: { 4: 'Dans un petit plat qui tient dans le panier, cuis 14 à 16 min à 180 °C. En deux fois si besoin.' } }),
+    v(['plaques'], 'À la poêle', { time: 45, set: { 4: 'Dans une grande poêle, couvre et cuis 10 min à feu doux, jusqu’à ce que le fromage fonde.' } })] },
+  'pates-lardons-champignons': { v: [
+    v(['plaques', 'mixeur'], 'Avec un mixeur'),
+    v(['plaques'], 'Sans mixeur', { set: { 2: 'Écrase le cottage à la fourchette, puis fouette-le avec 5 c. à soupe d’eau de cuisson. La sauce garde un peu de grain.' } })] },
+  'wrap-chaud-poulet': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['plaques', 'airfryer'], 'À l’air fryer', { set: { 3: 'Cuis 5 à 6 min à 180 °C, la fermeture en dessous.' } })] },
 };
 
 const kit = (k) => ({ own: k?.own || {}, custom: k?.custom || [] });

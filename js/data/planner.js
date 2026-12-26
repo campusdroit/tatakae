@@ -6,6 +6,7 @@ import { RECIPES, R, isFor } from './recipes.js';
 import { weekDays, jsDay, seeded } from '../core/dates.js';
 import { planGap } from '../core/intake.js';
 import { sourceOf } from '../core/shopping.js';
+import { limits, budgetLevel, balanced } from '../core/mix.js';
 
 const SLOT_ORDER = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -46,7 +47,9 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
   const days = weekDays(weekStartKey);
   const plan = { id: weekStartKey, days: {}, generatedAt: Date.now() };
   days.forEach((d) => { plan.days[d] = {}; });
-  const used = new Set();
+  const used = new Set(); const lim = limits(budgetLevel(profile), weekStartKey);
+  const cooked = () => days.flatMap((d) => ['lunch', 'dinner'].map((s) => plan.days[d][s])).filter((m) => m?.r && !m.leftover && R[m.r] && !R[m.r].dish).map((m) => R[m.r]);
+  const some = (pool, avoid) => pick(rng, balanced(pool, cooked(), lim), used, avoid);
   // Repas pris ailleurs (restaurant universitaire…) : rien à cuisiner ni à acheter
   days.forEach((d) => { for (const s of SLOT_ORDER) {
     const m = old?.days?.[d]?.[s];
@@ -70,9 +73,9 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
     // Dîner
     let dinner = null;
     if (slot.dinner) dinner = null;
-    else if (batchDays.includes(wd) && batch.length) dinner = pick(rng, batch, used);
-    else if (wd === 6 && pleasure.length) dinner = pick(rng, pleasure, used);
-    else dinner = pick(rng, weekend ? meals : quick, used);
+    else if (batchDays.includes(wd) && batch.length) dinner = some(batch);
+    else if (wd === 6 && pleasure.length) dinner = some(pleasure);
+    else dinner = some(weekend ? meals : quick);
     if (dinner) {
       used.add(dinner.id);
       slot.dinner = { r: dinner.id };
@@ -83,7 +86,7 @@ export function generateWeekPlan(weekStartKey, profile, settings, salt = '', old
     if (!slot.lunch) {
       const fast = meals.filter((r) => r.time <= 25); const pool = weekend || !fast.length ? meals : fast;
       if (!pool.length) return; // aucune recette faisable avec ce matériel : rien n'est inventé
-      const lunch = pick(rng, pool, used, new Set(dinner ? [dinner.id] : []));
+      const lunch = some(pool, new Set(dinner ? [dinner.id] : []));
       used.add(lunch.id);
       slot.lunch = { r: lunch.id };
       if (lunch.servings > 1) addLeftovers(i, lunch, lunch.servings - 1);

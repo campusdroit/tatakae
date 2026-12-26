@@ -5,6 +5,7 @@
 // Un nom nouveau doit exister dans js/data/ingredients.js, sinon il n'a ni regroupement ni prix.
 import { norm } from './ingredients.js';
 import { TREATS } from './treats.js';
+import { MEALS } from './meals.js';
 import { canCook } from './gear.js';
 
 export const AISLES = {
@@ -12,6 +13,7 @@ export const AISLES = {
   proteines: 'Viande, poisson & œufs',
   frais: 'Crèmerie & frais',
   epicerie: 'Épicerie',
+  asie: 'Épicerie asiatique',
   surgeles: 'Surgelés',
   pain: 'Boulangerie',
   placard: 'À vérifier dans les placards',
@@ -99,7 +101,7 @@ const BASE = [
     balance: ['proteines', 'legumes', 'feculents'],
     ingredients: [[1, '', 'grande tortilla (wrap)', 'pain'], [3, 'c. à soupe', 'coulis de tomate', 'epicerie'], [2, 'tranches', 'jambon ou blanc de dinde', 'proteines'], [4, '', 'champignons', 'legumes'], [60, 'g', 'mozzarella', 'frais'], [1, 'pincée', 'origan', 'placard']],
     steps: ['Étale le coulis sur la tortilla.', 'Ajoute jambon, champignons émincés et mozzarella.', 'Cuis à la poêle couverte 6-8 min à feu moyen (ou 8 min au mini-four).', 'Origan, et à déguster.'],
-    swaps: ['Ajoute ce qui reste dans le frigo : poivron, olives, œuf, maïs…', 'Une salade verte à côté si tu en as'],
+    swaps: ['Ajoute ce qui reste dans le frigo : poivron, olives, œuf, champignons…', 'Une salade verte à côté si tu en as'],
   },
   {
     id: 'wrap-dinde', name: 'Wrap dinde, crudités & sauce fromage blanc', emoji: '🌯', color: 'sage',
@@ -146,7 +148,7 @@ const BASE = [
     tip: '3 portions : se garde 3 jours au frigo, ou se congèle.',
   },
   {
-    id: 'chili-dinde', name: 'Chili de dinde & haricots rouges', emoji: '🌶️', color: 'coral',
+    off: true, id: 'chili-dinde', name: 'Chili de dinde & haricots rouges', emoji: '🌶️', color: 'coral',
     kind: ['meal'], time: 35, level: 'facile', servings: 3, batch: true, tags: ['batch'],
     balance: ['proteines', 'legumes', 'feculents'],
     ingredients: [[350, 'g', 'dinde hachée (ou bœuf 5 %)', 'proteines'], [1, 'boîte (400 g)', 'haricots rouges', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [1, '', 'poivron', 'legumes'], [1, '', 'oignon', 'legumes'], [150, 'g', 'maïs', 'epicerie'], [2, 'c. à café', 'cumin & paprika', 'placard'], [210, 'g', 'riz', 'epicerie']],
@@ -171,11 +173,11 @@ const BASE = [
     swaps: ['Dinde → poulet ou tofu', 'Haricots verts → brocoli'],
   },
   {
-    id: 'salade-pates', name: 'Salade de pâtes poulet, tomates & maïs', emoji: '🥗', color: 'sage',
+    id: 'salade-pates', name: 'Salade de pâtes poulet, tomates & concombre', emoji: '🥗', color: 'sage',
     kind: ['meal'], time: 20, level: 'facile', servings: 2, batch: true, tags: ['batch', 'à emporter', 'se mange froid'],
     balance: ['proteines', 'legumes', 'feculents'],
-    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [200, 'g', 'blanc de poulet cuit', 'proteines'], [10, '', 'tomates cerises', 'legumes'], [100, 'g', 'maïs', 'epicerie'], [0.5, '', 'concombre', 'legumes'], [2, 'c. à soupe', 'vinaigrette', 'placard']],
-    steps: ['Cuis les pâtes, rince-les à l’eau froide.', 'Coupe poulet, tomates et concombre.', 'Mélange tout avec le maïs et la vinaigrette.', 'Répartis en deux boîtes.'],
+    ingredients: [[160, 'g', 'pâtes', 'epicerie'], [200, 'g', 'blanc de poulet cuit', 'proteines'], [10, '', 'tomates cerises', 'legumes'], [1, '', 'concombre', 'legumes'], [2, 'c. à soupe', 'vinaigrette', 'placard']],
+    steps: ['Cuis les pâtes, rince-les à l’eau froide.', 'Coupe poulet, tomates et concombre.', 'Mélange tout avec la vinaigrette.', 'Répartis en deux boîtes.'],
     swaps: ['Poulet → thon, œufs durs ou dinde', 'Ajoute de la mozzarella'],
   },
   {
@@ -210,7 +212,7 @@ const BASE = [
     balance: ['proteines', 'legumes', 'feculents'],
     ingredients: [[150, 'g', 'riz arborio (ou riz rond)', 'epicerie'], [250, 'g', 'champignons', 'legumes'], [200, 'g', 'blanc de poulet', 'proteines'], [1, '', 'oignon', 'legumes'], [1, '', 'cube de bouillon', 'placard'], [3, 'c. à soupe', 'parmesan râpé', 'frais']],
     steps: ['Prépare 700 ml de bouillon chaud.', 'Fais revenir oignon et poulet en dés, puis les champignons.', 'Ajoute le riz, nacre-le 1 min, puis verse le bouillon louche par louche en remuant (18 min).', 'Hors du feu, ajoute le parmesan.'],
-    swaps: ['Poulet → dinde ou sans viande', 'Champignons → courgette ou petits pois'],
+    swaps: ['Poulet → dinde ou sans viande', 'Champignons → courgette ou épinards'],
   },
 
   // ===================== REPAS — PETIT BUDGET =====================
@@ -224,7 +226,7 @@ const BASE = [
     tip: 'Se garde 3 jours au frigo. Cuis l’œuf du jour au dernier moment.',
   },
   {
-    id: 'riz-haricots-rouges', name: 'Riz aux haricots rouges, tomate & maïs', emoji: '🫘', color: 'coral',
+    off: true, id: 'riz-haricots-rouges', name: 'Riz aux haricots rouges, tomate & maïs', emoji: '🫘', color: 'coral',
     kind: ['meal'], time: 25, level: 'facile', servings: 3, batch: true, tags: ['batch', 'économique', 'à emporter'],
     balance: ['proteines', 'legumes', 'feculents'],
     ingredients: [[210, 'g', 'riz', 'epicerie'], [1, 'boîte (400 g)', 'haricots rouges', 'epicerie'], [400, 'g', 'tomates concassées', 'epicerie'], [150, 'g', 'maïs', 'epicerie'], [1, '', 'oignon', 'legumes'], [2, 'c. à café', 'cumin & paprika', 'placard']],
@@ -299,8 +301,20 @@ const BASE = [
   },
 ];
 
-export const RECIPES = [...BASE, ...TREATS];
-export const R = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
+// Minutes de préparation active des recettes de ce fichier et de treats.js ; le reste du temps est la cuisson ou le repos
+const PREP = {
+  'bol-fb-banane': 5, 'overnight-oats': 5, 'pancakes-banane': 5, 'tartines-oeufs': 4, 'pates-dinde-courgette': 8, 'gnocchis-poeles': 4, 'riz-saute-oeufs': 4, 'pizza-tortilla': 5, 'wrap-dinde': 8, 'pates-thon-tomate': 5,
+  shakshuka: 6, 'tortilla-espagnole': 10, 'curry-pois-chiches': 8, 'chili-dinde': 10, minestrone: 12, 'bowl-dinde-paprika': 8, 'salade-pates': 10, 'dhal-lentilles': 6, 'pizza-maison': 18, 'gratin-pates': 10, 'risotto-champignons': 12,
+  'lentilles-carottes': 8, 'riz-haricots-rouges': 6, 'pates-pois-chiches': 5, 'patates-fromage-blanc': 8, 'fb-fruits-rouges': 3, 'banane-choco': 2, 'energy-balls': 15, 'mug-cake': 3, 'crumble-poele': 7, 'mousse-cacao': 5,
+  'cookies-chocolat': 13, 'cookie-mug': 4, 'gateau-chocolat': 15, brownie: 12, 'fondants-coulants': 13, 'banana-bread': 12, crepes: 10, 'pain-perdu': 5, 'riz-au-lait': 5, 'pommes-four': 8, 'chocolat-chaud': 2,
+  'burger-maison': 10, 'croque-monsieur': 4, 'mac-cheese': 6, 'pates-carbonara': 6, 'pates-bolognaise': 10, 'poulet-croustillant': 15, 'potatoes-lardons': 10, quesadillas: 7, 'veloute-carotte': 10,
+};
+for (const r of [...BASE, ...TREATS]) r.prep = Math.min(r.time, PREP[r.id] ?? r.time);
+
+// `off` : plus jamais proposée ni listée, mais gardée pour les menus et le journal qui la citent déjà
+const ALL = [...BASE, ...MEALS, ...TREATS];
+export const RECIPES = ALL.filter((r) => !r.off);
+export const R = Object.fromEntries(ALL.map((r) => [r.id, r]));
 
 // Exclut les recettes contenant un aliment non apprécié
 export function isAllowed(recipe, dislikes = []) {
@@ -312,7 +326,7 @@ export function isAllowed(recipe, dislikes = []) {
 }
 
 // Proposable à cette personne : ni aliment écarté, ni appareil qu'elle n'a pas
-export const isFor = (recipe, profile) => isAllowed(recipe, profile.dislikes) && canCook(recipe, profile.kitchen);
+export const isFor = (recipe, profile) => !recipe.off && isAllowed(recipe, profile.dislikes) && canCook(recipe, profile.kitchen);
 
 export function fmtQty(q, unit) {
   if (!q) return unit || '';

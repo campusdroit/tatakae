@@ -151,7 +151,7 @@ export const TREATS = [
     balance: ['feculents', 'proteines'],
     ingredients: [[600, 'g', 'pommes de terre', 'legumes'], [1, 'c. à soupe', 'huile', 'placard'], [1, 'c. à café', 'paprika', 'placard'], [100, 'g', 'lardons', 'proteines'], [80, 'g', 'cheddar', 'frais'], [4, 'c. à soupe', 'fromage blanc', 'frais']],
     steps: ['Lave les pommes de terre, coupe-les en quartiers et enrobe-les d’huile, de paprika et de sel.', 'Étale-les sur une plaque et cuis 30 à 35 min au four préchauffé à 210 °C, en les retournant une fois.', 'Pendant ce temps, fais bien dorer les lardons à la poêle.', 'Parsème de lardons et de cheddar, puis remets 3 min au four.', 'Sers avec le fromage blanc salé et poivré.'],
-    swaps: ['Lardons → haricots rouges et maïs'],
+    swaps: ['Lardons → haricots rouges et poivron'],
   },
   {
     id: 'quesadillas', name: 'Quesadillas poulet-fromage', emoji: '🌮', color: 'coral',

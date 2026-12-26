@@ -2,6 +2,7 @@
 // Source : table Ciqual (js/data/ciqual.js). Tout résultat est une estimation, accompagnée de
 // son incertitude. Un aliment inconnu n'est jamais deviné : il est signalé comme non estimé.
 import { CIQUAL } from '../data/ciqual.js';
+import { LABELS } from '../data/labels.js';
 import { FOOD } from '../data/foods.js';
 import { ING, parts, gramsOf } from '../data/ingredients.js';
 import { R } from '../data/recipes.js';
@@ -21,15 +22,15 @@ export const per100 = (v) => Object.fromEntries(KEYS.map((k, i) => [k, v[i] ?? n
 export const nutOf = (v, g) => scaleNut(per100(v), g / 100);
 
 // Grammes mangeables d'une unité de base, quand ce n'est pas le poids acheté (coquille, peau, jus de conserve)
-const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'pomme-de-terre': 0.9 };
-export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && k !== 'pomme-de-terre') || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais'].includes(k)));
+const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9 };
+export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && k !== 'pomme-de-terre' && k !== 'ail') || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais'].includes(k)));
 
 // Et l'inverse : combien d'unités à acheter pour ce poids mangeable
 export const baseQty = (id, g) => g / (EDIBLE[id] ?? (gramsOf(ING[id]) || 1));
 
 // Ingrédients d'une recette pour toutes ses portions, en grammes mangeables, avec leurs valeurs pour 100 g.
 // v = null quand la table ne permet pas de compter l'ingrédient : c'est dit, jamais comblé.
-export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[p.id] || null : null; return { id: p.id, name: p.name, g, v, fv: FV_ING.has(p.id) }; });
+export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[p.id] || LABELS[p.id] || null : null; return { id: p.id, name: p.name, g, v, ...(v ? { src: CIQUAL[p.id] ? 'Ciqual' : 'Étiquettes' } : {}), fv: FV_ING.has(p.id) }; });
 const cache = new Map();
 // Une portion de recette : { kcal, prot, carb, fat, fib, fv (g de fruits et légumes), missing }
 export function recipeNut(id) {

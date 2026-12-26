@@ -25,7 +25,7 @@ import { app } from '../app.js';
 let date = null; let shown = {}; let seen = null;
 const kc = (n) => `${(n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10).toLocaleString('fr-FR')} kcal`;
 const g0 = (n) => `${Math.round(n)} g`;
-export const sourceHint = () => `<p class="hint">Valeurs moyennes de la <a href="${CIQUAL_META.url}" target="_blank" rel="noopener">table Ciqual</a> (Anses). Ce sont des estimations : la marque, la cuisson et la portion réelle changent le résultat.</p>`;
+export const sourceHint = () => `<p class="hint">Valeurs moyennes de la <a href="${CIQUAL_META.url}" target="_blank" rel="noopener">table Ciqual</a> (Anses), complétées pour quelques produits par la médiane des étiquettes <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>. Ce sont des estimations : la marque, la cuisson et la portion réelle changent le résultat.</p>`;
 
 function message(t, target, isToday, bmr) {
   if (!t.count) return '';

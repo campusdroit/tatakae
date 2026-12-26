@@ -27,7 +27,7 @@ export function itemFrom(food, q, u = 'g', id) {
 export function dishFromRecipe(rec, portions, uid) {
   const k = portions / rec.servings;
   return { id: `d:${uid()}`, name: `${rec.name}, ma version`, servings: portions, from: rec.id, items: recipeItems(rec).map((x) => ({
-    id: uid(), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.v ? 'Ciqual' : null, state: x.v ? stateOf(CIQUAL_REF[x.id]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
+    id: uid(), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.src || null, state: x.v ? stateOf(CIQUAL_REF[x.id]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
 }
 
 // ---------- Menus et courses ----------

@@ -7,6 +7,7 @@ import { RECIPES, isAllowed } from '../data/recipes.js';
 import { fit } from '../data/gear.js';
 import { ING, parts, resolve } from '../data/ingredients.js';
 import { recipeNut } from './intake.js';
+import { FILTER, traits } from './library.js';
 import { priceOf } from './shopping.js';
 import { seeded } from './dates.js';
 
@@ -15,6 +16,7 @@ const ids = (...l) => (r) => l.includes(r.id);
 const tag = (...l) => (r) => r.tags.some((t) => l.includes(t));
 const kind = (...l) => (r) => l.some((k) => r.kind.includes(k));
 const uses = (...l) => (r) => parts(r).some((p) => l.includes(p.id));
+const is = (k) => FILTER[k][2];
 const PASTA = ['pates', 'pates-completes', 'petites-pates'];
 
 // [libellé, mots reconnus, recettes concernées, plat précis (true) ou humeur (false)]
@@ -37,16 +39,34 @@ const TASTES = [
   ['bolognaise', /\b(bolognaise|bolo|bolognese)\b/, ids('pates-bolognaise'), true],
   ['macaroni au fromage', /\b(mac and cheese|mac n cheese|mac cheese|macaronis?)\b/, ids('mac-cheese'), true],
   ['gnocchis', /\bgnocchis?\b/, ids('gnocchis-poeles'), true],
+  ['quiche', /\b(quiches?|tartes? salees?)\b/, ids('quiche-legumes', 'quiche-lardons'), true],
+  ['lasagnes', /\blasagnes?\b/, ids('lasagnes-epinards-ricotta'), true],
+  ['parmentier', /\b(parmentiers?|hachis)\b/, ids('parmentier-lentilles', 'parmentier-poisson'), true],
+  ['couscous', /\b(couscous|semoule)\b/, ids('couscous-legumes'), true],
+  ['omelette', /\bomelettes?\b/, ids('omelette-legumes-fromage', 'tortilla-espagnole'), true],
+  ['poisson pané', /\bpoissons? panee?s?\b/, ids('poisson-pane'), true],
+  ['poisson', /\bpoissons?\b/, (r) => traits(r).fish && r.cuisine !== 'japon' || r.id === 'onigiri-thon', true],
+  ['ramen', /\bramens?\b/, ids('ramen-miso', 'ramen-poulet'), true],
+  ['gyozas', /\b(gyozas?|raviolis? japonais)\b/, ids('gyozas-maison'), true],
+  ['onigiri', /\bonigiris?\b/, ids('onigiri-thon'), true],
+  ['bibimbap', /\b(bibimbap|coreen(ne)?s?)\b/, ids('bibimbap'), true],
+  ['okonomiyaki', /\bokonomiyakis?\b/, ids('okonomiyaki'), true],
+  ['donburi', /\b(donburis?|oyakodon|tamagodon)\b/, ids('oyakodon', 'tamagodon'), true],
+  ['curry japonais', /\bcurrys? japonais\b/, ids('curry-japonais', 'udon-curry'), true],
+  ['cuisine japonaise', /\b(japonaise?s?|japon)\b/, is('japan'), true],
+  ['cuisine asiatique', /\b(asiatiques?|asie|chinoise?s?|thaie?s?|thailandaise?s?|wok)\b/, is('asia'), true],
+  ['nouilles', /\b(nouilles?|udons?|yakisoba|noodles?)\b/, is('noodle'), true],
+  ['croquettes', /\bcroquettes?\b/, ids('croquettes-pdt'), true],
   ['pâtes', /\b(pates?|spaghettis?|penne|tagliatelles?|coquillettes?)\b/, uses(...PASTA), true],
   ['frites et potatoes', /\b(frites?|potatoes|patates? rotie?s?)\b/, ids('potatoes-lardons'), true],
   ['poulet croustillant', /\b(nuggets?|poulet (frit|pane|croustillant)|tenders?|panee?s?)\b/, ids('poulet-croustillant'), true],
-  ['tex-mex', /\b(tacos?|quesadillas?|fajitas?|burritos?|mexicaine?|tex mex|wraps?|chili)\b/, ids('quesadillas', 'wrap-dinde', 'chili-dinde', 'riz-haricots-rouges'), true],
-  ['curry', /\b(curry|currys|indiene?|dhal|dahl|epicee?)\b/, ids('curry-pois-chiches', 'dhal-lentilles'), true],
-  ['soupe', /\b(soupes?|veloutes?|potages?|minestrone)\b/, ids('veloute-carotte', 'minestrone'), true],
+  ['tex-mex', /\b(tacos?|quesadillas?|fajitas?|burritos?|mexicaine?|tex mex|wraps?|chili)\b/, ids('quesadillas', 'wrap-dinde', 'wrap-chaud-poulet'), true],
+  ['curry', /\b(curry|currys|indiene?|dhal|dahl|epicee?)\b/, ids('curry-pois-chiches', 'dhal-lentilles', 'curry-rouge-coco', 'curry-japonais', 'udon-curry'), true],
+  ['soupe', /\b(soupes?|veloutes?|potages?|minestrone)\b/, ids('veloute-carotte', 'minestrone', 'ramen-miso', 'ramen-poulet', 'soupe-miso-complete'), true],
   ['risotto', /\brisottos?\b/, ids('risotto-champignons'), true],
-  ['gratin', /\b(gratins?|gratinee?s?)\b/, ids('gratin-pates', 'mac-cheese', 'potatoes-lardons'), true],
+  ['gratin', /\b(gratins?|gratinee?s?)\b/, ids('gratin-pates', 'mac-cheese', 'potatoes-lardons', 'gratin-courgettes-pdt', 'gratin-thon-pdt', 'gratin-pdt-jambon', 'pdt-farcies', 'haricots-blancs-gratines'), true],
   ['chocolat', /\b(chocolats?|chocolatee?s?|choco|cacao)\b/, uses('chocolat', 'cacao'), true],
-  ['fromage', /\b(fromages?|fromagere?s?|cheesy|cheddar)\b/, uses('cheddar', 'emmental', 'mozzarella', 'parmesan'), true],
+  ['fromage', /\b(fromages?|fromagere?s?|cheesy|cheddar)\b/, uses('cheddar', 'emmental', 'mozzarella', 'parmesan', 'ricotta'), true],
   ['viande', /\bviandes?\b/, uses('steak-hache', 'lardons', 'dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'jambon', 'blanc-dinde'), true],
   ['dessert', /\b(desserts?|sucree?s?|douceurs?)\b/, kind('dessert'), false],
   ['goûter', /\b(gouters?|gouter|collations?|encas|snacks?|grignoter)\b/, kind('snack', 'dessert'), false],
@@ -57,10 +77,10 @@ const TASTES = [
 ];
 const MEATS = ['steak-hache', 'lardons', 'dinde', 'dinde-hachee', 'poulet', 'poulet-cuit', 'jambon', 'blanc-dinde'];
 const FAMILY = {
-  viande: MEATS, porc: ['lardons', 'jambon'], boeuf: ['steak-hache'], volaille: MEATS.slice(2), poisson: ['thon'],
-  fromage: ['cheddar', 'emmental', 'mozzarella', 'parmesan'], chocolat: ['chocolat', 'cacao'], pate: PASTA, riz: ['riz', 'riz-arborio'], oeuf: ['oeuf'],
-  lait: ['lait', 'creme', 'beurre', 'fromage-blanc', 'cheddar', 'emmental', 'mozzarella', 'parmesan', 'chocolat'],
-  gluten: ['farine', 'pain', 'pain-complet', 'pain-burger', 'tortilla', 'chapelure', 'gnocchis', 'avoine', ...PASTA],
+  viande: MEATS, porc: ['lardons', 'jambon'], boeuf: ['steak-hache'], volaille: MEATS.slice(2), poisson: ['thon', 'maquereaux', 'sardines', 'poisson-blanc', 'saumon-cru', 'dashi'],
+  fromage: ['cheddar', 'emmental', 'mozzarella', 'parmesan', 'ricotta', 'fromage-frais', 'cottage'], chocolat: ['chocolat', 'cacao'], pate: [...PASTA, 'lasagnes'], riz: ['riz', 'riz-arborio'], oeuf: ['oeuf'],
+  lait: ['lait', 'creme', 'beurre', 'fromage-blanc', 'cheddar', 'emmental', 'mozzarella', 'parmesan', 'ricotta', 'fromage-frais', 'cottage', 'yaourt', 'chocolat'],
+  gluten: ['farine', 'pain', 'pain-complet', 'pain-burger', 'tortilla', 'chapelure', 'gnocchis', 'avoine', 'semoule', 'lasagnes', 'pate-brisee', 'nouilles', 'udon', 'curry-japonais', 'gochujang', 'miso', 'sauce-soja', ...PASTA],
 };
 FAMILY.lactose = FAMILY.lait; FAMILY.beuf = FAMILY.boeuf;
 const FILL = new Set(('j ai je envie envies d de du des un une le la les l au aux a et ou en avec sans pas mais que qui quoi quelque chose truc trucs veux voudrais voudrai aimerais manger mange mangerais faire cuisiner cuisine recette recettes plat plats bon bonne bons bonnes petit petite gros grosse grand tres trop vraiment bien ce cette cet soir midi matin aujourd hui demain maintenant pour moi nous on mon ma mes personne personnes min mn minute minutes h heure heures euro euros € budget moins plus rapide rapidement vite express flemme cher pas chere economique leger legere legers light healthy sain saine nouveau nouvelle nouveaux nouvelles decouvrir decouverte tester essayer changer change different differente surprise idee idees maison fait faite facile simple quand meme deux trois quatre cinq six invites amis placard placards frigo reste restes chaud chaude s il te plait stp').split(' '));

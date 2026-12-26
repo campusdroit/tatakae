@@ -10,6 +10,9 @@ import { esc, toast, openSheet, confirmSheet, switchInput, bar } from '../core/u
 import { R, SLOTS } from '../data/recipes.js';
 import { ING, PANTRY, norm, resolve, parseEntry, toBase, showQty } from '../data/ingredients.js';
 import * as S from '../core/shopping.js';
+import { ASIA, onlyAsia } from '../data/asia.js';
+import { asiaUses, starter } from '../core/library.js';
+import { isFor } from '../data/recipes.js';
 import { uid } from '../core/db.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
@@ -33,7 +36,9 @@ const store = (id) => esc(S.storeName(id, state.profile));
 export async function context(dates, plan) {
   const away = new Set(); const eaten = new Set();
   await Promise.all(dates.map(async (d) => { const m = (await getDay(d)).meals || {}; for (const [s, x] of Object.entries(m)) (x.status === 'other' ? away : eaten).add(`${d}|${s}`); }));
-  return { today: today(), people: state.profile.people || 1, eco: !!state.settings.shopEco, tier: state.settings.priceTier, prices: state.prices, pantry: state.pantry,
+  // Dernier achat de chaque produit d'Asie, toutes semaines sauf celle-ci : ces paquets durent, on ne les rachète pas d'office
+  const recent = {}; for (const p of await allPlans()) if (p.id !== plan?.id) for (const [k, b] of Object.entries(p.shopping?.bought || {})) if (ASIA[k] && b.date && !(recent[k] > b.date)) recent[k] = b.date;
+  return { today: today(), recent, people: state.profile.people || 1, eco: !!state.settings.shopEco, tier: state.settings.priceTier, prices: state.prices, pantry: state.pantry,
     store: plan?.shopping?.store || state.profile.stores?.[0] || null, away, eaten, memo: new Map() };
 }
 async function load(sc = scope) {
@@ -49,11 +54,12 @@ async function edit(fn) { const shop = shopOf(cur.plan); fn(shop); await savePla
 const scopeBar = () => `<div class="segmented seg-auto" style="max-width:560px">${[['rest', 'Dès aujourd’hui'], ['week', 'La semaine'], ['next', 'Semaine pro.']].map(([k, l]) => `<button data-a="shScope" data-v="${k}" aria-pressed="${scope === k}">${l}</button>`).join('')}</div>`;
 const periodName = (b) => (b.mode === 'month' ? 'ce mois-ci' : b.mode === 'custom' ? `du ${shortDate(b.from)} au ${shortDate(b.to)}` : 'pour la semaine');
 
-const sourceNote = () => `<p class="hint">Prix estimés, pas les prix du jour : ${S.PRICE_META.count.toLocaleString('fr-FR')} relevés réels en France, <a href="${S.PRICE_META.url}" target="_blank" rel="noopener">Open Prices</a> (Open Food Facts), mis à jour le ${shortDate(S.PRICE_META.updated)} ${S.PRICE_META.updated.slice(0, 4)}, hors promotions.${diffDays(S.PRICE_META.updated, today()) > 120 ? ' Ils commencent à dater : les tiens, notés en magasin, seront plus justes.' : ''}</p>`;
+const sourceNote = () => `<p class="hint">Prix estimés, pas les prix du jour : ${S.PRICE_META.count.toLocaleString('fr-FR')} relevés réels en France, <a href="${S.PRICE_META.url}" target="_blank" rel="noopener">Open Prices</a> (Open Food Facts), mis à jour le ${shortDate(S.PRICE_META.updated)} ${S.PRICE_META.updated.slice(0, 4)}, hors promotions. Produits japonais : tarifs publics de deux épiceries (${S.ASIA_META.shops}), relevés le ${shortDate(S.ASIA_META.updated)}.${diffDays(S.PRICE_META.updated, today()) > 120 ? ' Ils commencent à dater : les tiens, notés en magasin, seront plus justes.' : ''}</p>`;
 export function priceLabel(p) {
   if (!p) return 'Prix inconnu';
   const when = shortDate(p.date);
   if (p.src === 'perso' || p.src === 'perso-autre') return `Ton prix${p.store ? `, ${store(p.store)}` : ''}, le ${when}${p.promo ? ', en promotion' : ''}`;
+  if (p.src === 'asie') return `Tarif courant de deux épiceries asiatiques, ${many(p.n, 'produit comparé', 'produits comparés')}, le ${when}`;
   return `${p.src === 'store' ? `Relevé en magasin (${store(cur.cx?.store)})` : 'Prix habituel, toutes enseignes'}, ${many(p.n, 'relevé')}, le dernier le ${when}`;
 }
 
@@ -90,11 +96,15 @@ function storeLine(a) {
     <div class="row wrap"><button class="txt-btn" data-a="shStores">Comparer et choisir${icon('right')}</button></div>`);
 }
 
+// Autres recettes faisables qui utilisent le produit : ce qui justifie d'en acheter un paquet
+const reuse = (l) => { const x = asiaUses((r) => isFor(r, state.profile)).find((a) => a.id === l.id); return x ? [...x.need, ...x.maybe].filter((r) => !l.recipes.includes(r.id)).length : 0; };
 const lineSub = (l) => {
   const b = [];
   if (l.recipes.length) b.push(l.recipes.length > 1 ? many(l.recipes.length, 'recette') : R[l.recipes[0]].name);
   else if (l.status === 'done' && !l.extras) b.push('Plus au menu');
   const d = l.id && ING[l.id]; if (l.status === 'buy' && d?.pack > 1 && l.buy > l.rest * 1.3) b.push(`vendu par ${showQty(d.pack, d.u)}`);
+  if (l.optional) b.push('facultatif'); if (l.recent && l.status === 'check') b.push(`acheté le ${shortDate(l.recent)}`);
+  const more = ASIA[l.id] && l.status === 'buy' ? reuse(l) : 0; if (more) b.push(`sert dans ${many(more, 'autre recette', 'autres recettes')}`);
   if (l.replaces) b.push(`remplace : ${l.replaces.join(', ').toLowerCase()}`);
   return b.join(', ');
 };
@@ -107,6 +117,32 @@ function row(l) {
       <span class="shop-q num"><b>${esc(l.label && !l.recipes.length ? l.label : showQty(q, l.u))}</b><span class="hint">${done ? (l.bought?.price != null ? money(l.bought.price) : '') : l.cost != null ? about(l.cost) : 'prix inconnu'}</span></span></button></div>`;
 }
 
+// Deux magasins, deux totaux : le détour se décide en connaissance de cause
+function tripNote(items, vis) {
+  const sum = (l) => l.filter((x) => x.status === 'buy').reduce((s, x) => s + (x.cost || 0), 0); const no = items.filter((x) => x.status === 'buy' && x.cost == null).length; const here = sum(items);
+  return `<p class="hint" style="margin:-6px 0 8px">${here || no ? `Ici\u00a0: ${here ? about(here) : 'prix inconnu'}${here && no ? `, ${many(no, 'prix inconnu', 'prix inconnus')}` : ''}. Au supermarché\u00a0: ${about(sum(vis.filter((x) => !items.includes(x))))}. ` : ''}Ces paquets durent plusieurs semaines. <a href="#/nutrition/epicerie">Alternatives et conservation</a></p>`;
+}
+
+// ---------------- Petit placard asiatique ----------------
+function asiaSheet(id) {
+  const x = asiaUses((r) => isFor(r, state.profile)).find((a) => a.id === id); if (!x) return;
+  const rows = (l) => `<div class="list">${l.map((r) => `<a class="list-item" href="#/nutrition/recette/${r.id}">${plate(r.id)}<span class="grow nm">${esc(r.name)}</span>${icon('right', 'chev')}</a>`).join('')}</div>`;
+  openSheet({ title: esc(ING[id].n), body: `<b>Conservation</b><p class="muted">${esc(x.how)}.</p><b>À la place</b><p class="muted">${esc(x.alt)}.</p>${x.need.length ? `<b>Dans ces recettes</b>${rows(x.need)}` : ''}${x.maybe.length ? `<b>Facultatif dans celles-ci</b>${rows(x.maybe)}` : ''}` });
+}
+export async function asiaView() {
+  const cx = await context([], await getWeekPlan(today())); const ok = (r) => isFor(r, state.profile); const list = asiaUses(ok).filter((x) => x.need.length + x.maybe.length); const st = starter(ok);
+  const pack = (id) => { const d = ING[id]; const p = S.priceOf(id, cx.store, cx); return p ? `env. ${money(p.per * (d.pack || 1))}` : 'prix inconnu'; };
+  const total = st.ids.reduce((s, id) => { const p = S.priceOf(id, cx.store, cx); return s + (p ? p.per * (ING[id].pack || 1) : 0); }, 0);
+  const links = (l) => l.map((r) => `<a href="#/nutrition/recette/${r.id}">${esc(r.name)}</a>`).join(', ');
+  const one = (x) => `<div class="shop-item"><button class="shop-main" data-a="asInfo" data-k="${esc(x.id)}"><span class="grow"><span class="shop-name">${esc(ING[x.id].n)}</span><span class="hint num">${ING[x.id].pack > 1 ? `${esc(showQty(ING[x.id].pack, ING[x.id].u))}, ` : ''}${pack(x.id)}, ${many(x.need.length + x.maybe.length, 'recette')}${x.need.length ? '' : ', facultatif'}</span></span></button>
+    <button class="chip" data-a="paTap" data-k="${esc(x.id)}" aria-pressed="${!!state.pantry[x.id]}">J’en ai</button></div>`;
+  return page(banner({ tone: 'butter', back: 'nutrition/courses', title: 'Épicerie asiatique', sub: 'Peu de produits, qui servent souvent. Rien n’est obligatoire.' }), `
+    ${st.recipes.length ? sec('Pour commencer', `<p style="max-width:60ch">${esc(st.ids.map((id, i) => (i ? ING[id].n.toLowerCase() : ING[id].n)).join(', '))} : environ <b class="num">${money(total)}</b> en tout, pour ${many(st.recipes.length, 'recette')} complètes et des paquets qui durent plusieurs mois.</p><p class="hint">${links(st.recipes)}</p>
+      <button class="btn small" data-a="asAdd">Ajouter à mes courses</button>`) : ''}
+    <div class="shop-cols">${sec('En épicerie asiatique', list.filter((x) => onlyAsia(x.id)).map(one).join(''))}${sec('Souvent aussi au supermarché', list.filter((x) => !onlyAsia(x.id)).map(one).join(''))}</div>
+    <section class="sec">${sourceNote()}</section>`);
+}
+
 export async function shoppingView() {
   const c = await load(); const { list, tot } = c; const vis = list.lines.filter((l) => l.status === 'buy' || l.status === 'done');
   const check = list.lines.filter((l) => l.status === 'check'); const have = list.lines.filter((l) => l.status === 'have');
@@ -116,12 +152,12 @@ export async function shoppingView() {
     <section class="sec">${scopeBar()}</section>
     <section class="sec">${budgetBlock(c)}</section>
     ${storeLine(advice())}
-    <section class="sec"><div class="sec-h"><h2>Ma liste</h2><a class="link" href="#/nutrition/placards">Mes placards</a></div>
+    <section class="sec"><div class="sec-h"><h2>Ma liste</h2><span class="row" style="gap:16px"><a class="link" href="#/nutrition/epicerie">Épicerie asiatique</a><a class="link" href="#/nutrition/placards">Mes placards</a></span></div>
       <div class="row" style="max-width:480px"><input id="extra" class="input grow" placeholder="Ex. 6 œufs, 500 g de riz" aria-label="Ajouter un article" autocomplete="off">
         <button class="icon-btn solid" data-a="shAdd" aria-label="Ajouter">${icon('plus')}</button></div>
       ${near.length || c.cx.eco ? `<div class="row between" style="max-width:480px;margin-top:16px"><div class="grow"><b>Regrouper les produits proches</b><div class="hint">${near.length ? esc(near.map((g) => g.join(' et ')).join(' ; ')) : 'Un seul paquet au lieu de plusieurs'}</div></div>${switchInput('shEco', c.cx.eco, 'Regrouper les produits proches')}</div>` : ''}
       ${total && !tot.buy ? `<div class="who-line"><span aria-hidden="true">${figure('@bravo', { live: true, box: '52 -12 96 158', bare: true })}</span><p>Tout est dans le panier.</p></div>` : ''}</section>
-    <div class="shop-cols">${S.groupByAisle(vis).map((g) => sec(esc(g.label), g.items.map(row).join(''))).join('') || '<p class="empty">Rien à acheter pour ces jours.</p>'}
+    <div class="shop-cols">${S.groupByAisle(vis).map((g) => sec(esc(g.label), `${g.aisle === 'asie' ? tripNote(g.items, vis) : ''}${g.items.map(row).join('')}`)).join('') || '<p class="empty">Rien à acheter pour ces jours.</p>'}
     ${check.length ? sec('À vérifier dans tes placards', `<p class="hint" style="margin:-6px 0 8px">Pas comptés dans le budget${tot.check ? ` (${about(tot.check)} si tout manquait)` : ''}.</p>${check.map((l) => `<div class="shop-item"><button class="shop-main" data-a="shItem" data-k="${esc(l.key)}"><span class="grow"><span class="shop-name">${esc(l.name)}</span><span class="hint">${esc(lineSub(l))}</span></span></button>
       <button class="chip" data-a="shHave" data-k="${esc(l.key)}">J’en ai</button><button class="chip" data-a="shWant" data-k="${esc(l.key)}">À acheter</button></div>`).join('')}`) : ''}</div>
     <section class="sec">${sourceNote()}
@@ -145,6 +181,7 @@ function itemSheet(key) {
       <div class="stepper"><button data-a="q" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${esc(showQty(q, l.u) || '0')}</span><button data-a="q" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>
       ${Math.abs(q - l.need) > 1e-6 ? '<button class="btn small block" style="margin-top:12px" data-a="okQ">Enregistrer cette quantité</button>' : ''}<div class="divider"></div>`}
       ${uses.length ? `<b>Pour ces recettes</b><div class="list" style="margin:6px 0 0">${uses.map((u) => `<a class="list-item" href="#/nutrition/recette/${u.r}">${plate(u.r)}<span class="grow"><span class="nm">${esc(R[u.r].name)}</span><br><span class="subtle">${dayName(u.date)}, ${SLOTS[u.slot].label.toLowerCase()}</span></span><span class="subtle num">${esc(l.u === 'g' || l.u === 'ml' ? showQty(u.q, l.u) : `${u.q.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${l.u}`)}</span></a>`).join('')}</div><div class="divider"></div>` : ''}
+      ${ASIA[l.id] ? `<b>${onlyAsia(l.id) ? 'En épicerie asiatique' : 'Au supermarché ou en épicerie asiatique'}</b><p class="hint" style="margin:4px 0 0">${esc(ASIA[l.id].how)}. À la place : ${esc(ASIA[l.id].alt)}.</p><div class="divider"></div>` : ''}
       <b>Prix</b><p class="hint" style="margin:4px 0 12px">${per ? `${per}. ` : ''}${esc(priceLabel(l.price)).replace(/\.$/, '')}.</p>
       <div class="input-row"><div class="field"><label for="it-p">Prix payé ou vu (€)</label><input id="it-p" class="input" inputmode="decimal" placeholder="Ex. 2,19" value="${l.bought?.price != null && !l.bought.est ? esc(String(l.bought.price).replace('.', ',')) : ''}"></div>
         <div class="field"><label for="it-q">Pour ${l.u === 'g' ? '(g)' : l.u === 'ml' ? '(ml)' : l.u ? `(${esc(l.u)}s)` : '(nombre)'}</label><input id="it-q" class="input" inputmode="decimal" value="${esc(String(Math.round(paidQty())))}"></div></div>
@@ -328,7 +365,12 @@ export const shoppingActions = {
     await edit((s) => { s.extras.push({ id: uid(), name, checked: false }); if (id && s.removed) delete s.removed[id]; });
     if (there) toast(parseEntry(name).q ? `Ajouté à « ${there.name} »` : `« ${there.name} » est déjà dans la liste`);
   },
-  shHave: (el) => haveIt(el.dataset.k),
+  shHave: (el) => haveIt(el.dataset.k), asInfo: (el) => asiaSheet(el.dataset.k),
+  async asAdd() {
+    const { ids } = starter((r) => isFor(r, state.profile)); const plan = await getWeekPlan(today()); const s = shopOf(plan); const there = new Set(s.extras.map((e) => resolve(parseEntry(e.name).name)));
+    const add = ids.filter((id) => !state.pantry[id] && !there.has(id)); add.forEach((id) => { s.extras.push({ id: uid(), name: ING[id].n, checked: false }); if (s.removed) delete s.removed[id]; });
+    await savePlan(plan); toast(add.length ? `${many(add.length, 'produit ajouté', 'produits ajoutés')} à tes courses` : 'Tu as déjà tout, ou c’est dans ta liste');
+  },
   shWant: (el) => edit((s) => { s.want = { ...(s.want || {}), [el.dataset.k]: true }; }),
   shShowHave() { showHave = !showHave; app.refresh(); },
   shRestore: () => edit((s) => { s.removed = {}; }),

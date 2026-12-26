@@ -77,6 +77,27 @@ export const CIQUAL = {
   'sucre-roux': [393, 0.1, 98.1, 0, 0, 97, 0, 0.07], // Sucre roux
   'levure': [108, 0.1, 26.9, 0, 0.2, 0, 0, null], // Levure chimique ou poudre à lever
   'curry': [301, 14.5, 2.6, 14, 53.2, 2.6, 1.6, 0.13], // Curry, poudre
+  'ail': [109, 5.3, 18.6, 0, 5.8, 1.2, 0, 0.02], // Ail, cru
+  'chou': [35.2, 1.4, 4.6, 0.6, 3.5, 4.2, 0.3, 0.03], // Chou blanc, cru
+  'fromage-frais': [225, 6.2, 3.3, 20.7, 0, 3.3, 13, 0.9], // Fromage frais ou spécialité fromagère non affinée, nature, à tartiner, en barquette, non allégée en matière grasse
+  'yaourt': [50.1, 3.8, 4.3, 1.7, 0, 4, 1.1, 0.1], // Yaourt ou lait fermenté, nature
+  'maquereaux': [221, 18.8, 0, 16.2, 0, 0, 3.7, 0.86], // Maquereau, filet (grillé ou non), au naturel, appertisé, égoutté
+  'sardines': [217, 23.3, 0.3, 13.7, 0, 0, 3.1, 0.88], // Sardine, à l'huile, appertisée, égouttée
+  'poisson-blanc': [72.6, 16.3, 0.5, 0.6, 0, 0, 0, 0.48], // Lieu ou colin d'Alaska, cru
+  'saumon-cru': [193, 20.5, 0, 12.4, 0, 0, 2.1, 0.16], // Saumon, élevage, cru
+  'semoule': [366, 12.3, 72.7, 1.3, 4.5, 3.5, 0.3, 0.02], // Graine de couscous (semoule de blé dur précuite), à cuire
+  'lasagnes': [134, 6.3, 13.5, 5.7, 1.9, 2.8, 2.5, 0.97], // Lasagnes ou canellonis à la viande (bolognaise), préemballés
+  'pate-brisee': [392, 5.2, 42.7, 21.7, 1.7, 3, 11.3, 1.15], // Pâte brisée, matière grasse végétale, préemballée, crue
+  'maizena': [365, 0.3, 90.4, 0.1, 0.9, 0, 0, 0.02], // Amidon de maïs ou fécule de maïs
+  'moutarde': [151, 6.9, 4.3, 11.2, 0, 1.7, 1.1, 6.3], // Moutarde
+  'gingembre': [335, 9, 58.3, 4.2, 14.1, 3.4, 2.6, 0.07], // Gingembre, poudre
+  'herbes': [283, 11.5, 23.1, 7.2, 40.1, null, 1.9, 0.09], // Herbes de Provence, séchées
+  'nouilles': [164, 3.8, 21.1, 6.9, 1, null, 3.2, 0.23], // Nouilles asiatiques instantanées, aromatisées, cuites
+  'tofu': [147, 13.4, 2.9, 8.5, 0, 0.6, 1.4, 0.03], // Tofu nature, préemballé
+  'miso': [188, 11.7, 18.1, 6, 5.4, 6.2, 1.1, 9.32], // Miso
+  'nori': [257, 30.2, 11.7, 1.8, 36.8, 0, 0.5, 4.75], // Nori (Porphyra sp., Pyropia), séchée ou déshydratée
+  'huile-sesame': [900, 0, 0, 100, 0, 0, 14.9, 0], // Huile de sésame
+  'sesame': [620, 20.4, 10.3, 51, 11.6, 0.5, 7.9, 0.12], // Sésame, graine décortiquée
   'paprika': [318, 14.1, 18.8, 12.9, 34.9, 10.3, 2.1, 0.17], // Paprika, poudre
   'cumin': [427, 17.8, 33.7, 22.3, 10.5, 2.2, 1.5, 0.42], // Cumin, graine
   'cannelle': [243, 4, 27.5, 1.2, 53.1, 2.2, 0.3, 0.03], // Cannelle, poudre
@@ -104,7 +125,6 @@ export const CIQUAL = {
   'brioche': [356, 8, 52.7, 12.1, 2.1, 14.5, 4.7, 0.98], // Brioche nature, préemballée
   'cereales': [402, 8, 73.2, 7.2, 6, 21.2, 2, 0.6], // Céréales pour petit déjeuner (aliment moyen)
   'muesli': [433, 8.9, 63.4, 14.3, 6.9, 19.4, 3.4, 0.44], // Muesli (aliment moyen)
-  'yaourt': [50.1, 3.8, 4.3, 1.7, 0, 4, 1.1, 0.1], // Yaourt ou lait fermenté, nature
   'yaourt-fruits': [88.9, 3.2, 12.6, 2.4, 0.6, 11.6, 1.6, 0.1], // Yaourt ou lait fermenté, aux fruits, sucré
   'yaourt-grec': [103, 3, 3.7, 8.2, 0.1, 3.1, 5.3, 0.08], // Yaourt à la grecque nature
   'fb-0': [48.4, 7.3, 4.2, 0, 0, 3.3, 0, 0.09], // Fromage blanc, nature, 0% MG
@@ -128,11 +148,9 @@ export const CIQUAL = {
   'saumon': [205, 23.2, 0.6, 12.2, 0, 0, 2.5, 0.13], // Saumon, cuit, sans précision (aliment moyen)
   'cabillaud': [100, 23.3, 0, 0.8, 0, 0, 0.2, 0.2], // Cabillaud, cuit, sans précision (aliment moyen)
   'crevettes': [91.3, 20.5, 0.2, 0.8, 0, 0, 0.2, 1.61], // Crevette, cuite
-  'sardines': [217, 23.3, 0.3, 13.7, 0, 0, 3.1, 0.88], // Sardine, à l'huile, appertisée, égouttée
   'oeuf-dur': [134, 13.5, 0.5, 8.6, 0, 0.5, 3.2, 0.31], // Oeuf dur
   'oeuf-plat': [157, 14.6, 1.4, 10.4, 0, 0.3, 3.2, 0.42], // Oeuf au plat, sans matière grasse
   'omelette': [196, 13.8, 0.9, 15.3, 0, 0.3, 3.3, 0.6], // Omelette nature, faite maison
-  'tofu': [147, 13.4, 2.9, 8.5, 0, 0.6, 1.4, 0.03], // Tofu nature, préemballé
   'falafel': [211, 7.4, 17.7, 10.8, 6, 3.6, 1.3, 0.87], // Falafel ou boulette de pois-chiche et/ou fève, préemballé
   'houmous': [258, 8.1, 9, 19.9, 5.2, 1.7, 2, 1.08], // Houmous, préemballé
   'orange': [42, 0.8, 8, 0, 2.7, 7.6, 0, 0], // Orange, chair sans peau, sans pépins, crue
@@ -161,7 +179,6 @@ export const CIQUAL = {
   'jambon-beurre': [254, 10.4, 38.8, 6, 1.4, 2.1, 2.7, 1.5], // Sandwich baguette, jambon beurre, vente à emporter
   'kebab': [232, 15.2, 17, 10.9, 2.3, 1.1, 4.3, 1.23], // Sandwich grec ou kebab, pita, crudités
   'quiche': [269, 8.4, 21.5, 16.4, 1.4, 2, 9.2, 1.01], // Quiche lorraine, préemballée
-  'lasagnes': [134, 6.3, 13.5, 5.7, 1.9, 2.8, 2.5, 0.97], // Lasagnes ou canellonis à la viande (bolognaise), préemballés
   'sushi': [171, 6.7, 26.9, 3.7, 0.9, 4.9, 0.6, 0.55], // Sushi ou maki aux produits de la mer
   'couscous': [128, 7.6, 12.5, 4.7, 2.5, 2, 1.2, 0.78], // Couscous à la viande, préemballé
   'hachis': [138, 6, 9.4, 8.2, 1.4, 1.5, 4.7, 0.83], // Hachis parmentier à la viande, préemballé
@@ -174,7 +191,6 @@ export const CIQUAL = {
   'nem': [216, 7.5, 22.4, 10, 2.8, 2.1, 1.8, 1.18], // Nem ou pâté impérial, préemballé, cuit (aliment moyen)
   'gratin-dauphinois': [113, 3.4, 14.5, 4.2, 1.5, 2.1, 2.7, 0.81], // Gratin dauphinois, préemballé
   'raviolis': [95.3, 4.2, 12.5, 2.8, 1.4, 2.2, 1.1, 0.96], // Ravioli au boeuf, sauce tomate, appertisé
-  'nouilles': [164, 3.8, 21.1, 6.9, 1, null, 3.2, 0.23], // Nouilles asiatiques instantanées, aromatisées, cuites
   'confiture': [246, 0.2, 59.7, 0.3, 1.1, 56.8, 0, 0.01], // Confiture d'abricot (extra ou classique)
   'pate-tartiner': [549, 5, 57.9, 32.4, 3.2, 56.2, 9.2, 0.12], // Pâte à tartiner chocolat et noisette
   'biscuit': [433, 7.8, 67.8, 13.8, 3, 25, 3.5, 1.02], // Biscuit sec, sans précision
@@ -286,6 +302,27 @@ export const CIQUAL_REF = {
   'sucre-roux': [31017,"Sucre roux"],
   'levure': [11046,"Levure chimique ou poudre à lever"],
   'curry': [11005,"Curry, poudre"],
+  'ail': [11000,"Ail, cru"],
+  'chou': [20116,"Chou blanc, cru"],
+  'fromage-frais': [12068,"Fromage frais ou spécialité fromagère non affinée, nature, à tartiner, en barquette, non allégée en matière grasse"],
+  'yaourt': [19593,"Yaourt ou lait fermenté, nature"],
+  'maquereaux': [26123,"Maquereau, filet (grillé ou non), au naturel, appertisé, égoutté"],
+  'sardines': [26034,"Sardine, à l'huile, appertisée, égouttée"],
+  'poisson-blanc': [26006,"Lieu ou colin d'Alaska, cru"],
+  'saumon-cru': [26036,"Saumon, élevage, cru"],
+  'semoule': [9681,"Graine de couscous (semoule de blé dur précuite), à cuire"],
+  'lasagnes': [25081,"Lasagnes ou canellonis à la viande (bolognaise), préemballés"],
+  'pate-brisee': [23410,"Pâte brisée, matière grasse végétale, préemballée, crue"],
+  'maizena': [9510,"Amidon de maïs ou fécule de maïs"],
+  'moutarde': [11013,"Moutarde"],
+  'gingembre': [11006,"Gingembre, poudre"],
+  'herbes': [11060,"Herbes de Provence, séchées"],
+  'nouilles': [25243,"Nouilles asiatiques instantanées, aromatisées, cuites"],
+  'tofu': [20904,"Tofu nature, préemballé"],
+  'miso': [20916,"Miso"],
+  'nori': [20987,"Nori (Porphyra sp., Pyropia), séchée ou déshydratée"],
+  'huile-sesame': [17400,"Huile de sésame"],
+  'sesame': [15035,"Sésame, graine décortiquée"],
   'paprika': [11049,"Paprika, poudre"],
   'cumin': [11042,"Cumin, graine"],
   'cannelle': [11025,"Cannelle, poudre"],
@@ -313,7 +350,6 @@ export const CIQUAL_REF = {
   'brioche': [7740,"Brioche nature, préemballée"],
   'cereales': [32003,"Céréales pour petit déjeuner (aliment moyen)"],
   'muesli': [32004,"Muesli (aliment moyen)"],
-  'yaourt': [19593,"Yaourt ou lait fermenté, nature"],
   'yaourt-fruits': [19587,"Yaourt ou lait fermenté, aux fruits, sucré"],
   'yaourt-grec': [19860,"Yaourt à la grecque nature"],
   'fb-0': [19644,"Fromage blanc, nature, 0% MG"],
@@ -337,11 +373,9 @@ export const CIQUAL_REF = {
   'saumon': [25996,"Saumon, cuit, sans précision (aliment moyen)"],
   'cabillaud': [25997,"Cabillaud, cuit, sans précision (aliment moyen)"],
   'crevettes': [10007,"Crevette, cuite"],
-  'sardines': [26034,"Sardine, à l'huile, appertisée, égouttée"],
   'oeuf-dur': [22010,"Oeuf dur"],
   'oeuf-plat': [22505,"Oeuf au plat, sans matière grasse"],
   'omelette': [22500,"Omelette nature, faite maison"],
-  'tofu': [20904,"Tofu nature, préemballé"],
   'falafel': [25590,"Falafel ou boulette de pois-chiche et/ou fève, préemballé"],
   'houmous': [25621,"Houmous, préemballé"],
   'orange': [13034,"Orange, chair sans peau, sans pépins, crue"],
@@ -370,7 +404,6 @@ export const CIQUAL_REF = {
   'jambon-beurre': [25633,"Sandwich baguette, jambon beurre, vente à emporter"],
   'kebab': [25428,"Sandwich grec ou kebab, pita, crudités"],
   'quiche': [25405,"Quiche lorraine, préemballée"],
-  'lasagnes': [25081,"Lasagnes ou canellonis à la viande (bolognaise), préemballés"],
   'sushi': [25456,"Sushi ou maki aux produits de la mer"],
   'couscous': [25152,"Couscous à la viande, préemballé"],
   'hachis': [25009,"Hachis parmentier à la viande, préemballé"],
@@ -383,7 +416,6 @@ export const CIQUAL_REF = {
   'nem': [25674,"Nem ou pâté impérial, préemballé, cuit (aliment moyen)"],
   'gratin-dauphinois': [25056,"Gratin dauphinois, préemballé"],
   'raviolis': [25019,"Ravioli au boeuf, sauce tomate, appertisé"],
-  'nouilles': [25243,"Nouilles asiatiques instantanées, aromatisées, cuites"],
   'confiture': [31037,"Confiture d'abricot (extra ou classique)"],
   'pate-tartiner': [31032,"Pâte à tartiner chocolat et noisette"],
   'biscuit': [24000,"Biscuit sec, sans précision"],
