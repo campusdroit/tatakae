@@ -36,6 +36,13 @@ export const baseQty = (id, g) => g / (EDIBLE[id] ?? (gramsOf(ING[id]) || 1));
 // Ingrédients d'une recette pour toutes ses portions, en grammes mangeables, avec leurs valeurs pour 100 g.
 // v = null quand la table ne permet pas de compter l'ingrédient : c'est dit, jamais comblé.
 export const recipeItems = (rec) => parts(rec).map((p) => { const g = p.id ? p.q * (EDIBLE[p.id] ?? gramsOf(ING[p.id])) : 0; const v = g ? CIQUAL[tableId(p.id)] || LABELS[p.id] || null : null; return { id: p.id, name: p.name, g, v, ...(v ? { src: CIQUAL[tableId(p.id)] ? 'Ciqual' : 'Étiquettes' } : {}), fv: FV_ING.has(p.id) }; });
+// Poids d'une portion : somme des ingrédients avant cuisson, sans l'eau ajoutée. Jamais converti en poids cuit.
+export function portionWeight(rec) {
+  if (!rec?.ingredients || rec.dish || !rec.servings) return null;
+  const l = recipeItems(rec); const g = l.reduce((s, x) => s + x.g, 0) / rec.servings;
+  return g > 0 ? { g, missing: l.filter((x) => !x.g).map((x) => x.name) } : null;
+}
+export const roundG = (g) => (g < 50 ? Math.round(g) : Math.round(g / 5) * 5).toLocaleString('fr-FR');
 const cache = new Map();
 // Une portion de recette : { kcal, prot, carb, fat, fib, fv (g de fruits et légumes), missing }
 export function recipeNut(id) {

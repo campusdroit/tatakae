@@ -146,7 +146,7 @@ export function eatRecipe(rec) {
 // Portion d'une recette : repas du menu coché « Mangé » (meal) ou recette ajoutée en plus
 function recipeSheet(slot, rec, entry, meal) {
   let k = meal ? meal.k || 1 : entry?.k || 1; const free = !meal && !entry && !shown.day.meals?.[slot]?.status && slot !== 'drink';
-  const body = () => { const e = I.recipeEntry(rec, k); return `<div class="row" style="margin-bottom:14px">${plate(rec.id)}<div class="grow"><b>Ce que tu as mangé</b><div class="hint">${rec.servings ? `Une portion = la recette divisée par ${rec.servings}.` : 'Les valeurs du jour où tu l’as mangé.'}</div></div></div>
+  const w = I.portionWeight(rec); const body = () => { const e = I.recipeEntry(rec, k); return `<div class="row" style="margin-bottom:14px">${plate(rec.id)}<div class="grow"><b>Ce que tu as mangé</b><div class="hint">${rec.servings ? `Une portion = la recette divisée par ${rec.servings}${w ? `, soit env. ${I.roundG(w.g)} g d’ingrédients avant cuisson` : ''}.` : 'Les valeurs du jour où tu l’as mangé.'}</div></div></div>
     <div class="chips wrap">${[[0.5, 'La moitié'], [1, 'Une portion'], [1.5, 'Une et demie'], [2, 'Deux portions']].map(([v, l]) => `<button class="chip" data-a="k" data-v="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>${nLine(e)}
     <button class="btn block" style="margin-top:12px" data-a="ok">${meal || entry ? 'Enregistrer' : 'Ajouter'}</button>${meal || entry ? '<button class="btn danger block" style="margin-top:10px" data-a="del">Retirer du journal</button>' : ''}`; };
   const sheet = openSheet({ title: esc(rec.name), body, actions: {

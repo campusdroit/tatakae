@@ -37,11 +37,11 @@ export function dishesView() {
 
 const totals = () => {
   if (!cur.items.length) return empty('Ajoute un premier ingrédient : le total apparaîtra ici.', { art: 'bol', row: true });
-  const t = dishTotals(cur); if (!numbersOn()) return `<p class="muted">Poids des ingrédients : ${fmtNum(t.g, 0)} g.</p>`;
+  const t = dishTotals(cur); if (!numbersOn()) return `<p class="muted">Poids des ingrédients : ${fmtNum(t.g, 0)} g${t.servings > 1 ? `, soit ${fmtNum(t.g / t.servings, 0)} g par portion` : ''}.</p>`;
   const n = t.servings;
   return `<div class="nut-now"><b class="num">${kcal1(t.one.kcal)}</b><span class="subtle">${n > 1 ? `par portion, ${n} portions` : 'pour la portion'}</span></div>
     ${t.missing.length ? `<p class="note" style="margin:10px 0 4px">${icon('info')}<span>Total incomplet : ${esc(t.missing.join(', '))} non compté${t.missing.length > 1 ? 's' : ''}, faute de valeurs.</span></p>` : ''}
-    ${nutTable([['Plat', t.all], ['Portion', t.one], ...(t.per100 ? [['100 g', t.per100]] : [])])}<p class="hint">Poids des ingrédients : ${fmtNum(t.g, 0)} g. La cuisson change le poids, presque pas l’énergie, sauf si du gras reste dans la poêle.</p>`;
+    ${nutTable([['Plat', t.all], ['Portion', t.one], ...(t.per100 ? [['100 g', t.per100]] : [])])}<p class="hint">Poids des ingrédients : ${fmtNum(t.g, 0)} g${t.servings > 1 ? `, soit ${fmtNum(t.g / t.servings, 0)} g par portion` : ''}. La cuisson change le poids, presque pas l’énergie, sauf si du gras reste dans la poêle.</p>`;
 };
 const topK = () => (numbersOn() && cur.items.length ? kcal1(dishTotals(cur).all.kcal) : '');
 const itemK = (x) => { const n = itemNut(x); return !numbersOn() ? '' : n ? kcal1(n.kcal) : 'non compté'; };
