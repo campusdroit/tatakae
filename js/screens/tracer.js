@@ -12,6 +12,7 @@ import { clock, distText } from '../core/distance.js';
 import { leg, straight, altitudes, search, online } from '../core/geo.js';
 import { openMap, boundsOf } from '../core/map.js';
 import { getRoute, putRoute } from '../core/trackdb.js';
+import { native, here } from '../core/native.js';
 import { app } from '../app.js';
 
 const blank = () => ({ id: null, name: '', act: 'walk', way: [], loop: false, snap: true, legs: [], up: null, createdAt: null, pts: [], fixed: null });
@@ -69,7 +70,7 @@ export const tracerActions = {
     try { hits = await search(q); o.innerHTML = hits.length ? `<div class="list">${hits.map((h, i) => `<button class="list-item" data-a="trGo" data-i="${i}"><span class="grow"><span class="nm">${esc(h.name)}</span>${h.sub ? `<br><span class="subtle">${esc(h.sub)}</span>` : ''}</span>${icon('right', 'chev')}</button>`).join('')}</div>` : '<p class="hint">Aucun lieu trouvé. La recherche couvre la France.</p>'; } catch (e) { o.innerHTML = '<p class="hint">La recherche ne répond pas. Réessaie dans un instant.</p>'; }
   },
   trGo(el) { const h = hits[Number(el.dataset.i)]; $('tr-hits').innerHTML = ''; view?.map.jumpTo({ center: h.at, zoom: h.big ? 13 : 15.5 }); },
-  trMe() { if (!navigator.geolocation) { toast('Position indisponible ici', 'info'); return; } navigator.geolocation.getCurrentPosition((p) => view?.map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15.5 }), () => toast('Position refusée ou indisponible. Cherche un lieu à la place.', 'info'), { enableHighAccuracy: true, timeout: 12000 }); },
+  async trMe() { if (native) { try { view?.map.jumpTo({ center: await here(), zoom: 15.5 }); } catch (e) { toast('Position refusée ou indisponible. Cherche un lieu à la place.', 'info'); } return; } if (!navigator.geolocation) { toast('Position indisponible ici', 'info'); return; } navigator.geolocation.getCurrentPosition((p) => view?.map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15.5 }), () => toast('Position refusée ou indisponible. Cherche un lieu à la place.', 'info'), { enableHighAccuracy: true, timeout: 12000 }); },
   async trSave() {
     const pts = now(); if (pts.length < 2) { toast('Pose au moins deux points sur la carte', 'info'); return; } if (busy) { toast('Le chemin se calcule encore, un instant', 'info'); return; }
     if (!c.name.trim()) { toast('Donne-lui un nom pour le retrouver', 'info'); $('tr-n').focus(); return; }

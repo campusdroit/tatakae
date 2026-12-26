@@ -7,7 +7,8 @@ import { esc } from './ui.js';
 const LIB = '../vendor/maplibre-6.23.1/maplibre-gl'; let lib = null;
 const load = () => (lib ||= (async () => {
   const href = new URL(`${LIB}.css`, import.meta.url).href; if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.prepend(l); }
-  const m = await import(`${LIB}.mjs`); m.addProtocol('tk', async (p, c) => { const [z, x, y] = p.url.split('//')[1].split('/').map(Number); try { return { data: await tile(z, x, y, c.signal) }; } catch (e) { if (!c.signal.aborted) lost(); throw e; } }); return m;
+  const m = await import(`${LIB}.mjs`); m.setWorkerUrl(new URL(`${LIB}-worker.mjs`, import.meta.url).href); // l'app iPhone a une adresse que la bibliothèque ne devine pas
+  m.addProtocol('tk', async (p, c) => { const [z, x, y] = p.url.split('//')[1].split('/').map(Number); try { return { data: await tile(z, x, y, c.signal) }; } catch (e) { if (!c.signal.aborted) lost(); throw e; } }); return m;
 })().catch((e) => { lib = null; throw e; }));
 const watchers = new Set(); const lost = () => watchers.forEach((f) => f()); // un morceau de carte manque
 

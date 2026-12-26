@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { MODS, paused } from './pause.js';
 import { openSheet, confirmSheet, toast } from './ui.js';
 import { exportGps } from './trackdb.js';
+import { native, shareFile } from './native.js';
 
 const EVERY = 30; const SNOOZE = 14; // jours
 
@@ -37,6 +38,7 @@ export async function backup({ withPhotos = false, after = () => {} } = {}) {
   const a = me(); // l'adresse aide à retrouver le compte ailleurs ; jamais le mot de passe, même protégé
   const json = JSON.stringify({ ...(await exportAll({ withPhotos })), ...(a ? { account: { email: a.email } } : {}), ...(gps ? { gps } : {}) });
   const file = new File([json], `tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, { type: 'application/json' });
+  if (native) { if (await shareFile(file)) { await done(); toast('Sauvegarde créée'); after(); } return; }
   const save = async () => { download(file); await done(); toast('Sauvegarde créée'); after(); };
   if (!navigator.canShare?.({ files: [file] })) return save();
   // Le partage exige un geste juste avant : d'où ce second bouton, une fois le fichier prêt

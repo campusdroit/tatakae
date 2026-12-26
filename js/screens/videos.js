@@ -13,6 +13,7 @@ import { coachNow } from '../core/coachday.js';
 import * as V from '../core/videos.js';
 import { slot } from '../core/programday.js';
 import { ROUTINES } from '../data/care.js';
+import { native, ask } from '../core/native.js';
 import { app } from '../app.js';
 
 const BASE = Object.fromEntries(VIDEOS.map((v) => [v.id, v]));
@@ -129,6 +130,7 @@ addEventListener('message', async (e) => {
 });
 function play(id) {
   const box = document.getElementById('v-frame'); if (!box) return; if (navigator.onLine === false) { toast('La lecture demande une connexion.', 'info'); return; }
+  if (native) { ask('ouvre', { url: V.watchUrl(id) }); save(V.markSeen(D(), id)); return; } // YouTube refuse son lecteur dans une app comme la nôtre : sa page s'ouvre par-dessus
   const fr = document.createElement('iframe'); fr.title = V.cleanTitle(find(id).title); fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin'; // exigé par YouTube
   fr.src = `${HOST}/embed/${id}?${new URLSearchParams({ autoplay: 1, playsinline: 1, rel: 0, hl: 'fr', enablejsapi: 1, origin: location.origin })}`;
   fr.onload = () => { const say = (o) => fr.contentWindow?.postMessage(JSON.stringify({ id: 'v', channel: 'widget', ...o }), HOST); say({ event: 'listening' }); say({ event: 'command', func: 'addEventListener', args: ['onError'] }); };

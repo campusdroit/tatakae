@@ -216,7 +216,7 @@ export default {
           <h1>${greeting()}${p.firstName ? `,<br>${esc(p.firstName)}` : ''}</h1>
           <p class="lead">${summary(planned, done, dp, slot)}</p></div>
       </header>
-      <div class="home-side">${resumeOuting()}${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
+      <div class="home-side">${resumeOuting('course', 'marche')}${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
     cell(12, 12, prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`),
     cell(12, 12, coachSec(ctx.dec)),

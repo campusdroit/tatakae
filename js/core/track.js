@@ -57,6 +57,21 @@ export function climb(alts, step = 4) {
 }
 export function ascent(pts) { const a = pts.filter((p) => p[3] != null); return pts.length >= 20 && a.length >= pts.length * 0.7 ? climb(a.map((p) => p[3])) : null; }
 
+// Enregistrement de l'iPhone (ios/TATAKAE/Trace.swift). Temps passé écran verrouillé ou dans une autre app, et plus long
+// silence du GPS pendant ce temps : la preuve, sortie après sortie, que le suivi a tenu. Rien n'est compté pendant une pause.
+export function awayStats(rows) {
+  let sec = 0; let gap = 0; let off = null; let last = null; let on = false;
+  for (const r of [...rows].sort((a, b) => a.t - b.t)) {
+    const stop = r.k === 'fin' || r.e === 'pause'; const back = r.k === 'debut' || r.e === 'reprise';
+    if (on && off != null && (r.k === 'p' || stop || r.e === 'devant' || back)) gap = Math.max(gap, r.t - Math.max(last ?? off, off));
+    if (r.k === 'p') last = r.t;
+    if (on && off != null && (stop || back || r.e === 'devant')) { sec += r.t - off; off = null; }
+    if (on && r.e === 'arriere') off ??= r.t;
+    if (stop) on = false; if (back) { on = true; last = null; }
+  }
+  return { sec: Math.round(sec), gap: Math.round(gap) };
+}
+
 // Temps de chaque kilomètre : [{ km, sec }], le dernier peut être entamé. Les pauses ne comptent pas.
 export function splits(pts, step = 1000) {
   const out = []; let m = 0; let s = 0;

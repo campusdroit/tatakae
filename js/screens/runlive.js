@@ -1,43 +1,41 @@
 // Course guidée, plein écran : étapes, chrono, allures, puis bilan. L'état est dans state.runLive, enregistré
 // à chaque geste ; le temps vient de l'horloge, il reste donc juste si l'écran s'éteint ou si l'app recharge.
-import { state, saveRun, saveRunLive, addWorkout, allWorkouts } from '../core/state.js';
+import { state, saveRun, saveRunLive, allWorkouts } from '../core/state.js';
 import { today, diffDays } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { esc, openSheet, confirmSheet, switchInput, toast, fmtNum } from '../core/ui.js';
+import { esc, openSheet, confirmSheet, toast, fmtNum } from '../core/ui.js';
 import { beep, buzz, keepAwake, releaseAwake } from '../core/device.js';
 import { afterEffort, phrase, companion } from '../core/motivation.js';
 import { figure } from '../art/figure.js';
 import { BODY } from '../data/injuries.js';
 import { elapsedOf, reliefPath, reliefY } from '../core/walk.js';
 import { paceOf, paceText, clock, parseNum, toMeters, rates, checkEntry, distGains, distText } from '../core/distance.js';
+import { canLocate } from '../core/gps.js';
 import * as M from '../core/run.js';
 import { stepName, stepTarget, phasesFor, blocksHtml, showResult } from './run.js';
 import { NO_KM } from './distance.js';
-import { addFix, watch, unwatch, canLocate } from '../core/gps.js';
+import { linked, other, gpsMeters, gpsSetup, lockHint, pickRoute, begin, holdGps, goGps, rejoin, listen, deafen, signalText, mapBtn, settle, store, discard, kmText } from './guided-gps.js';
+import { guides } from '../core/outing.js';
 import { app } from '../app.js';
 
-let past = []; let tick = null; let seen = null; let count = null;
+let going = false; let past = []; let tick = null; let seen = null; let count = null;
 const L = () => state.runLive;
 const prefs = () => ({ sound: true, voice: false, vibrate: true, ...state.run.prefs });
-const commit = async () => { await saveRunLive(L()); app.refresh(); };
+// Sur la carte (js/screens/sortie.js), l'écran se met à jour seul : on ne le redessine pas
+const redraw = () => { if (app.current.name === 'course') app.refresh(); else if (app.current.name === 'sortie' && (L()?.done || !linked(L()))) app.go('course'); };
+const commit = async () => { await saveRunLive(L()); redraw(); };
 const sumS = (steps) => steps.reduce((t, x) => t + x.s, 0);
 
 // ---------------- GPS (facultatif) ----------------
-// l.gps : { m, marks, gap, off }. marks[i] : mètres au début de l'étape i. La position reste en mémoire, jamais enregistrée.
-let last = null; let gpsFor = null; let kept = 0;
-const mark = (i) => { const g = L()?.gps; if (g && i != null) g.marks[i] ??= g.m; };
-const onStep = (l, i) => (l.gps ? l.gps.m - (l.gps.marks[i] ?? 0) : 0);
-function gpsText(l, c) { const g = l.gps; if (!g) return ''; if (g.off) return 'GPS indisponible, note la distance à la fin'; if (g.m < 30) return 'Recherche du signal GPS…'; const d = onStep(l, c.i); return `${distText(Math.round(g.m / 10) * 10, 'run')}${c.step.p !== 'walk' && d > 100 && c.into > 30 ? `, ${paceText(paceOf(d, c.into))}` : ''}`; }
-function startGps() {
-  const l = L(); if (!l?.gps || l.gps.off || !l.startedAt || l.pausedAt || l.done) { unwatch(); last = null; return; }
-  if (gpsFor === l.id && last !== null) return; if (gpsFor !== l.id && l.gps.m > 0) l.gps.gap = true; gpsFor = l.id; last = false;
-  watch((fix) => { const x = L(); if (x !== l || l.done || l.pausedAt) return; const n = addFix({ m: l.gps.m, gap: l.gps.gap, last: last || null }, fix); l.gps.m = n.m; l.gps.gap = !!n.gap; last = n.last || false; if (Date.now() - kept > 10000) { kept = Date.now(); saveRunLive(l); } },
-    () => { l.gps.off = true; unwatch(); toast('GPS non autorisé : tu noteras la distance à la fin', 'info'); app.refresh(); });
-}
+// l.gps.marks[i] : mètres au début de l'étape i. `late` : une étape a commencé écran éteint, sa distance n'est donc pas sûre.
+let kept = 0;
+const mark = (i, into = 0) => { const l = L(); if (l?.gps && i != null && l.gps.marks[i] == null) { l.gps.marks[i] = gpsMeters(l); if (into > 5) l.gps.late = true; } };
+const onStep = (l, i) => (l.gps ? gpsMeters(l) - (l.gps.marks[i] ?? 0) : 0);
+function gpsText(l, c) { const d = onStep(l, c.i); return `${signalText(l)}${l.gps && !l.gps.off && !l.pausedAt && c.step.p !== 'walk' && d > 100 && c.into > 30 ? `, ${paceText(paceOf(d, c.into))}` : ''}`; }
 function conclude(l, t) { // fin de séance : temps, étapes et distance mesurée
-  l.stats = M.doneStats(l.steps, t); l.sec = Math.max(1, Math.round(t)); l.done = true; if (l.pain.length) l.body = 'pain'; const g = l.gps; if (!g) return;
-  const say = (m, d) => String(Math.round(m / d) * d); if (g.m >= 200) l.dist = String(Math.round(g.m / 10) / 100).replace('.', ',');
-  const i = l.steps.findIndex((x) => x.test); if (i >= 0 && l.stats.testDone && g.marks[i] != null && !g.gap) { const d = (g.marks[i + 1] ?? g.m) - g.marks[i]; if (!M.testError(d)) l.testDist = say(d, 10); }
+  l.stats = M.doneStats(l.steps, t); l.sec = Math.max(1, Math.round(t)); l.done = true; if (l.pain.length) l.body = 'pain'; const g = l.gps; if (!g) return; g.m = gpsMeters(l);
+  if (g.m >= 200) l.dist = kmText(g.m); const i = l.steps.findIndex((x) => x.test); const end = i === l.steps.length - 1 ? g.m : g.marks[i + 1];
+  if (isTest(l) && g.marks[i] != null && end != null && !g.gap && !g.late) { const d = end - g.marks[i]; if (!M.testError(d)) l.testDist = String(Math.round(d / 10) * 10); }
 }
 
 // ---------------- Signaux ----------------
@@ -61,28 +59,29 @@ function sunAt(l, t) { // position sur le relief ; une étape ouverte avance jus
 }
 function scene(l, t, who = '') {
   const s = sunAt(l, t); const d = reliefPath(phasesFor(l.steps), true, 480); const c = M.at(l.steps, t); const hard = !l.done && l.startedAt && c && !['walk', 'jog', 'easy'].includes(c.step.p);
-  return `<div class="stage walk-stage ${hard ? 'fast' : ''}">${top(l.startedAt && !l.done ? `<button class="icon-btn" data-a="rlSteps" aria-label="Toutes les étapes">${icon('list')}</button><button class="icon-btn" data-a="rlPause" aria-label="${l.pausedAt ? 'Reprendre' : 'Pause'}">${icon(l.pausedAt ? 'play' : 'pause')}</button>` : '')}
+  return `<div class="stage walk-stage ${hard ? 'fast' : ''}">${top(l.startedAt && !l.done ? `${mapBtn(l)}<button class="icon-btn" data-a="rlSteps" aria-label="Toutes les étapes">${icon('list')}</button>` : '')}
     ${who || figure(c?.step.p === 'walk' || l.type === 'marche' ? 'brisk-walk' : '@run', { live: !l.pausedAt })}
     <svg class="relief" viewBox="0 0 400 90" aria-hidden="true"><clipPath id="wkc"><rect id="wk-past" width="${s.x.toFixed(1)}" height="90"/></clipPath><circle id="wk-sun" cx="${s.x.toFixed(1)}" cy="${(s.y - 9).toFixed(1)}" r="13"/><path d="${d}"/><path class="past" clip-path="url(#wkc)" d="${d}"/></svg></div>`;
 }
 function readyView(l) {
-  return `<div class="player">${scene(l, 0)}<div class="player-main"><h1>${esc(l.name)}</h1><p class="muted num">${Math.round(sumS(l.steps) / 60)} minutes${l.steps.some((x) => x.open) ? ' environ' : ''}</p><p class="muted">${esc(l.tips[0])}</p>
-      <button class="txt-btn" data-a="rlSteps">${icon('list')} Voir les étapes</button>${canLocate && l.steps.some((x) => x.p !== 'walk') ? `<div class="row between walk-set" style="text-align:left"><span>Mesurer la distance (GPS)<br><span class="subtle">Ta position n’est ni enregistrée ni envoyée</span></span>${switchInput('rlGps', !!state.run.prefs?.gps, 'Mesurer la distance avec le GPS')}</div>` : ''}<p class="hint" style="margin-top:14px">Garde l’écran allumé : téléphone verrouillé, le temps reste juste mais les signaux ne sont pas émis. Arrête-toi en cas de douleur, de vertige ou d’essoufflement inhabituel.</p></div>
-    <div class="player-actions"><button class="btn block" data-a="rlStart">${icon('play')} Partir</button></div></div>`;
+  return `<div class="player">${scene(l, 0)}<div class="player-main"><h1>${esc(l.name)}</h1><p class="muted num">${l.type === 'libre' ? 'Aussi longtemps que tu veux' : `${Math.round(sumS(l.steps) / 60)} minutes${l.steps.some((x) => x.open) ? ' environ' : ''}`}</p><p class="muted">${esc(l.tips[0])}</p>
+      <button class="txt-btn" data-a="rlSteps">${icon('list')} Voir les étapes</button>${gpsSetup(l, !!state.run.prefs?.trace, 'rlGps')}<p class="hint" style="margin-top:14px">${lockHint(!!state.run.prefs?.trace)} Arrête-toi en cas de douleur, de vertige ou d’essoufflement inhabituel.</p></div>
+    <div class="player-actions">${other(l) ? '' : `<button class="btn block" data-a="rlStart">${icon('play')} Partir</button>`}</div></div>`;
 }
+const leftFor = (l, t) => (l.type === 'libre' ? '' : leftText(M.leftAfter(l.steps, t))); // une course libre n'a pas de fin prévue
 const leftText = (s) => (s >= 60 ? `Encore ${Math.ceil(s / 60)} min` : 'Dernière minute');
 function goView(l) {
   const t = elapsedOf(l); const c = M.at(l.steps, t); if (!c) return doneView(l); const s = c.step; const n = l.steps[c.i + 1]; const tg = stepTarget(s, l.vma);
   return `<div class="player">${scene(l, t)}<div class="player-main run-main">${s.n > 1 && !l.pausedAt ? `<p class="over" style="margin:0">Répétition ${s.r} sur ${s.n}</p>` : `<p class="over" style="margin:0">${esc(s.t)}</p>`}<h1>${l.pausedAt ? 'En pause' : esc(stepName(s))}</h1>
       <div class="timer" role="timer"><div class="big"><span id="wk-t">${clock(c.left == null ? Math.floor(c.into) : Math.ceil(c.left))}</span></div></div>
-      ${l.gps ? `<p class="num rl-km" id="rl-km">${gpsText(l, c)}</p>` : ''}<p class="run-tg">${s.m && !l.pausedAt ? `<b>${distText(s.m, 'run')} à parcourir.</b> ` : ''}${l.pausedAt ? 'Ta course est enregistrée, reprends quand tu veux.' : tg || 'Souffle, relâche les épaules.'}</p>
-      <p class="subtle num" style="margin:12px 0 0">${n ? `Ensuite : ${esc(stepName(n).toLowerCase())}, ${n.open ? 'libre' : n.s >= 60 ? clock(n.s) : `${n.s} s`}. ` : 'Dernière étape. '}<span id="wk-left">${leftText(M.leftAfter(l.steps, t))}</span></p></div>
-    <div class="player-actions">${l.pausedAt ? `<button class="btn block" data-a="rlPause">${icon('play')} Reprendre</button>` : s.open ? `<button class="btn block" data-a="rlNext">${s.m ? `J’ai fait ${distText(s.m, 'run')}` : n ? 'Étape suivante' : 'J’ai terminé'}</button>` : s.test ? '' : `<button class="btn secondary block" data-a="rlNext">${n ? 'Étape suivante' : 'Terminer'}</button>`}
-      <div class="player-links"><button class="txt-btn warn" data-a="rlPain">${icon('bandage')} Douleur</button>${l.steps.slice(c.i).some((x) => x.p !== 'walk') ? '<button class="txt-btn" data-a="rlWalk">Finir en marchant</button>' : ''}<button class="txt-btn" data-a="rlEnd">Arrêter</button></div></div></div>`;
+      ${l.gps ? `<p class="num rl-km" id="rl-km">${gpsText(l, c)}</p>` : ''}<p class="run-tg">${s.m && !l.pausedAt ? `<b>${distText(s.m, 'run')} à parcourir.</b> ` : ''}${l.pausedAt ? `Le chrono${linked(l) ? ' et le GPS sont arrêtés' : ' est arrêté'}. Reprends quand tu veux.` : tg || 'Souffle, relâche les épaules.'}</p>
+      <p class="subtle num" style="margin:12px 0 0">${n ? `Ensuite : ${esc(stepName(n).toLowerCase())}, ${n.open ? 'libre' : n.s >= 60 ? clock(n.s) : `${n.s} s`}. ` : l.type === 'libre' ? '' : 'Dernière étape. '}<span id="wk-left">${leftFor(l, t)}</span></p></div>
+    <div class="player-actions">${l.pausedAt ? `<button class="btn block" data-a="rlPause">${icon('play')} Reprendre</button><button class="btn secondary block" data-a="rlEnd">${icon('check')} Terminer</button>` : `<div class="two"><button class="btn" data-a="rlPause">${icon('pause')} Pause</button>${s.test ? '' : `<button class="btn secondary" data-a="rlNext">${s.open && s.m ? `J’ai fait ${distText(s.m, 'run')}` : n ? 'Étape suivante' : 'Terminer'}</button>`}</div>`}
+      <div class="player-links"><button class="txt-btn warn" data-a="rlPain">${icon('bandage')} Douleur</button>${!l.pausedAt && n && l.steps.slice(c.i).some((x) => x.p !== 'walk') ? '<button class="txt-btn" data-a="rlWalk">Finir en marchant</button>' : ''}${!l.pausedAt && n ? '<button class="txt-btn" data-a="rlEnd">Arrêter</button>' : ''}</div></div></div>`;
 }
 
 // Bilan : saisie, calculs immédiats, puis un seul enregistrement dans l'historique commun
-const isTest = (l) => l.type === 'test' && l.stats?.testDone;
+const isTest = (l) => l.type === 'test' && l.stats?.testDone && !l.testCut;
 function readDone(l) {
   const d = parseNum(l.dist); if (Number.isNaN(d)) return { error: 'La distance n’est pas lisible. Exemple : 5,2.' };
   let meters = d === null ? null : toMeters(d, 'km'); let test = null;
@@ -96,10 +95,10 @@ function outcome(l) {
 function doneView(l) {
   const prev = past[0]; const gap = prev ? diffDays(prev.date, l.date) : null; const pain = l.body === 'pain'; const [k, note] = afterEffort({ minutes: Math.max(1, Math.round(l.sec / 60)), pain, feeling: l.feeling, gap, count: past.length + 1 }); const test = l.type === 'test';
   return `<div class="player run-end">${scene(l, 1e12, companion(k))}<div class="player-main"><h1>${test ? 'Test terminé' : l.type === 'marche' ? 'Marche terminée' : 'Course terminée'}</h1>${phrase(k, note)}<div class="run-done">
-      ${test && !isTest(l) ? '<p class="note"><span>Les six minutes n’ont pas été complètes : pas de VMA cette fois. La sortie compte quand même, et tu pourras refaire le test un autre jour.</span></p>' : ''}
+      ${test && !isTest(l) ? '<p class="note"><span>Les six minutes n’ont pas été courues d’affilée : pas de VMA cette fois. La sortie compte quand même, et tu pourras refaire le test un autre jour.</span></p>' : ''}
       ${isTest(l) ? `<div class="field"><label for="rl-t">Distance parcourue pendant les 6 minutes (m)</label><input id="rl-t" class="input" inputmode="numeric" autocomplete="off" data-c="rlField" data-k="testDist" data-live value="${esc(l.testDist)}" placeholder="Ex. 1000"></div>` : ''}
       <div class="input-row"><div class="field"><label for="rl-min">Durée totale (min)</label><input id="rl-min" class="input" inputmode="decimal" autocomplete="off" data-c="rlTime" value="${clock(l.sec)}"></div><div class="field"><label for="rl-d">Distance totale (km)</label><input id="rl-d" class="input" inputmode="decimal" autocomplete="off" data-c="rlField" data-k="dist" data-live value="${esc(l.dist)}" placeholder="Ex. 3,2"></div></div>
-      ${l.gps?.m >= 200 ? `<p class="hint" style="margin:-6px 0 12px">Mesurée par le GPS${l.gps.gap ? ', avec des coupures : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : l.stats.runSec ? '<p class="hint" style="margin:-6px 0 12px">Avec la marche. Elle donne ton allure et fait avancer tes kilomètres.</p>' : ''}
+      ${l.gps?.m >= 200 ? `<p class="hint" style="margin:-6px 0 12px">Mesurée par le GPS${l.gps.gap || l.gps.late ? ', avec un passage écran éteint ou sans signal : vérifie-la' : ', à quelques pour cent près'}. Tu peux la corriger.</p>` : l.stats.runSec ? '<p class="hint" style="margin:-6px 0 12px">Avec la marche. Elle donne ton allure et fait avancer tes kilomètres.</p>' : ''}
       <div id="rl-out" aria-live="polite">${outcome(l)}</div>
       <h3 class="mini-h">Comment ton corps se sent ?</h3><div class="segmented">${[['ok', 'Bien'], ['tired', 'Fatigue normale'], ['pain', 'Douleur']].map(([v, t]) => `<button data-a="rlBody" data-v="${v}" aria-pressed="${l.body === v}">${t}</button>`).join('')}</div>
       <p class="hint" style="margin-top:8px">Fatigue : souffle court, jambes lourdes des deux côtés. Douleur : un point précis, qui pique ou change ta foulée.</p>
@@ -114,23 +113,27 @@ function doneView(l) {
 // ---------------- Déroulé ----------------
 function stopTick() { clearInterval(tick); tick = null; }
 async function finish() {
-  const l = L(); const t = Math.min(elapsedOf(l), M.lengthOf(l.steps)); stopTick(); conclude(l, t); unwatch(); last = null; releaseAwake(); await commit();
+  const l = L(); const t = Math.min(elapsedOf(l), M.lengthOf(l.steps)); stopTick(); if (linked(l)) await settle(); conclude(l, t); holdGps(l); releaseAwake(); await commit();
+}
+async function tooShort() { // moins d'une minute : un faux départ
+  const l = L(); if (elapsedOf(l) < 60 && !l.pain.length) { stopTick(); releaseAwake(); await discard(l); await saveRunLive(null); toast('Moins d’une minute : rien n’est enregistré', 'info'); app.go('sport/course'); return true; } return false;
 }
 function startTick() {
-  stopTick(); const l = L(); if (!l?.startedAt || l.pausedAt || l.done) return; seen = M.at(l.steps, elapsedOf(l))?.i ?? null; count = null; mark(seen);
+  stopTick(); const l = L(); if (!l?.startedAt || l.pausedAt || l.done) return; const c0 = M.at(l.steps, elapsedOf(l)); seen = c0?.i ?? null; count = null; mark(seen, c0?.into);
   tick = setInterval(async () => {
     const t = elapsedOf(l); const c = M.at(l.steps, t); if (!c) { cue(null); await finish(); return; }
-    if (c.i !== seen) { seen = c.i; mark(seen); cue(c.step); app.refresh(); return; }
+    if (c.i !== seen) { seen = c.i; mark(seen, c.into); cue(c.step); await commit(); return; }
+    if (l.gps && Date.now() - kept > 10000) { kept = Date.now(); l.gps.m = gpsMeters(l); saveRunLive(l); }
     if (c.step.m && onStep(l, c.i) >= c.step.m) { l.steps = M.cut(l.steps, t); const n = M.at(l.steps, t); if (!n) { cue(null); await finish(); return; } seen = n.i; mark(seen); cue(n.step); await commit(); return; }
     const kmEl = document.getElementById('rl-km'); if (kmEl) kmEl.textContent = gpsText(l, c);
     const el = document.getElementById('wk-t'); if (!el) return; const left = c.left == null ? null : Math.ceil(c.left);
     if (left != null && left <= 3 && left !== count && c.step.s > 10) { count = left; if (prefs().sound) beep(620, 90); }
-    el.textContent = clock(left ?? Math.floor(c.into)); document.getElementById('wk-left').textContent = leftText(M.leftAfter(l.steps, t));
+    el.textContent = clock(left ?? Math.floor(c.into)); document.getElementById('wk-left').textContent = leftFor(l, t);
     const s = sunAt(l, t); const sun = document.getElementById('wk-sun'); sun.setAttribute('cx', s.x.toFixed(1)); sun.setAttribute('cy', (s.y - 9).toFixed(1)); document.getElementById('wk-past').setAttribute('width', s.x.toFixed(1));
   }, 250);
 }
-const pause = () => { const l = L(); if (!l.pausedAt) l.pausedAt = Date.now(); };
-const unpause = () => { const l = L(); if (l.pausedAt) { l.pausedMs += Date.now() - l.pausedAt; l.pausedAt = null; } };
+const pause = () => { const l = L(); if (!l.pausedAt) { l.pausedAt = Date.now(); if (M.at(l.steps, elapsedOf(l))?.step.test) l.testCut = true; } holdGps(l); stopTick(); };
+const unpause = async () => { const l = L(); await goGps(l); if (l.pausedAt) { l.pausedMs += Date.now() - l.pausedAt; l.pausedAt = null; } };
 const onVisible = () => { const l = L(); if (document.visibilityState === 'visible' && l?.startedAt && !l.pausedAt && !l.done) { keepAwake(); app.refresh(); } };
 function painSheet() {
   const sel = { zone: null, level: null };
@@ -139,25 +142,31 @@ function painSheet() {
     <div class="label" style="margin:14px 0 8px">Intensité</div><div class="segmented">${['léger', 'modéré', 'fort'].map((x) => `<button data-a="l" data-v="${x}" aria-pressed="${sel.level === x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>
     <div class="stack-sm" style="margin-top:20px">${sel.level === 'fort' ? '' : '<button class="btn block" data-a="calm">Finir en marchant</button>'}<button class="btn ${sel.level === 'fort' ? '' : 'secondary'} block" data-a="stop">Arrêter la séance</button></div>`;
   const note = () => { const l = L(); l.pain = [{ zone: sel.zone || 'Autre', level: sel.level || 'léger' }]; l.body = 'pain'; l.steps = M.toWalk(l.steps, elapsedOf(l)); };
-  const s = openSheet({ title: 'Une douleur ?', body: body(), actions: { z(el) { sel.zone = el.dataset.v; s.update(body()); }, l(el) { sel.level = el.dataset.v; s.update(body()); }, async calm() { note(); unpause(); s.close(); await commit(); }, async stop() { note(); s.close(); await finish(); } } });
+  const s = openSheet({ title: 'Une douleur ?', body: body(), actions: { z(el) { sel.zone = el.dataset.v; s.update(body()); }, l(el) { sel.level = el.dataset.v; s.update(body()); }, async calm() { note(); await unpause(); s.close(); await commit(); }, async stop() { note(); s.close(); await finish(); } } });
 }
+
+// La même séance vue sur la carte : js/screens/sortie.js
+guides.course = { path: 'course', mine: L, done: () => !!L()?.done, time: () => elapsedOf(L()),
+  step() { const l = L(); const c = M.at(l.steps, elapsedOf(l)); return c ? `<b>${esc(stepName(c.step))}</b>${c.step.m ? `, ${distText(Math.max(0, Math.round((c.step.m - onStep(l, c.i)) / 10) * 10), 'run')} restants` : c.left == null ? '' : `, encore ${clock(Math.ceil(c.left))}`}` : ''; },
+  async pause() { pause(); await commit(); }, async resume() { await unpause(); startTick(); await commit(); }, finish, tick() { startTick(); rejoin(L()); }, stop: stopTick };
 
 export default {
   title: 'Course', fullscreen: true,
   async render() {
     past = await allWorkouts(); const l = L(); if (!l) return `<div class="player plain"><div>${top()}</div><div class="player-main" style="align-self:center"><h1>Pas de course en cours</h1></div><div class="player-actions"><a class="btn block" href="#/sport/course">Choisir une séance</a></div></div>`;
-    if (l.startedAt && !l.done && !M.at(l.steps, elapsedOf(l))) { conclude(l, M.lengthOf(l.steps)); await saveRunLive(l); } // fin atteinte pendant que l'app était fermée
+    if (l.startedAt && !l.done && !M.at(l.steps, elapsedOf(l))) { if (l.gps) l.gps.late = true; if (linked(l)) await settle(); conclude(l, M.lengthOf(l.steps)); holdGps(l); await saveRunLive(l); } // fin atteinte pendant que l'app était fermée
     return l.done ? doneView(l) : l.startedAt ? goView(l) : readyView(l);
   },
-  mount() { document.removeEventListener('visibilitychange', onVisible); document.addEventListener('visibilitychange', onVisible); const l = L(); if (l?.startedAt && !l.done && !l.pausedAt) keepAwake(); startTick(); startGps(); },
-  unmount() { stopTick(); unwatch(); last = null; releaseAwake(); document.removeEventListener('visibilitychange', onVisible); },
+  mount() { document.removeEventListener('visibilitychange', onVisible); document.addEventListener('visibilitychange', onVisible); const l = L(); if (l?.startedAt && !l.done && !l.pausedAt) keepAwake(); startTick(); listen(L, redraw); rejoin(l); },
+  unmount() { stopTick(); deafen(); releaseAwake(); document.removeEventListener('visibilitychange', onVisible); },
   actions: {
-    async rlStart() { const l = L(); if (state.run.prefs?.gps && canLocate) l.gps = { m: 0, marks: { 0: 0 } }; l.startedAt = Date.now(); l.date = today(); cue(l.steps[0]); keepAwake(); await commit(); },
-    async rlPause() { if (L().pausedAt) unpause(); else pause(); await commit(); },
-    async rlNext() { const l = L(); l.steps = M.cut(l.steps, elapsedOf(l)); const c = M.at(l.steps, elapsedOf(l)); if (!c) { cue(null); await finish(); return; } cue(c.step); await commit(); },
+    async rlStart() { const l = L(); if (going || other(l)) return; going = true; try { if (state.run.prefs?.trace && canLocate) await begin(l, l.steps.some((x) => x.p !== 'walk') ? 'run' : 'walk'); } finally { going = false; } l.startedAt = Date.now(); l.date = today(); cue(l.steps[0]); keepAwake(); await commit(); },
+    async rlPause() { if (L().pausedAt) { await unpause(); keepAwake(); } else pause(); await commit(); },
+    gRoute() { const l = L(); pickRoute(l, l.type === 'libre' ? null : M.runMeters([{ blocks: l.blocks }], l.eq || l.vma), commit); },
+    async rlNext() { const l = L(); if (M.at(l.steps, elapsedOf(l))?.i === l.steps.length - 1 && (await tooShort())) return; l.steps = M.cut(l.steps, elapsedOf(l)); const c = M.at(l.steps, elapsedOf(l)); if (!c) { cue(null); await finish(); return; } cue(c.step); await commit(); },
     async rlWalk() { const l = L(); l.steps = M.toWalk(l.steps, elapsedOf(l)); await commit(); toast('Tu finis en marchant. C’est une vraie séance.', 'walk'); },
     rlSteps() { const l = L(); openSheet({ title: 'Les étapes', body: blocksHtml(l.blocks, l.vma, l.eq || l.vma) }); },
-    rlPain: painSheet, async rlEnd() { const l = L(); if (elapsedOf(l) < 60 && !l.pain.length) { stopTick(); releaseAwake(); await saveRunLive(null); toast('Moins d’une minute : rien n’est enregistré', 'info'); app.go('sport/course'); return; } await finish(); },
+    rlPain: painSheet, async rlEnd() { if (!(await tooShort())) await finish(); },
     async rlBody(el) { const l = L(); l.body = el.dataset.v; l.pain = l.body === 'pain' ? (l.pain.length ? l.pain : [{ zone: 'Autre', level: 'léger' }]) : []; await commit(); },
     async rlZone(el) { const l = L(); l.pain = [{ ...l.pain[0], zone: el.dataset.v }]; await commit(); }, async rlLevel(el) { const l = L(); l.pain = [{ ...l.pain[0], level: el.dataset.v }]; await commit(); },
     async rlRpe(el) { L().rpe = Number(el.dataset.v); await commit(); }, async rlFeel(el) { L().feeling = Number(el.dataset.v); await commit(); },
@@ -167,18 +176,18 @@ export default {
       // Le même identifiant du début à la fin : un double appui ne crée pas deux courses
       const rec = { id: l.id, kind: 'activity', activity: r.act, title: l.name, date: l.date, minutes: Math.max(1, Math.round(l.sec / 60)), sec: l.sec, ...(r.meters ? { meters: r.meters } : {}), intensity: l.type === 'test' ? 3 : M.intensityOf(l.rpe), note: l.note, feeling: l.feeling, rpe: l.rpe, pain: l.pain, ...(l.body ? { body: l.body } : {}),
         run: { type: l.type, ...(l.plan ? { plan: l.plan, w: l.w, slot: l.slot } : {}), ...(l.light ? { light: true } : {}), complete: l.stats.complete, longest: Math.min(l.stats.longest, l.sec), runSec: Math.min(l.stats.runSec, l.sec), walkSec: Math.min(l.stats.walkSec, l.sec), ...(r.test ? { test: r.test } : {}) } };
-      const win = distGains(rec, past)[0]; await addWorkout(rec); await saveRunLive(null);
-      if (r.test) showResult(r.test.vma); toast(win ? `Record : ${win.text.split(' : ').at(-1)}` : r.meters ? `Enregistrée, ${distText(r.meters, 'run')}` : 'Enregistrée', win ? 'trophy' : 'check'); app.go(r.test ? 'sport/course/test' : l.type === 'eval' ? 'sport/course/reglage' : 'sport/course');
+      const win = distGains(rec, past)[0]; const w = await store(l, rec, past); await saveRunLive(null);
+      if (r.test) showResult(r.test.vma); toast(win ? `Record : ${win.text.split(' : ').at(-1)}` : r.meters ? `Enregistrée, ${distText(r.meters, 'run')}` : 'Enregistrée', win ? 'trophy' : 'check'); app.go(r.test ? 'sport/course/test' : l.type === 'eval' ? 'sport/course/reglage' : w.track ? `parcours/sortie/${w.id}?fini=1` : 'sport/course');
     },
     async rlQuit() {
       const l = L(); if (!l || !l.startedAt) { await saveRunLive(null); app.go('sport/course'); return; }
       const s = openSheet({ title: 'Quitter ?', body: `<div class="stack-sm">${l.done ? '<button class="btn block" data-a="keep">Revenir au bilan</button>' : '<button class="btn block" data-a="later">Mettre en pause et sortir</button><button class="btn secondary block" data-a="end">Terminer maintenant</button>'}<button class="btn danger block" data-a="drop">Ne pas enregistrer</button></div>`, actions: {
-        keep: () => s.close(), later: async () => { pause(); s.close(); await saveRunLive(L()); app.go('sport/course'); }, end: async () => { s.close(); await finish(); }, drop: async () => { s.close(); await saveRunLive(null); app.go('sport/course'); },
+        keep: () => s.close(), later: async () => { pause(); releaseAwake(); s.close(); await saveRunLive(L()); app.go('sport/course'); }, end: async () => { s.close(); await finish(); }, drop: async () => { s.close(); await discard(l); await saveRunLive(null); app.go('sport/course'); },
       } });
     },
   },
   changes: {
-    async rlGps(el) { await saveRun({ prefs: { ...state.run.prefs, gps: el.checked } }); },
+    async rlGps(el) { await saveRun({ prefs: { ...state.run.prefs, trace: el.checked } }); app.refresh(); },
     async rlField(el, ev) { const l = L(); l[el.dataset.k] = el.value; const o = document.getElementById('rl-out'); if (o && el.dataset.k !== 'note') o.innerHTML = outcome(l); if (ev.type === 'change') await saveRunLive(l); },
     async rlTime(el) { // « 32 », « 32:30 » ou « 1:02:05 »
       const l = L(); const p = el.value.trim().split(/[:h]/).map((x) => Number(x.replace(',', '.'))); const s = p.length === 1 ? p[0] * 60 : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2];

@@ -17,6 +17,7 @@ import { clock, distText, parseNum, records } from '../core/distance.js';
 import * as M from '../core/run.js';
 import { coachNow, applied, keepPlan } from '../core/coachday.js';
 import { distanceBody } from './distance.js';
+import { discard, GPS_TEXT } from './guided-gps.js';
 import { app } from '../app.js';
 
 const run = () => state.run; const active = () => M.on(run());
@@ -61,7 +62,7 @@ export const resumeRun = () => (state.runLive ? `<a class="resume" href="#/cours
 const gauge = (label, a, b, u) => `<div class="gz"><div class="row between"><span>${label}</span><b class="num">${fmtNum(a, 1)}<small> sur ${fmtNum(b, 1)} ${u}</small></b></div><div class="bar"><i style="width:${Math.min(100, (a / (b || 1)) * 100).toFixed(0)}%"></i></div></div>`;
 function weekRows(w) {
   return `<div class="run-g">${gauge('Kilomètres', w.meters / 1000, w.goal / 1000, 'km')}${gauge('Minutes', w.min, Math.round(w.plan), 'min')}</div><div class="list">${w.rows.map((x) => { const d = x.done; const late = !d && x.date < w.t; const here = !d && x === w.next; const p = d?.run?.plan === run().id;
-    return `<a class="list-item ${late && !here ? 'faded' : ''}" ${d ? `href="#/${d.meters ? 'sport/historique' : `sport/activite/${d.id}`}"` : `href="#/sport/course/seance/${w.entry.i}-${x.slot}"`}><span class="run-day ${d ? 'done' : here ? 'now' : ''}">${d ? icon('check') : `<b>${dayName(x.date).slice(0, 3)}</b>`}</span>
+    return `<a class="list-item ${late && !here ? 'faded' : ''}" ${d ? `href="#/${d.track ? `parcours/sortie/${d.id}` : d.meters ? 'sport/historique' : `sport/activite/${d.id}`}"` : `href="#/sport/course/seance/${w.entry.i}-${x.slot}"`}><span class="run-day ${d ? 'done' : here ? 'now' : ''}">${d ? icon('check') : `<b>${dayName(x.date).slice(0, 3)}</b>`}</span>
       <span class="grow"><span class="nm">${esc(d ? (p ? x.s.name : d.title) : x.s.name)}</span><br><span class="subtle">${d ? `${esc(dayName(d.date))}, ${d.minutes} min${d.meters ? `, ${distText(d.meters, 'run')}` : '. Ajouter la distance'}` : late && !here ? 'Pas faite, et ce n’est pas grave' : cap(metaOf(x.s, w.eq))}</span></span>${d ? '' : icon('right', 'chev')}</a>`; }).join('')}</div>`;
 }
 let by = 'km';
@@ -93,7 +94,7 @@ const vmaSec = (workouts) => {
 };
 function settingsSec(l) {
   const p = { sound: true, voice: false, vibrate: true, ...run().prefs };
-  return sec('Réglages', `<div class="row between walk-set"><span>Sons<br><span class="subtle">À chaque changement d’étape</span></span>${switchInput('runSound', p.sound, 'Sons')}</div>${active() ? `<div class="row between walk-set"><span>Course uniquement<br><span class="subtle">Les séances de renforcement ne sont plus prévues tant que le programme dure</span></span>${switchInput('runSolo', !!run().solo, 'Course uniquement')}</div>` : ''}<div class="row between walk-set"><span>GPS<br><span class="subtle">Mesure la distance, écran allumé. Ta position n’est ni enregistrée ni envoyée.</span></span>${switchInput('runGps', !!p.gps, 'Mesurer la distance avec le GPS')}</div><div class="row between walk-set"><span>Voix<br><span class="subtle">Annonce l’étape et l’allure</span></span>${switchInput('runVoice', p.voice, 'Voix')}</div>
+  return sec('Réglages', `<div class="row between walk-set"><span>Sons<br><span class="subtle">À chaque changement d’étape</span></span>${switchInput('runSound', p.sound, 'Sons')}</div>${active() ? `<div class="row between walk-set"><span>Course uniquement<br><span class="subtle">Les séances de renforcement ne sont plus prévues tant que le programme dure</span></span>${switchInput('runSolo', !!run().solo, 'Course uniquement')}</div>` : ''}<div class="row between walk-set"><span>GPS<br><span class="subtle">${GPS_TEXT} <a class="link" href="#/parcours">Mes parcours</a></span></span>${switchInput('runGps', !!p.trace, 'Suivre la course avec le GPS')}</div><div class="row between walk-set"><span>Voix<br><span class="subtle">Annonce l’étape et l’allure</span></span>${switchInput('runVoice', p.voice, 'Voix')}</div>
     ${canBuzz ? `<div class="row between walk-set"><span>Vibrations</span>${switchInput('runVib', p.vibrate, 'Vibrations')}</div>` : ''}${clearRow(l)}
     ${active() ? `<div class="row wrap" style="gap:0 22px;margin-top:10px"><a class="txt-btn" href="#/sport/course/reglage">Changer d’objectif ou de jours</a><button class="txt-btn" data-a="runStop">Mettre le programme de côté</button></div>` : ''}`);
 }
@@ -185,7 +186,7 @@ function testView(workouts) {
     ${no ? '' : sec('Test déjà fait ?', `<div class="field"><label for="vm-m">Distance parcourue en 6 minutes (m)</label><input id="vm-m" class="input" inputmode="numeric" autocomplete="off" placeholder="Ex. 1000" data-c="vmaLive" data-live></div><p id="vm-out" class="muted" style="margin:-6px 0 14px" aria-live="polite"></p><button class="btn secondary block" data-a="vmaSave">Enregistrer ce test</button>
       <div class="field" style="margin-top:22px"><label for="vm-v">Ou ma VMA, si je la connais (km/h)</label><input id="vm-v" class="input" inputmode="decimal" autocomplete="off" placeholder="Ex. 11,5"></div><button class="btn secondary block" data-a="vmaKnown">Enregistrer ma VMA</button>`)}</div>
     <div>${sec('Bien préparer le test', `<h3 class="mini-h" style="margin-top:0">Conditions</h3><ul class="tips"><li>En forme, sans séance difficile la veille, au moins deux heures après un repas.</li><li>Terrain plat et mesuré : une piste d’athlétisme est l’idéal (un tour au couloir 1 fait 400 m).</li><li>Pas de forte chaleur, de verglas ni de vent fort.</li></ul>
-      <h3 class="mini-h">Matériel</h3><ul class="tips"><li>Des chaussures de course et ton téléphone, son activé.</li><li>De quoi repérer la distance : tours de piste, montre ou parcours déjà mesuré. L’app ne mesure pas la distance.</li></ul>
+      <h3 class="mini-h">Matériel</h3><ul class="tips"><li>Des chaussures de course et ton téléphone, son activé.</li><li>De quoi repérer la distance : tours de piste, le plus précis, ou le GPS de l’app.</li></ul>
       <h3 class="mini-h">Déroulé, environ 24 minutes</h3><ol class="steps"><li>Échauffement : 3 min de marche active, 7 min de trot, 3 accélérations progressives.</li><li>Deux minutes de marche.</li><li>Six minutes de course. Pars à une allure que tu penses tenir jusqu’au bout, accélère seulement dans la dernière minute.</li><li>Au signal, repère où tu es et note la distance.</li><li>Cinq minutes de marche. Ne t’arrête pas d’un coup, bois un peu.</li></ol>
       <p class="muted">Le lendemain, repos ou marche. Arrête-toi tout de suite en cas de douleur dans la poitrine, de vertige ou de malaise, et appelle le 15 ou le 112 si cela ne passe pas.</p>`)}
       ${sec('Comment c’est calculé', '<p class="muted" style="margin-top:0">VMA en km/h = distance en mètres divisée par 100. Exemple : 1 000 m en six minutes donnent 10 km/h.</p><p class="muted">Refaire le test toutes les six à huit semaines suffit largement.</p>')}
@@ -222,7 +223,7 @@ export function runView(sub, id, workouts) {
 
 // ---------------- Départ ----------------
 export async function startRun(s, { plan = null, w = null, slot = null } = {}) {
-  if (state.runLive && !(await confirmSheet({ title: 'Une course est déjà en cours', message: 'En commencer une autre effacera celle qui n’est pas enregistrée.', confirm: 'Remplacer', cancel: 'La reprendre', danger: true }))) { app.go('course'); return; }
+  if (state.runLive && !(await confirmSheet({ title: 'Une course est déjà en cours', message: 'En commencer une autre effacera celle qui n’est pas enregistrée.', confirm: 'Remplacer', cancel: 'La reprendre', danger: true }))) { app.go('course'); return; } if (state.runLive) await discard(state.runLive);
   const ws = await allWorkouts(); const v = vma(ws);
   await saveRunLive({ id: uid(), type: s.type, name: s.name, light: !!s.light, steps: M.flatten(s.blocks), blocks: s.blocks, tips: s.tips, vma: v, eq: ref(ws), plan, w, slot, startedAt: null, pausedAt: null, pausedMs: 0, date: today(), pain: [], done: false, rpe: null, feeling: null, body: null, dist: '', testDist: '', note: '' }); app.go('course');
 }
@@ -259,7 +260,7 @@ export const runActions = {
 };
 export const showResult = (v) => { result = v; };
 export const runChanges = {
-  runGps: pref('gps'), async runSolo(el) { await saveRun({ solo: el.checked }); toast(el.checked ? 'Seules les courses sont prévues' : 'Le renforcement est de nouveau prévu'); },
+  runGps: pref('trace'), async runSolo(el) { await saveRun({ solo: el.checked }); toast(el.checked ? 'Seules les courses sont prévues' : 'Le renforcement est de nouveau prévu'); },
   runSound: pref('sound'), runVoice: pref('voice'), runVib: pref('vibrate'),
   async runClear(el) { await saveRun({ cleared: el.checked ? runLim().sig : null }); app.refresh(); },
   vmaLive(el) { const m = parseNum(el.value); const o = document.getElementById('vm-out'); o.textContent = m === null ? '' : M.testError(m) || `Soit une VMA estimée à ${fmtNum(M.vmaFrom(m))} km/h.`; },
