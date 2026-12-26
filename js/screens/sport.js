@@ -76,7 +76,7 @@ async function overview() {
     cell(6, 6, `<a class="prog sage mine" href="#/sport/parcours${learning ? `/${learning}` : ''}"><span class="t"><h3>${learning ? esc(PATH[learning].name) : 'Apprendre'}</h3><span class="subtle">${learning ? `Étape ${mine(learning).step + 1} sur ${PATH[learning].steps.length} : ${esc(PATH[learning].steps[mine(learning).step].name.toLowerCase())}` : 'Pompes, tractions, souplesse, équilibre : pas à pas'}</span></span>${figure(learning ? PATH[learning].steps[mine(learning).step].ex : 'knee-pushup')}</a>`, 6),
     cell(5, 12, [sec('Ma semaine', weekStrip(workouts)), `${gap != null && gap >= 7 && !off ? `<p class="note coral"><span>Ta dernière séance date d’il y a ${gap} jours. Pas de rattrapage : la version minimale suffit pour reprendre.</span></p>` : ''}`,
       sec('Raccourcis', hub([
-      ['sport/course', 'sport', 'coral', 'Courir', runToday ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
+      ['sport/course', 'sport', 'coral', 'Courir', runLeft ? `Aujourd’hui : ${esc(runToday.s.name.toLowerCase())}` : 'Programme, VMA, allures'],
       ['sport/marche', 'walk', 'coral', 'Marcher', state.walk?.startedAt ? 'Une marche est en cours' : 'Guidée, tranquille ou libre'],
       ['sport/activite', 'edit', 'sky', 'Noter une activité', 'Durée, distance, intensité'],
       ['sport/exercices', 'stretch', 'sun', 'Exercices', `${Object.values(EX).filter((e) => !e.custom).length} mouvements animés`],

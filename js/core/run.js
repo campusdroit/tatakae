@@ -13,7 +13,7 @@
 //  · débutant : ni fractionné, ni seuil, et toujours un jour de repos entre deux courses.
 import { addDays, diffDays, jsDay, weekDays, weekStart } from './dates.js';
 import { activeInjuries, injuryName } from '../data/injuries.js';
-import { clock } from './distance.js';
+import { clock, kmh, secOf } from './distance.js';
 
 // ---------- VMA ----------
 export const TEST_SEC = 360;
@@ -64,6 +64,20 @@ export function target(lo, hi, vma) {
 export const stepSpeed = (s, vma) => (s.p === 'walk' ? WALK_KMH : vma ? Math.max(TROT, (vma * (s.lo + s.hi)) / 200) : null);
 export const stepMeters = (s, vma) => { if (s.m) return s.m; const v = stepSpeed(s, vma); return v ? Math.round((v / 3.6) * s.s / 10) * 10 : null; };
 
+// ---------- Kilomètres ----------
+// Vitesse de référence pour convertir minutes et kilomètres, exprimée comme une VMA : d'abord l'allure des dernières
+// courses faciles, sinon la VMA, sinon un repère par profil. Elle ne sert qu'aux distances, jamais aux allures affichées.
+const EQ = [9.5, 9.5, 10.5, 12, 14]; const EASY = 0.65; const FAST = ['act', 'thr', 'long2', 'short', 'fast', 'goal', 'test', 'marche'];
+export function easySpeeds(workouts, until = '9999') { // km/h en course, marche déduite, de la plus récente à la plus ancienne
+  return workouts.filter((w) => w.activity === 'run' && w.meters > 0 && w.date <= until && !w.run?.test && !FAST.includes(w.run?.type) && !(w.rpe >= 7)).map((w) => { const r = w.run; return r?.runSec >= 120 ? kmh(w.meters - (r.walkSec || 0) * (WALK_KMH / 3.6), r.runSec) : kmh(w.meters, secOf(w)); }).filter((v) => v >= 5 && v <= 18);
+}
+export function kmRef(run, workouts, until) {
+  const v = vmaNow({ vmas: (run?.vmas || []).filter((x) => !until || x.date <= until) }, until ? workouts.filter((w) => w.date <= until) : workouts)?.v || null;
+  const l = easySpeeds(workouts, until).slice(0, 5).sort((a, b) => a - b); if (l.length < 2) return v || EQ[run?.level || 1];
+  const e = l[Math.floor(l.length / 2)] / EASY; return v ? Math.max(v * 0.85, Math.min(v * 1.15, e)) : e;
+}
+export const runMeters = (sessions, eq) => sessions.reduce((t, s) => t + (metersOf(s.blocks, eq) || 0), 0);
+
 // ---------- Séances ----------
 const st = (p, s, lo = ZONE[p]?.lo, hi = ZONE[p]?.hi, o = {}) => ({ p, s, ...(p === 'walk' ? {} : { lo, hi }), ...o });
 const walk = (s, o) => st('walk', s, 0, 0, o);
@@ -90,7 +104,7 @@ function marcheCourse(runs, rec) { // runs en minutes
   return ses('mc', 'Marche et course', 'Apprendre à courir sans t’essouffler : le cœur et les tendons s’habituent par petites doses.',
     [warmWalk(), ...(same ? [bl(MAIN, runs.length, [eq(runs[0]), walk(rec)], { skip: true })] : [bl(MAIN, 1, runs.flatMap((r, i) => (i ? [walk(rec), eq(r)] : [eq(r)])))]), coolWalk()], [TIPS.easy[0], TIPS.walk[0], TIPS.easy[1]]);
 }
-function courseFacile(m, { beginner = false, lines = 0, long = false } = {}) {
+function courseFacile(m, { beginner = false, lines = 0, long = false } = {}) { // en minutes
   return ses(long ? 'long' : 'ef', long ? 'Sortie longue' : beginner ? 'Course continue' : 'Endurance fondamentale', long ? 'Tenir plus longtemps, à une allure toujours confortable.' : 'Construire ton endurance : c’est l’allure qui fait le plus progresser à long terme.',
     [beginner || !long ? warmWalk() : bl(WARM, 1, [walk(180, { say: 'Marche active' })]), bl(MAIN, 1, [st('easy', min(m), 60, long ? 68 : 70)]), ...(lines ? [LINES(lines)] : []), coolWalk()], [TIPS.easy[0], beginner ? 'Si tu dois marcher une minute, marche. Tu reprends ensuite, et la séance compte pareil.' : TIPS.easy[1], TIPS.easy[2]], { hard: long });
 }
@@ -101,10 +115,18 @@ const Q = {
   short: (l, d) => { const n = (l > 3 ? [10, 12, 14, 15] : [6, 8, 10, 12])[d]; const set = () => bl(`${MAIN}, série`, n, [st('short', 30, 100, l > 3 ? 105 : 103), st('jog', 30)], { skip: true }); return ses('short', 'Fractionné court, 30/30', 'Solliciter fortement le cœur et les poumons, par petites doses.', [...warmRun(), set(), bl('Récupération', 1, [walk(180)]), set(), coolRun()], TIPS.hard, { hard: true }); },
   fast: (l, d) => { const n = (l > 3 ? [8, 10, 12, 12] : [6, 8, 9, 10])[d]; return ses('fast', 'Vitesse relâchée', 'Améliorer ta foulée et ta coordination quand tu cours vite.', [...warmRun(12), bl(MAIN, n, [st('fast', l > 3 ? 20 : 15, l > 3 ? 112 : 108, l > 3 ? 120 : 115), walk(105)], { skip: true }), coolRun()], TIPS.fast, { hard: true }); },
 };
+// Sortie longue en kilomètres : c'est la distance qui compte, la durée n'est qu'une estimation
+function sortieLongue(km, eq) {
+  const v = Math.max(TROT, (eq || EQ[3]) * 0.64); return ses('long', `Sortie longue, ${f1(km)} km`, 'Allonger la distance, à une allure toujours confortable.', [bl(WARM, 1, [walk(180, { say: 'Marche active' })]), bl(MAIN, 1, [st('easy', r5((km / v) * 3600), 60, 68, { open: true, m: km * 1000 })]), coolWalk()], [TIPS.easy[0], 'La distance compte, pas le chrono. Marche une minute si tu en as besoin, puis repars.', ...(km >= 12 ? ['Prends de l’eau et de quoi manger un peu au-delà d’une heure et quart.'] : [TIPS.easy[2]])], { hard: true });
+}
+const PACE = { easy: [60, 72], race5: [88, 93], race10: [83, 88] };
 function goalRun(meters, level, vma, p = 'act') {
-  const v = vma ? (vma * (p === 'easy' ? 67 : level > 3 ? 85 : 78)) / 100 : p === 'easy' ? 7.5 : 9; const s = r5((meters / Math.max(TROT, v)) * 3.6);
-  const z = p === 'easy' ? [60, 72] : level > 3 ? [82, 88] : [74, 82];
-  return ses('goal', `${meters / 1000} km à ton rythme`, 'Aller au bout de la distance. Le temps n’a aucune importance.', [...(p === 'easy' ? [warmWalk()] : warmRun(8, false)), bl(MAIN, 1, [st(p, s, ...z, { open: true, m: meters })]), coolWalk()],
+  if (PACE[p] && p !== 'easy') { // la distance courue à son meilleur rythme régulier
+    const z = PACE[p]; const v = ((vma || EQ[level]) * (z[0] + z[1])) / 200; return ses('goal', `${meters / 1000} km, à ton meilleur rythme`, 'Mesurer tes progrès sur la distance. Un seul repère : une allure régulière.', [...warmRun(), bl(MAIN, 1, [st(p === 'race5' ? 'long' : 'thr', r5((meters / v) * 3.6), ...z, { open: true, m: meters })]), coolWalk()], ['Pars un peu plus lentement que l’allure visée, et accélère dans le dernier quart seulement.', TIPS.hard[1], 'Choisis un parcours plat et mesuré.'], { hard: true });
+  }
+  const long = meters > 12000; const v = vma ? (vma * (p === 'easy' ? 67 : long ? 72 : level > 3 ? 85 : 78)) / 100 : p === 'easy' ? 7.5 : 9; const s = r5((meters / Math.max(TROT, v)) * 3.6);
+  const z = p === 'easy' ? PACE.easy : long ? [67, 77] : level > 3 ? [82, 88] : [74, 82];
+  return ses('goal', `${f1(meters / 1000)} km à ton rythme`, 'Aller au bout de la distance. Le temps n’a aucune importance.', [...(p === 'easy' ? [warmWalk()] : warmRun(8, false)), bl(MAIN, 1, [st(p, s, ...z, { open: true, m: meters })]), coolWalk()],
     ['Pars lentement : le premier kilomètre doit te sembler trop facile.', 'Marche quand tu en as besoin, la distance compte quand même.', 'Repère la distance à l’avance, sur une piste ou un parcours mesuré.'], { hard: true });
 }
 export const walkSession = (m = 25) => ses('marche', 'Marche de contrôle', 'Bouger sans impact et vérifier que la douleur a disparu.', [bl(MAIN, 1, [walk(min(m), { say: 'Marche tranquille' })])], ['Arrête-toi si la douleur revient.', 'Si elle dure plus de quelques jours, ou si elle gêne la marche, vois un médecin ou un kiné.']);
@@ -123,13 +145,18 @@ export function metersOf(blocks, vma) { if (!vma) return null; return flatten(bl
 // Version allégée : moins de répétitions, ou une course plus courte. L'allure et les récupérations ne changent pas.
 export function lighten(s, k = 0.75) {
   const main = (b) => b.t.startsWith(MAIN) || b.t.startsWith('Lignes');
-  const blocks = s.blocks.map((b) => (!main(b) ? b : b.n > 1 ? { ...b, n: Math.max(1, Math.round(b.n * k)) } : { ...b, steps: b.steps.map((x) => (x.p === 'walk' || x.open || x.s < 240 ? x : { ...x, s: Math.max(180, Math.round((x.s * k) / 60) * 60) })) }));
-  return { ...s, blocks, light: true };
+  const blocks = s.blocks.map((b) => (!main(b) ? b : b.n > 1 ? { ...b, n: Math.max(1, Math.round(b.n * k)) } : { ...b, steps: b.steps.map((x) => (x.open && x.m ? { ...x, m: Math.max(2000, Math.round((x.m * k) / 500) * 500), s: Math.round(x.s * k) } : x.p === 'walk' || x.open || x.s < 240 ? x : { ...x, s: Math.max(180, Math.round((x.s * k) / 60) * 60) })) }));
+  const km = blocks.flatMap((b) => b.steps).find((x) => x.m)?.m; return { ...s, blocks, light: true, ...(s.type === 'long' && km ? { name: `Sortie longue, ${f1(km / 1000)} km` } : {}) };
 }
 
 // ---------- Profils et objectifs ----------
 export const LEVELS = [null, ['Débutant complet', 'Alterner marche et course, tout en douceur'], ['Débutant intermédiaire', 'Allonger le temps de course continue'], ['Intermédiaire', 'Varier les allures, développer l’endurance et la VMA'], ['Avancé', 'Doser seuil, fractionné et vitesse']];
-export const GOALS = { learn: 'Apprendre à courir', c20: 'Courir 20 min sans m’arrêter', c30: 'Courir 30 min sans m’arrêter', k5: 'Courir 5 km', k10: 'Courir 10 km', endu: 'Améliorer mon endurance', vma: 'Améliorer ma VMA', speed: 'Améliorer ma vitesse' };
+export const GOALS = { learn: 'Apprendre à courir', c20: 'Courir 20 min sans m’arrêter', c30: 'Courir 30 min sans m’arrêter', k5: 'Courir 5 km', k10: 'Courir 10 km', k15: 'Courir 15 km', half: 'Courir un semi-marathon', k5t: 'Aller plus vite sur 5 km', k10t: 'Aller plus vite sur 10 km', endu: 'Améliorer mon endurance', vma: 'Améliorer ma VMA', speed: 'Améliorer ma vitesse' };
+export const GROUPS = [['Commencer', ['learn', 'c20', 'c30']], ['Tenir une distance', ['k5', 'k10', 'k15', 'half']], ['Progresser', ['k5t', 'k10t', 'endu', 'vma', 'speed']]];
+export const GOAL_TXT = { learn: 'Marche et course alternées, à partir de zéro.', c20: 'Allonger la course jusqu’à 20 minutes d’affilée.', c30: 'La base de tous les autres programmes.', k5: 'Aller au bout de 5 km, sans se soucier du temps.', k10: 'Des sorties longues qui montent, puis les 10 km.', k15: 'L’étape entre 10 km et semi-marathon.', half: '21,1 km, avec 16 semaines de sorties longues. Trois jours au moins.', k5t: 'Fractionné et seuil, puis un 5 km à ton meilleur rythme.', k10t: 'Seuil et fractionné long, puis un 10 km à ton meilleur rythme.', endu: 'Plus de kilomètres faciles, semaine après semaine.', vma: 'Fractionné court et long, bien dosé.', speed: 'Foulée, vitesse et relâchement.' };
+// Semi à petite allure et sans base assez longue : la plus longue sortie resterait trop loin des 21 km
+export const tooSoon = (goal, level, cont, eq) => goal === 'half' && level > 2 && cont < 45 && (eq || EQ[level]) < 10;
+export const minDays = (goal) => (goal === 'half' ? 3 : 2);
 export const CONT = [[0, 'Pas encore'], [2, '1 à 4 min'], [5, '5 à 9 min'], [10, '10 à 19 min'], [20, '20 à 29 min'], [30, '30 à 44 min'], [45, '45 min ou plus']];
 export const contOf = (min) => CONT.map((x) => x[0]).filter((v) => v <= Math.max(0, min) && !(v === 2 && min < 1)).at(-1) || 0;
 
@@ -140,10 +167,11 @@ export const LADDER = [
   [[8, 8, 4], 120], [[10, 10], 120], [[15, 5], 120], [[10, 5], 120, L], [[20], 0], [[23], 0], [[26], 0], [[20], 0, L], [[28], 0], [[30], 0], [[33], 0], [[25], 0, L], [[36], 0], [[40], 0], ['k5', 0],
 ];
 const START = { 0: 0, 2: 2, 5: 5, 10: 9, 20: 13, 30: 18, 45: 18 };
-const END = { learn: 14, c20: 12, c30: 17, k5: 22, k10: 22, endu: 21, vma: 17, speed: 17 };
-const AFTER = { k10: 'k10', vma: 'vma', speed: 'speed' }; // objectifs qui demandent d'abord une base
+const END = { learn: 14, c20: 12, c30: 17, k5: 22, k10: 22, k15: 22, half: 22, k5t: 22, k10t: 22, endu: 21, vma: 17, speed: 17 };
+const AFTER = { k10: 'k10', k15: 'k15', half: 'half', k5t: 'k5t', k10t: 'k10t', vma: 'vma', speed: 'speed' }; // objectifs qui demandent d'abord une base
 const LONGEST = { 30: 35, 45: 50 };
-const CAP = { endu: [70, 90], vma: [60, 70], speed: [50, 60], k5: [60, 70], k10: [75, 90] };
+const CAP = { endu: [70, 90], vma: [60, 70], speed: [50, 60], k5: [60, 70], k10: [75, 90], k15: [105, 110], half: [140, 150], k5t: [60, 70], k10t: [75, 90] }; // minutes
+const GROW = { k15: 8, half: 8 }; const LAST = { k10: 11, k10t: 11, k15: 11, half: 15 }; const FINAL = { k5: [5000], k10: [10000], k15: [15000], half: [21100], k5t: [5000, 'race5'], k10t: [10000, 'race10'] };
 
 export function levelFrom({ cont, freq, vma }) {
   if (cont < 10) return 1; if (cont < 30 || freq < 2) return 2;
@@ -153,20 +181,21 @@ export const maxDays = (level, freq = 3) => (level < 3 ? 3 : level === 3 ? (freq
 export const already = (goal, cont, level) => (level > 2 ? ['learn', 'c20', 'c30'].includes(goal) : START[cont] > END[goal]);
 export const adjacent = (days) => days.some((d) => days.includes((d + 1) % 7));
 // Programme : seulement ses réglages. Les séances se recalculent, elles ne sont pas enregistrées.
-export function makePlan({ id, goal, level, cont, days, from }) {
-  const base = { id, goal, level, days, from, finished: null, stopped: false };
-  if (level > 2) return { ...base, kind: 'cycle', long: LONGEST[cont] || 35, start: 0, end: goal === 'k10' ? 11 : 7, then: null, weeks: [{ w: weekStart(from), i: 0, why: 'start' }] };
+// `base` : vitesse facile du départ (km/h), pour que les kilomètres prévus ne changent pas en cours de route
+export function makePlan({ id, goal, level, cont, days, from, eq = null, solo = false }) {
+  const base = { id, goal, level, days, from, solo, base: Math.max(TROT, Math.round((eq || EQ[level]) * 6.4) / 10), finished: null, stopped: false };
+  if (level > 2) return { ...base, kind: 'cycle', long: LONGEST[cont] || 35, start: 0, end: LAST[goal] || 7, then: null, weeks: [{ w: weekStart(from), i: 0, why: 'start' }] };
   const start = level === 1 ? Math.min(START[cont], 5) : START[cont]; let end = END[goal]; let then = AFTER[goal] || null;
   if (end - start + 1 > 18) { end = END.c30; then = goal; } // trop long pour un seul programme : une première étape d'abord
   return { ...base, kind: 'ladder', start, end, then, weeks: [{ w: weekStart(from), i: start, why: 'start' }] };
 }
 export const weekCount = (run) => run.end - run.start + 1;
-export const phaseName = (run) => (run.kind === 'ladder' && run.then && run.end === END.c30 ? '30 minutes de course continue' : run.kind === 'ladder' && run.then === 'k10' ? '5 km' : null);
+export const phaseName = (run) => (run.kind === 'ladder' && run.then && run.end === END.c30 ? '30 minutes de course continue' : run.kind === 'ladder' && run.then && run.end === END.k5 ? '5 km' : null);
 
-const QUALITY = { endu: [['act', 'thr'], ['act']], vma: [['short', 'long'], ['thr']], speed: [['fast', 'short'], ['act']], k5: [['long', 'short'], ['thr']], k10: [['thr', 'long'], ['act', 'short']] };
-export const isLight = (run, i) => (run.kind === 'ladder' ? !!LADDER[i]?.[2] : i % 4 === 3 && !(i === run.end && ['k5', 'k10'].includes(run.goal))); // la semaine de l'objectif n'est pas annoncée légère
+const QUALITY = { endu: [['act', 'thr'], ['act']], vma: [['short', 'long'], ['thr']], speed: [['fast', 'short'], ['act']], k5: [['long', 'short'], ['thr']], k10: [['thr', 'long'], ['act', 'short']], k15: [['thr', 'act'], ['act', 'thr']], half: [['thr', 'long'], ['act', 'thr']], k5t: [['long', 'short'], ['thr']], k10t: [['thr', 'long'], ['act', 'short']] };
+export const isLight = (run, i) => (run.kind === 'ladder' ? !!LADDER[i]?.[2] : i % 4 === 3 && !(i === run.end && FINAL[run.goal])); // la semaine de l'objectif n'est pas annoncée légère
 // Séances d'une semaine du programme, dans l'ordre idéal
-export function weekSessions(run, i, vma = null) {
+export function weekSessions(run, i, vma = null) { // vma : vitesse de référence (kmRef), pour les distances
   const n = run.days.length;
   if (run.kind === 'ladder') {
     const [runs, rec] = LADDER[i];
@@ -176,12 +205,13 @@ export function weekSessions(run, i, vma = null) {
     return n > 2 ? [make(0.85), make(0.75, i >= 14 && !isLight(run, i) ? 4 : 0), make(1)] : [make(0.85), make(1)];
   }
   const lv = run.level; const light = i % 4 === 3; const load = i - Math.floor(i / 4); const [cap3, cap4] = CAP[run.goal] || CAP.endu;
-  const full = (k) => Math.min(lv > 3 ? cap4 : cap3, run.long + 5 * k); const long = light ? r5(full(load - 1) * 0.72) : full(load);
+  const full = (k) => Math.min(lv > 3 ? cap4 : cap3, run.long + (GROW[run.goal] || 5) * k); const speed = run.base || EQ[lv] * 0.64;
+  const km = (m) => Math.max(3, Math.round((m * speed) / 30) / 2); const long = light ? r5(full(load - 1) * 0.72) : full(load);
   const ef = Math.max(20, Math.min(lv > 3 ? 50 : 40, r5(long * 0.7)));
   const pick = (list) => { const k = Math.max(0, light ? load - 1 : load); return Q[list[k % list.length]](lv, Math.min(3, Math.floor(k / list.length))); };
   const [q1, q2] = QUALITY[run.goal] || QUALITY.endu; const last = i === run.end;
   const first = last || light ? courseFacile(Math.max(20, ef - 5), { lines: 5 }) : pick(q1);
-  const tail = last && run.goal === 'k5' ? goalRun(5000, lv, vma) : last && run.goal === 'k10' ? goalRun(10000, lv, vma) : courseFacile(long, { long: true });
+  const tail = last && FINAL[run.goal] ? goalRun(FINAL[run.goal][0], lv, vma, FINAL[run.goal][1]) : sortieLongue(km(long), vma);
   const second = light || (lv < 4 && load < 3) ? courseFacile(ef, { lines: light ? 0 : 5 }) : pick(q2);
   const mid = n === 2 ? [] : n === 3 ? [courseFacile(ef, { lines: light ? 0 : 5 })] : n === 4 ? [courseFacile(ef), second] : [courseFacile(ef), second, courseFacile(ef)];
   return [first, ...mid, tail];
@@ -219,7 +249,7 @@ export function sync(run, workouts, today, isPaused = () => false) {
   // Ces compteurs repartent des semaines déjà jugées : ouvrir l'app chaque semaine ou une fois par mois donne le même résultat
   const tail = (list) => { let n = 0; for (let k = weeks.length - 1; k >= 0 && list.includes(weeks[k].why); k--) n++; return n; }; let miss = tail(['missed', 'back']); let held = tail(['pause']);
   const judge = (e) => {
-    const rows = weekView(run, e, workouts); const due = rows.filter((r) => r.date >= run.from); const open = due.filter((r) => !isPaused(r.date) || r.done);
+    const rows = weekView(run, e, workouts, kmRef(run, workouts, addDays(e.w, 6))); const due = rows.filter((r) => r.date >= run.from); const open = due.filter((r) => !isPaused(r.date) || r.done);
     const done = rows.filter((r) => r.done); const l = done.map((r) => r.done);
     if (!open.length) { if (!due.length) return [0, 'start']; held++; return [held % 2 === 0 && held <= 8 ? -1 : 0, 'pause']; }
     held = 0;
@@ -227,6 +257,8 @@ export function sync(run, workouts, today, isPaused = () => false) {
     miss = 0; const last = [...l].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
     if (worst(last)) return [-1, 'pain'];
     if (done.length / open.length < 0.6) return [0, 'few'];
+    // Bien moins de kilomètres que prévu dans les séances faites : on refait la semaine avant d'en ajouter
+    if (l.every((w) => w.meters > 0 && !w.run?.test) && l.reduce((t, w) => t + w.meters, 0) < 0.6 * runMeters(done.map((r) => r.s), kmRef(run, workouts, addDays(e.w, 6)))) return [0, 'km'];
     const hard = l.filter((w) => w.rpe >= 8 || w.feeling === 1 || w.run?.complete === false).length;
     return hard * 2 > l.length ? [0, 'hard'] : [1, 'next'];
   };
@@ -241,6 +273,7 @@ export const WHY = {
   missed: ['La même semaine t’attend', 'Rien à rattraper : tu reprends là où tu en étais.'],
   back: ['On reprend un peu plus bas', 'Après une coupure, repartir plus doucement protège les tendons. Le reste reviendra vite.'],
   few: ['On refait cette semaine', 'Les courses faites comptent toutes. Refaire la semaine consolide les bases.'],
+  km: ['On garde ce kilométrage', 'Tu as couru moins de kilomètres que prévu. On refait la semaine avant d’en ajouter, sans rien rattraper.'],
   hard: ['On consolide', 'La semaine passée était exigeante. La même dose, sans rien ajouter.'],
   pain: ['On redescend d’un cran', 'Tu as signalé une douleur. La semaine est plus légère, sans intensité.'],
   pause: ['Reprise après ta pause', 'Rien n’est perdu. On repart sans rattraper les jours de pause.'],
@@ -268,7 +301,7 @@ export function canAhead(run, workouts) {
 export function plannedOn(run, date, workouts, today, isPaused = () => false) {
   if (!on(run) || run.finished || date < run.from || isPaused(date)) return null;
   const e = run.weeks.find((x) => x.w === weekStart(date)); if (!e) return null;
-  const r = weekView(run, e, workouts).find((x) => x.date === date); return r ? { ...r, entry: e } : null;
+  const r = weekView(run, e, workouts, kmRef(run, workouts)).find((x) => x.date === date); return r ? { ...r, entry: e } : null;
 }
 
 // ---------- Prudence ----------

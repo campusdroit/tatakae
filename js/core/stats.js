@@ -1,5 +1,6 @@
 // Calculs : planning sportif, bilans hebdo, points cumulés (jamais remis à zéro),
 // étapes de progression, badges, tendances bien-être.
+import { on as runOn, runLimits } from './run.js';
 import { sleepOf } from '../integrations/health.js';
 import { WORKOUTS } from '../data/workouts.js';
 import { state } from './state.js';
@@ -14,6 +15,7 @@ const orderMonFirst = (d) => (d === 0 ? 7 : d);
 // Un programme actif (Mes séances) remplace le cycle A, B, C.
 export function plannedWorkout(dateKey, profile) {
   if (paused('seances', dateKey)) return null; // en pause : rien de prévu, donc rien à rattraper
+  const r = state.run; if (r?.solo && runOn(r) && !r.finished && !runLimits({ injuries: profile.injuries, flags: state.nutri?.flags, restricted: state.walkPrefs?.restricted, cleared: r.cleared }).stop) return null; // programme 100 % course
   const prog = state.programs.find((p) => p.active);
   if (prog) {
     const s = state.sessions.find((x) => x.id === prog.days[jsDay(dateKey)] && x.items.length);

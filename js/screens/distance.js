@@ -4,13 +4,16 @@ import { state, allWorkouts, allMeasurements, addWorkout, currentKg, numbersOn }
 import { today, shortDate, longDate } from '../core/dates.js';
 import { icon, ACT_ICONS } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
-import { esc, toast, openSheet, confetti, fmtNum } from '../core/ui.js';
+import { esc, toast, openSheet, confirmSheet, confetti, fmtNum } from '../core/ui.js';
 import { bandChart } from '../core/charts.js';
 import { ACTIVITIES, ACT } from '../data/workouts.js';
 import { SPORTS, parseNum, toMeters, rates, checkEntry, perfOf, distText, clock, secOf, totals, distSports, weekly, records, distGains } from '../core/distance.js';
 import { activityKcal } from '../core/energy.js';
 import { RPE } from '../core/run.js';
 import { app } from '../app.js';
+
+// Une course sans distance ne donne ni allure, ni kilomètres : on la demande, sans bloquer si elle est inconnue
+export const NO_KM = { title: 'Il manque la distance', message: 'Sans elle, cette course ne compte ni dans tes kilomètres, ni dans ton allure. Même approximative, elle est utile.', confirm: 'Enregistrer sans', cancel: 'Ajouter la distance' };
 
 // ---------------- Noter ou corriger une activité ----------------
 const fresh = () => ({ id: null, base: null, type: 'walk', min: '30', s: '', dist: '', unit: 'km', intensity: 2, note: '', date: today() });
@@ -44,11 +47,11 @@ export function activityForm(id, workouts) {
       <label><input class="input num" id="act-min" inputmode="numeric" autocomplete="off" data-c="actField" data-k="min" data-live value="${esc(a.min)}" aria-label="Minutes"> min</label>
       ${S ? `<label><input class="input num" id="act-s" inputmode="numeric" autocomplete="off" data-c="actField" data-k="s" data-live value="${esc(a.s)}" placeholder="0" aria-label="Secondes"> s</label>` : ''}
       <button class="icon-btn" data-a="actMin" data-d="5" aria-label="Plus 5 minutes">${icon('plus')}</button></div>
-    ${S ? `<h3 style="margin:26px 0 10px"><label for="act-dist">Distance${S.opt ? ' <span class="subtle">(facultatif)</span>' : ''}</label></h3>
+    ${S ? `<h3 style="margin:26px 0 10px"><label for="act-dist">Distance${S.opt && a.type !== 'run' ? ' <span class="subtle">(facultatif)</span>' : ''}</label></h3>
     <div class="qty-row dist-row"><input class="input num" id="act-dist" inputmode="decimal" autocomplete="off" data-c="actField" data-k="dist" data-live value="${esc(a.dist)}" placeholder="${a.unit === 'm' ? 'Ex. 800' : 'Ex. 5,2'}">
       ${a.type === 'swim' ? `<div class="segmented">${['m', 'km'].map((u) => `<button data-a="actUnit" data-v="${u}" aria-pressed="${a.unit === u}">${u}</button>`).join('')}</div>` : '<span>km</span>'}</div>
     <div id="act-out" style="margin-top:12px" aria-live="polite">${outcome()}</div>
-    ${S.opt ? '' : '<p class="hint" style="margin-top:8px">Tu ne la connais pas ? Laisse vide, l’activité compte quand même.</p>'}` : ''}
+    ${S.opt ? '' : `<p class="hint" style="margin-top:8px">${a.type === 'run' ? 'Elle donne ton allure et fait avancer tes kilomètres. Une montre, une app de carte ou un tour de piste (400 m) suffisent.' : 'Tu ne la connais pas ? Laisse vide, l’activité compte quand même.'}</p>`}` : ''}
     <h3 style="margin:26px 0 10px">Intensité ressentie</h3>
     <div class="segmented">${[[1, 'Douce'], [2, 'Modérée'], [3, 'Soutenue']].map(([v, l]) => `<button data-a="actInt" data-v="${v}" aria-pressed="${a.intensity === v}">${l}</button>`).join('')}</div>
     <div class="field" style="margin-top:24px"><label for="act-date">Date</label><input id="act-date" class="input" type="date" max="${today()}" data-c="actField" data-k="date" value="${a.date}"></div>
@@ -92,6 +95,7 @@ export const distanceActions = {
   async saveActivity() {
     const r = read(); if (r.error) { toast(r.error, 'alert'); return; }
     const date = /^\d{4}-\d\d-\d\d$/.test(a.date) && a.date <= today() ? a.date : null; if (!date) { toast('Choisis une date passée ou aujourd’hui.', 'alert'); return; }
+    if (a.type === 'run' && !r.meters && !(await confirmSheet(NO_KM))) { document.getElementById('act-dist')?.focus(); return; }
     const b = a.base || {}; const guided = b.run || b.walk; const rec = { ...b, kind: 'activity', activity: a.type, title: guided ? b.title : ACT[a.type].label + (a.note ? ` · ${a.note}` : ''), date, minutes: Math.max(1, Math.round(r.sec / 60)), sec: r.sec, meters: r.meters, intensity: a.intensity, note: a.note };
     if (!r.meters) delete rec.meters; if (!SPORTS[a.type]) delete rec.sec; const before = (await allWorkouts()).filter((x) => x.id !== a.id && x.date <= date);
     const w = await addWorkout(rec); const win = distGains(w, before)[0]; const was = !!a.id; a = fresh();

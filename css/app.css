@@ -512,3 +512,6 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .rpe { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; } .rpe button { min-height: 46px; border-radius: 12px; background: var(--fill); font: 600 16px/1 var(--num); } .rpe button[aria-pressed=true] { background: var(--e-sel); color: var(--sel-ink); }
 @media (max-width: 767px) { .player.run-end .walk-stage .fig:not(.v3), .player.run-end .walk-stage .rise { width: min(42vw, 21vh, 190px); height: auto; margin-top: -34px; } .run-end .player-actions { position: sticky; bottom: 0; } }
 .zone .tag, .rb .tag, .path-steps .tag { white-space: nowrap; flex: none; }
+.run-g { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 14px; } .run-g .row { font-size: 15px; flex-wrap: wrap; gap: 0 6px; margin-bottom: 8px; } .run-g b { white-space: nowrap; } .run-g small { color: var(--ink-2); font-weight: 500; }
+.rl-km { margin: 0 0 10px; font-size: 21px; font-weight: 700; color: var(--coral-ink); }
+@media (max-width: 479px) { .run-g { grid-template-columns: 1fr; gap: 12px; } }
