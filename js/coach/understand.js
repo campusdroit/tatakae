@@ -119,6 +119,7 @@ const RULES = [
   ['sick', (q) => /\bmalades?\b|\bfievre\b|\bgrippe\b|\brhume\b|\bcovid\b|\bnausees?\b|\bappetit\b/.test(q)],
   ['otherPain', (q, p) => /\b(mal|douleurs?|maux)\b.*\b(tete|ventre|dents?|gorge|oreilles?|estomac|yeux|cranes?)\b/.test(p) && !zoneIn(p)],
   ['periods', (q) => /\b(mes|les|j ai mes|prochaines) regles\b|\bspm\b|\bmenstru\w+|\b(mon|quel|ma) (cycle|phase)\b|\bovul\w+|\blutea\w+/.test(q)],
+  ['puffy', (q) => /\b(ventre|visage|joues?|yeux|paupieres?|jambes|chevilles?)\b.*\b(gonfl\w*|bouffi\w*|lourdes)\b|\bgonfl\w*\b.*\b(ventre|visage|jambes)\b|\bballonn\w*|\bconstip\w*|\bretention d eau\b/.test(q)],
   ['sore', (q, p) => /\bcourbatur\w*/.test(p)],
   ['tired', (q) => /\bmal dormi\b|\bdors mal\b|\bpas (bien |assez |beaucoup )?dormi\b/.test(q)],
   ['pain', (q, p) => HURTS.test(p) || (zoneIn(p) && /\b(fragiles?|sensibles?|abime\w*|soulager|mal)\b/.test(p))],

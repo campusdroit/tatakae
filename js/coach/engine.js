@@ -26,6 +26,7 @@ import { PATH } from '../data/paths.js';
 import { mine } from '../core/coaching.js';
 import { CATS as VCATS } from '../core/videos.js';
 import { tracks } from '../core/cycle.js';
+import { match, plain } from '../core/body.js';
 
 const fmt1 = (n) => (n == null ? '—' : fmtNum(n, 1));
 const p = (t) => `<p>${t}</p>`; const note = (t) => `<p class="subtle">${t}</p>`;
@@ -310,7 +311,7 @@ const periodsTalk = (u, c) => {
 };
 const periods = (c) => `${p('Tu peux bouger si tu en as envie, et te reposer sinon. Les deux sont bien.')}${list(['Une marche, des étirements ou une séance minimale soulagent parfois.', 'La balance peut varier de façon passagère ces jours-là, ce n’est pas une prise de gras.'])}${note('Des douleurs fortes ou qui t’empêchent de vivre normalement méritent un avis médical.')}`;
 const sick = () => `${p('Repose-toi : le sport attendra, et tes progrès aussi. Avec de la fièvre, on évite l’effort.')}${list(['Bois régulièrement et mange ce qui passe.', 'Reprends doucement une fois en forme, avec une séance minimale.'])}${note('Si ça dure, s’aggrave ou t’inquiète, demande un avis médical.')}`;
-const otherPain = () => `${p('Je ne sais pas évaluer ce type de douleur. Repose-toi, bois un peu d’eau, et laisse le sport de côté tant que ça ne va pas mieux.')}${p('Si elle est forte, inhabituelle ou qu’elle dure, demande un avis médical.')}`;
+const otherPain = () => `${p('Je ne sais pas évaluer ce type de douleur. Repose-toi, bois un peu d’eau, et laisse le sport de côté tant que ça ne va pas mieux.')}${p('Si elle est forte, inhabituelle ou qu’elle dure, demande un avis médical.')}${p(link('bien-etre/alertes', 'Les signes à ne pas ignorer'))}`;
 const body = () => `${p('C’est dur de se regarder comme ça, et ça arrive à beaucoup de monde. Ton corps n’est pas un adversaire : il te porte, y compris les jours sans.')}${p('Tu n’as rien à compenser ni à mériter. Si tu veux bouger, fais-le pour te sentir mieux, à ton rythme.')}${p('Si ces pensées reviennent souvent, parles-en à une personne de confiance ou à un médecin.')}`;
 const frequency = (c) => { const n = (state.profile.trainingDays || []).length; return `${p('Deux à quatre séances par semaine suffisent pour progresser, avec un ou deux jours de repos avant de retravailler les mêmes muscles. Bouger un peu tous les jours, en marchant par exemple, est très bien.')}${p(`Ton objectif actuel : <b>${plural(c.week.goals.sessions, 'séance', 'séances')} par semaine</b>${n ? `, avec ${plural(n, 'jour prévu', 'jours prévus')}` : ''}. Une séance dure de 5 à 45 min selon le format choisi.`)}${p(link('reglages', 'Ajuster mon rythme'))}`; };
 const crisis = () => `${p('Merci de l’avoir écrit. Ça compte, et tu n’as pas à rester sans aide.')}${p('En France, le <a href="tel:3114"><b>3114</b></a> répond gratuitement, jour et nuit, tous les jours. En danger immédiat, appelle le <a href="tel:15"><b>15</b></a> ou le <a href="tel:112"><b>112</b></a>.')}${p('Si tu peux, dis-le aussi à quelqu’un près de toi, maintenant.')}${note('Je suis un programme simple : je ne peux pas t’accompagner sur ce sujet, mais ces personnes le peuvent.')}`;
@@ -355,7 +356,7 @@ function learn(u) { // le parcours, l'étape où en est la personne, et rien de 
 
 const VIDEO_Q = [['pilates', /pilates|izzy|anouk|nicole|lidia/], ['yoga', /yoga/], ['mobilite', /etire|mobilite|souplesse|stretch/], ['recup', /recup|courbatur/], ['core', /abdo|gainage|ventre/], ['haut', /\bbras\b|\bhaut\b|epaule|\bdos\b/], ['bas', /jambe|fessier|cuisse|\bbas\b/], ['doux', /cardio doux|doux|marche/], ['cardio', /cardio|hiit/], ['full', /full body|corps entier/], ['renfo', /renfo|muscu|haltere/]];
 const ANSWERS = {
-  learn,
+  learn, puffy,
   crisis, emergency, foodCare, medical, periods: periodsTalk, sore, pain, alternative, dislike, howto, budget, shopping, outside, lastSession, nextSession, muscle, cook, help, unknown, shortTime,
   record: records, weekly: (u, c) => weekly(c), progress: (u, c) => progress(c), weight: (u, c) => weight(c), walk: (u, c) => walking(c), run: running, water: (u, c) => water(c), tired: (u, c) => tired(c), stress: (u, c) => stress(c),
   motivation: (u, c) => motivation(c), comeback: (u, c) => comeback(c), energy: energyTalk,
@@ -375,8 +376,19 @@ const ANSWERS = {
 // `memory` : { intent } de la question précédente, pour « et demain ? »
 export function localAnswer(question, c, memory = {}) {
   const u = understand(question, memory); u.said = String(question).trim().slice(0, 120); memory.intent = u.intent; memory.muscles = u.muscles;
-  return ANSWERS[u.intent](u, c) + today1(u, c);
+  const l = c.lib && LESSON_OK.has(u.intent) ? match(c.lib, u.said, state.profile) : null;
+  if (l && u.intent === 'unknown') return lesson(l);
+  return ANSWERS[u.intent](u, c) + today1(u, c) + (l ? note(link(`bien-etre/comprendre/f/${l.id}`, `Pour comprendre : ${esc(say(l.t))}`)) : '');
 }
+// Une fiche de « Comprendre mon corps » répond quand la question tombe franchement dessus ; jamais avant l'urgence, la détresse ou l'alimentation qui fait souffrir
+const LESSON_OK = new Set(['unknown', 'energy', 'belly', 'weight', 'sore', 'tired', 'stress', 'periods', 'water']);
+// Gonflements : la fiche, une routine de confort et, toujours, les signes qui demandent un avis
+function puffy(u, c) {
+  const id = /ballonn|ventre/.test(u.q) ? 'ballonnements' : /visage|joue|yeux|paupiere/.test(u.q) ? 'visage-gonfle' : /constip/.test(u.q) ? 'transit' : /retention/.test(u.q) ? 'retention' : 'jambes'; const l = c.lib?.by[id];
+  return `${l ? lesson(l) : ''}${p(link('bien-etre/soins', 'Voir les routines de confort'))}${p(link('bien-etre/alertes', 'Quand demander un avis'))}`;
+}
+const say = (t) => plain(t, { cyc: tracks(state.profile), num: numbersOn() });
+const lesson = (l) => `${p(esc(say(l.def || `${l.s} ${l.q[0]}`)))}${list(l.keep.slice(0, 2).map((x) => esc(say(x))))}${p(link(`bien-etre/comprendre/f/${l.id}`, `Lire la fiche « ${esc(say(l.t))} »`))}${l.care ? note(esc(say(l.care))) : ''}`;
 // Même décision que l'accueil (js/core/brain.js), ajoutée quand la question touche à la journée en cours
 function today1(u, c) {
   const d = c.coach; if (!d || (u.day && u.day.add !== 0)) return ''; const go = link('coach', 'Voir mes conseils du jour');

@@ -18,7 +18,7 @@ const why = (k, t) => ({ k, t });
 
 // ---------- État du jour ----------
 export function readState({ day, sleep = null, profile = {} }) {
-  const c = day?.checkin || {}; const pain = c.pain?.level || 0; const sym = tracks(profile) ? c.sym || {} : {}; const hunger = hungerOf(day); // un symptôme de cycle noté avant un changement de profil ne compte plus
+  const c = day?.checkin || {}; const pain = c.pain?.level || 0; const sym = tracks(profile) ? c.sym || {} : c.sym?.ventre && c.body?.ventre ? { ventre: 1 } : {}; const hunger = hungerOf(day); // un symptôme de cycle noté avant un changement de profil ne compte plus
   const known = ['energy', 'fatigue', 'soreness', 'sleepQuality', 'mood', 'stress'].filter((k) => c[k] != null).length + (sleep != null) + (hunger != null) + (c.pain != null);
   const l = []; const add = (n, t) => l.push({ n, t });
   // Énergie et fatigue disent souvent la même chose : on garde la plus forte des deux, sans les additionner

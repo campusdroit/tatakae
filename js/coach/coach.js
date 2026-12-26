@@ -1,5 +1,6 @@
 // Interface du coach (feuille de discussion). Rien n'est envoyé automatiquement :
 // une réponse n'est produite que lorsque tu poses une question.
+import { load } from '../core/body.js';
 import { sleepOf } from '../integrations/health.js';
 import { state, allDays, allWorkouts, allPlans, allMeasurements, getDay, getWeekPlan } from '../core/state.js';
 import { today, addDays } from '../core/dates.js';
@@ -40,7 +41,7 @@ export async function buildContext() {
 async function localData() {
   const t = today(); await getWeekPlan(t); // le menu de la semaine existe toujours
   const [days, workouts, day, plans, measurements] = await Promise.all([allDays(), allWorkouts(), getDay(t), allPlans(), allMeasurements()]);
-  return { days, workouts, day, plans: plans.map(awake), measurements, coach: await coachNow({ days, workouts }) };
+  return { days, workouts, day, plans: plans.map(awake), measurements, coach: await coachNow({ days, workouts }), lib: await load().catch(() => null) };
 }
 
 export function openCoach() {

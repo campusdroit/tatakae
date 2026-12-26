@@ -4,7 +4,7 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20261226125405';
+const CACHE = 'elan-20261226131259';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -16,6 +16,7 @@ const SHELL = [
   './js/screens/library.js', './js/screens/sessions.js', './js/screens/replace.js', './js/screens/live.js', './js/core/walk.js', './js/screens/walk.js', './js/core/distance.js', './js/core/run.js', './js/core/cycle.js', './js/core/load.js', './js/core/learn.js', './js/core/brain.js', './js/core/coachday.js', './js/core/program.js', './js/core/programday.js', './js/screens/program.js', './js/screens/progwizard.js', './js/data/supplements.js', './js/core/proteins.js', './js/screens/supplements.js', './js/data/videos.js', './js/core/videos.js', './js/screens/videos.js', './js/screens/coachday.js', './js/core/gps.js', './js/screens/distance.js', './js/screens/run.js', './js/screens/runlive.js',
   './js/screens/home.js', './js/screens/sport.js', './js/screens/player.js', './js/screens/nutrition.js',
   './js/screens/progress.js', './js/screens/weight.js', './js/screens/injuries.js', './js/screens/wellbeing.js', './js/screens/settings.js',
+  './js/core/body.js', './js/core/care.js', './js/data/care.js', './js/art/schemas.js', './js/screens/body.js', './js/screens/care.js', './js/data/body/sources.js', './js/data/body/corps.js', './js/data/body/nutrition.js', './js/data/body/poids.js', './js/data/body/sport.js', './js/data/body/digestion.js', './js/data/body/feminin.js', './js/data/body/complements.js', './js/data/body/peau.js', './js/data/body/sommeil.js', './js/data/body/sante.js', './js/data/body/extra.js',
   './js/coach/coach.js', './js/coach/engine.js', './js/coach/understand.js', './js/coach/providers.js',
   './js/integrations/health.js', './js/screens/health.js',
   './js/data/photos.js', './js/screens/credits.js', './js/art3d/engine.js', './js/art3d/rig.js', './js/art3d/moves3d.js', './js/art3d/props.js', './js/art3d/stage.js', './js/art3d/medias.json',

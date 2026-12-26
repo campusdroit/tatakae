@@ -9,9 +9,12 @@ import { icon } from '../core/icons.js';
 import { esc, toast, MOODS, scale, switchInput } from '../core/ui.js';
 import { curves } from '../core/charts.js';
 import { wellbeingInsights, series } from '../core/stats.js';
-import { banner, page, sec, dash, cell } from '../core/layout.js';
+import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
 import { tracks, modeOf } from '../core/cycle.js';
 import { bodyQuestions, cycleQuestions, checkActions, checkChanges } from './coachday.js';
+import { bodyView, bodyActions, bodyChanges } from './body.js';
+import { careView, careActions, careMount, careUnmount, careIdea, alertsView, playing } from './care.js';
+import { minutesOf } from '../core/care.js';
 import { app } from '../app.js';
 
 let date = null; let seen = null; // seen : jour réel du dernier affichage
@@ -28,17 +31,22 @@ const pick = (k, value, items, cls = '') => scale({ name: 'set', value, items, c
 
 export default {
   title: 'Bien-être',
-  async render() {
+  get fullscreen() { return playing(app.current.params); }, // routine pas à pas
+  mount(_, params) { careMount(params); }, unmount: careUnmount,
+  async render(params = []) {
+    if (params[0] === 'comprendre') return bodyView(params.slice(1)); if (params[0] === 'soins') return careView(params); if (params[0] === 'alertes') return alertsView();
     const t = today();
     if (!date || date > t || seen !== t) date = t; seen = t; // un nouveau jour ramène à aujourd'hui
     const [day, days, workouts] = await Promise.all([getDay(date), allDays(), allWorkouts()]);
     const c = day.checkin || {};
     const from = addDays(t, -range);
+    const idea = date === t ? await careIdea(day) : null;
     const insights = wellbeingInsights(days, workouts, state.profile);
     const h = (n) => `${String(n).replace('.', ',')} h`;
     const sleep = sleepOf(day) ?? state.profile.sleepGoalHours ?? 7;
     const row = (l, k, color) => [l, series(days, k, from), { color, unit: '/5', yMin: 1, yMax: 5, decimals: 0 }];
     return page(banner({ tone: 'dusk', title: 'Bien-être', sub: c.mood ? `${date === t ? 'Aujourd’hui' : 'Ce jour-là'}, humeur ${MOODS[c.mood - 1].l.toLowerCase()}.` : 'Note ce que tu veux, laisse le reste.', art: figure(!c.mood || c.mood === 3 ? '@zen' : c.mood > 3 ? '@salut' : '@the', { live: true, box: '34 14 132 128', mood: c.mood && c.mood < 3 ? 'doux' : undefined }) }), `
+      ${sec('', hub([['bien-etre/comprendre', 'book', 'plum', 'Comprendre mon corps', 'Fiches claires et recherche'], ['bien-etre/soins', 'heart', 'coral', 'Body Wellness', idea ? `${idea.r.t}, ${minutesOf(idea.r)} min` : 'Ventre, visage, jambes']]))}
       ${dash(cell(7, 12, `<section class="sec">
         <div class="daynav"><button class="icon-btn" data-a="shift" data-d="-1" aria-label="Jour précédent">${icon('left')}</button>
           <h2>${date === t ? 'Aujourd’hui' : esc(longDate(date))}</h2>
@@ -61,7 +69,7 @@ export default {
           <p class="hint" style="margin:10px 0 0">Ce sont des observations sur tes saisies, pas des conclusions médicales. Si quelque chose t’inquiète, parles-en à un professionnel de santé.</p><a class="txt-btn" href="#/coach/tendances">Ce que ton coach a appris ${icon('right')}</a>`)]))}`);
   },
   actions: {
-    ...checkActions(() => date, () => app.refresh()),
+    ...checkActions(() => date, () => app.refresh()), ...bodyActions, ...careActions,
     shift(el) { date = addDays(date, Number(el.dataset.d)); if (date > today()) date = today(); app.refresh(); },
     range(el) { range = Number(el.dataset.v); app.refresh(); },
     async set(el) {
@@ -80,7 +88,7 @@ export default {
     },
   },
   changes: {
-    ...checkChanges(() => date),
+    ...checkChanges(() => date), ...bodyChanges,
     async sleep(el, ev) {
       const v = Number(el.value);
       const lab = document.getElementById('sleep-val'); if (lab) lab.textContent = `${String(v).replace('.', ',')} h`;

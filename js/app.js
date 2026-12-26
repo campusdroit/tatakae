@@ -213,11 +213,11 @@ function welcome() {
 
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
-const BUSY = ['seance', 'live', 'marche', 'course'];
+const BUSY = ['seance', 'live', 'marche', 'course']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
 let shownDay = today();
 function watchDay() {
   const check = () => {
-    if (document.visibilityState !== 'visible' || today() === shownDay || topSheet() || BUSY.includes(current.name) || document.querySelector('#v-frame iframe')) return; // jamais pendant une séance ou une vidéo
+    if (document.visibilityState !== 'visible' || today() === shownDay || topSheet() || busy() || document.querySelector('#v-frame iframe')) return; // jamais pendant une séance ou une vidéo
     if (document.activeElement?.matches?.('input, textarea, select')) return; // jamais pendant une saisie
     shownDay = today(); render();
   };
@@ -238,7 +238,7 @@ async function boot() {
   if (!state.onboarded) welcome();
   requestPersistence();
   watchDay();
-  watchPull({ view, refresh: app.refresh, busy: () => BUSY.includes(current.name) });
+  watchPull({ view, refresh: app.refresh, busy });
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if ('serviceWorker' in navigator && (window.isSecureContext || local)) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { watchUpdates(r); navigator.serviceWorker.ready.then((k) => setTimeout(() => k.active?.postMessage('medias'), 4000)); }).catch(() => console.info('Mode hors ligne indisponible dans ce navigateur (normal hors HTTPS ou en aperçu).'));

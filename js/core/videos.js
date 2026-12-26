@@ -12,7 +12,17 @@ export const CATS = {
   pilates: ['Pilates', 'stretch', 'coral'], yoga: ['Yoga', 'leaf', 'sage'], mobilite: ['Mobilité et étirements', 'refresh', 'sun'], renfo: ['Renforcement musculaire', 'dumbbell', 'coral'],
   cardio: ['Cardio', 'bolt', 'sky'], doux: ['Cardio doux', 'walk', 'sage'], core: ['Abdominaux et gainage', 'target', 'sun'], haut: ['Haut du corps', 'arm', 'plum'],
   bas: ['Bas du corps', 'peak', 'coral'], full: ['Full body', 'sport', 'sky'], recup: ['Récupération active', 'moon', 'plum'],
+  digest: ['Yoga digestif', 'bowl', 'sage'], ventre: ['Massage abdominal', 'refresh', 'sage'], souffle: ['Respiration diaphragmatique', 'leaf', 'water'], visage: ['Massage et yoga du visage', 'sun', 'sun'], guasha: ['Gua sha', 'leaf', 'sun'], drainage: ['Jambes et drainage doux', 'walk', 'sky'], relax: ['Relaxation', 'moon', 'plum'],
 };
+// Vidéos de bien-être : confort seulement. Jamais proposées comme séance ni comptées comme du sport. [objectif, précautions]
+const FACE = 'Pas de massage si le gonflement est soudain ou inexpliqué, ou en cas d’infection, de douleur, de plaie ou de forte inflammation. Toujours léger et indolore.'; const BELLY = 'À éviter pendant une grossesse, après une opération récente, avec une hernie, une douleur, de la fièvre ou du sang dans les selles.';
+export const CARE = {
+  digest: ['Mouvements doux et respiration pour relâcher le ventre. Un confort, pas un traitement.', `${BELLY} Attends une à deux heures après un repas.`], ventre: ['Apprendre à masser le ventre en douceur, surtout quand le transit est lent. Aucun effet sur la graisse.', BELLY],
+  souffle: ['Apprendre à respirer par le ventre pour se calmer et relâcher la paroi abdominale.', 'Vertiges ou picotements : reviens à ton souffle normal.'], visage: ['Détendre le visage et la mâchoire. Aucun amincissement, aucun effet durable démontré sur les rides.', FACE],
+  guasha: ['Apprendre le geste avec un outil lisse. Un effet sur le gonflement, s’il existe, est temporaire.', `${FACE} À éviter aussi avec un anticoagulant, un diabète ou une peau irritée sans avis médical.`], drainage: ['Mouvements et effleurages légers pour des jambes lourdes. Ce n’est pas un drainage médical.', 'Une seule jambe gonflée, chaude ou douloureuse : c’est une urgence, pas une vidéo. Lymphœdème, cancer ou maladie du cœur : suis ton équipe soignante.'],
+  relax: ['Se poser, relâcher les tensions, préparer le calme.', 'Si l’immobilité t’angoisse, garde les yeux ouverts ou arrête.'],
+};
+export const isCare = (v) => !!CARE[v.cats[0]];
 export const LVL = ['', 'Débutant', 'Intermédiaire', 'Avancé'];
 export const HARD = ['', 'Douce', 'Modérée', 'Soutenue'];
 export const AIMS = { souplesse: ['Souplesse', ['yoga', 'mobilite']], force: ['Force', ['renfo', 'haut', 'bas', 'full']], souffle: ['Souffle', ['doux', 'cardio']], posture: ['Posture et gainage', ['pilates', 'core']], detente: ['Détente', ['yoga', 'recup']] };
@@ -52,6 +62,7 @@ const LOAD = {
   pilates: { dos: 1, nuque: 1, poignet: 1, hanche: 1, epaule: 1 }, yoga: { poignet: 1, epaule: 1, genou: 1, dos: 1, hanche: 1, nuque: 1 }, mobilite: { epaule: 1, hanche: 1, dos: 1 }, recup: { hanche: 1, dos: 1 },
   renfo: { genou: 1, dos: 1, epaule: 1, poignet: 1, coude: 1 }, full: { genou: 2, dos: 1, epaule: 1, poignet: 1, coude: 1, hanche: 1, cheville: 1 }, haut: { epaule: 2, coude: 2, poignet: 2, nuque: 1 }, bas: { genou: 2, hanche: 2, cheville: 1, dos: 1 },
   core: { dos: 2, nuque: 2, epaule: 1, poignet: 1 }, cardio: { genou: 2, cheville: 2, hanche: 1, dos: 1 }, doux: { genou: 1, cheville: 1, hanche: 1 },
+  digest: { poignet: 1, genou: 1, dos: 1, hanche: 1, epaule: 1, nuque: 1 }, ventre: {}, souffle: {}, visage: {}, guasha: {}, drainage: { hanche: 1, genou: 1, cheville: 1 }, relax: {},
 };
 // 'ok' | 'care' (à suivre avec prudence) | 'no' (pas recommandée)
 export function safety(v, injuries = []) {

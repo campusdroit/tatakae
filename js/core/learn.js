@@ -11,7 +11,9 @@ const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 export function hungerOf(d) {
   if (d?.checkin?.hunger) return d.checkin.hunger; const l = Object.values(d?.felt || {}).map((f) => f.hunger).filter(Boolean); return l.length ? mean(l) : null;
 }
-const SYM = { crampes: 'des douleurs de règles', ventre: 'le ventre gonflé', tete: 'des maux de tête', digestion: 'une digestion difficile', irritable: 'de l’irritabilité', seins: 'les seins sensibles', abondant: 'des règles abondantes', nausee: 'des nausées' };
+const SYM = { crampes: 'des douleurs de règles', ventre: 'le ventre gonflé', tete: 'des maux de tête', digestion: 'une digestion difficile', irritable: 'de l’irritabilité', seins: 'les seins sensibles', abondant: 'des règles abondantes', nausee: 'des nausées', visage: 'le visage gonflé', jambes: 'les jambes lourdes ou gonflées', transit: 'un transit lent' };
+// Les trois derniers viennent de Body Wellness (checkin.body), le reste des symptômes du jour
+const symOf = (c, s) => (s === 'transit' ? c?.body?.transit === 'lent' : s === 'visage' || s === 'jambes' ? c?.body?.[s] > 0 : c?.sym?.[s]);
 export const symScore = (d) => Object.values(d?.checkin?.sym || {}).reduce((s, v) => s + Number(v || 0), 0);
 export const METRICS = {
   hunger: { get: hungerOf, up: 'plus de faim', down: 'moins de faim' },
@@ -39,7 +41,7 @@ export function cycleTrends(days, st, { kcal = null } = {}) {
   }
   // Symptômes qui reviennent
   for (const s of Object.keys(SYM)) for (const zone of ['avant', 'menstruelle']) {
-    const seen = per.filter((p) => p.days.some((x) => x.zone === zone && x.d.checkin)).length; const n = per.filter((p) => p.days.some((x) => x.zone === zone && x.d.checkin?.sym?.[s])).length;
+    const seen = per.filter((p) => p.days.some((x) => x.zone === zone && x.d.checkin)).length; const n = per.filter((p) => p.days.some((x) => x.zone === zone && symOf(x.d.checkin, s))).length;
     if (n >= 2 && n / seen >= 0.5) out.push({ id: `sym-${s}-${zone}`, metric: 'sym', sym: s, zone, dir: 1, cycles: seen, same: n, level: n >= 4 ? 'strong' : 'trend', text: `${SYM[s]} ${ZONES[zone]}` });
   }
   return out.sort((a, b) => (b.level !== 'first') - (a.level !== 'first') || b.same - a.same);

@@ -2,7 +2,7 @@
 // Aucune vidéo n'est copiée : miniatures et lecture viennent de YouTube, avec son lecteur officiel (youtube-nocookie.com).
 // Aucun script extérieur n'est chargé dans l'app : le lecteur reste dans son cadre, sans accès aux données locales.
 import { empty } from '../art/blank.js';
-import { state, saveVideos, addWorkout } from '../core/state.js';
+import { state, saveVideos, saveCare, addWorkout } from '../core/state.js';
 import { today, shortDate, key } from '../core/dates.js';
 import { icon } from '../core/icons.js';
 import { banner, page, sec } from '../core/layout.js';
@@ -12,6 +12,7 @@ import { activeInjuries, injuryName } from '../data/injuries.js';
 import { coachNow } from '../core/coachday.js';
 import * as V from '../core/videos.js';
 import { slot } from '../core/programday.js';
+import { ROUTINES } from '../data/care.js';
 import { app } from '../app.js';
 
 const BASE = Object.fromEntries(VIDEOS.map((v) => [v.id, v]));
@@ -101,6 +102,7 @@ function notes(v) {
     ${r.fit === 'hard' ? '<p class="hint" style="margin:12px 0 0">Noté : elle ne sera plus conseillée. Tu peux la garder pour plus tard.</p>' : ''}`;
 }
 const favBtn = (v) => { const on = D().fav.includes(v.id); return `<button class="btn secondary" data-a="vFav" data-id="${v.id}" data-big="1" aria-pressed="${on}">${icon('love')} ${on ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button>`; };
+const careBox = (v) => { const [aim, no] = V.CARE[v.cats[0]]; const l = ROUTINES.filter((r) => r.vid === v.cats[0]); return `${sec('Pour quoi faire', `<p style="margin:0">${aim}</p>`)}<p class="note coral" style="margin-top:var(--gap)">${icon('alert')}<span><b>Précautions.</b> ${no}</span></p>${l.length ? sec('Dans une routine', `<div class="chips wrap">${l.map((r) => `<button class="chip" data-a="vRoutine" data-id="${v.id}" data-v="${r.id}" aria-pressed="${state.care.vid?.[r.id] === v.id}">${esc(r.t)}</button>`).join('')}</div><p class="hint" style="margin:12px 0 0">Associe-la : elle apparaîtra en premier dans la routine. Présentation rédigée d’après le titre et la catégorie.</p>`) : ''}`; };
 function videoPage(id) {
   const v = find(id); if (!v) return page(banner({ tone: 'peach', back: 'sport/videos', title: 'Vidéo introuvable' }), `<div class="narrow"><section class="sec">${empty('Cette vidéo n’est plus dans la bibliothèque.', { art: 'loupe', link: ['sport/videos', 'Voir les vidéos'] })}</section></div>`);
   const safe = V.safety(v, state.profile.injuries); const inj = activeInjuries(state.profile.injuries).map(injuryName).join(', ').toLowerCase(); const miss = (v.gear || []).filter((g) => !['tapis', 'chaise'].includes(g) && !gear().includes(g));
@@ -112,9 +114,9 @@ function videoPage(id) {
       <div class="v-acts"><a class="btn secondary" href="${V.watchUrl(v.id)}" target="_blank" rel="noopener" data-a="vOpen" data-id="${v.id}">Ouvrir sur YouTube</a><span id="v-favbtn">${favBtn(v)}</span></div>
       ${safe !== 'ok' ? `<p class="note coral">${icon('bandage')}<span><b>${safe === 'no' ? 'Peu adaptée en ce moment.' : 'Avec prudence.'}</b> Tu as noté : ${esc(inj)}. Cette vidéo ne s’adapte pas : saute ce qui gêne, et arrête si la douleur apparaît. <a class="link" href="#/sport">Voir mes séances adaptées</a></span></p>` : ''}
       ${miss.length ? `<p class="note"><span>Il te manque peut-être : ${esc(miss.join(', '))}. Si tu en as, ajoute-le dans <a class="link" href="#/reglages">Réglages</a>.</span></p>` : ''}</div>
-    <div>${sec('En bref', `<div class="kv">${rows.map(([l, x]) => `<div><span>${l}</span><b>${esc(x)}</b></div>`).join('')}</div>${v.est ? '<p class="hint" style="margin:12px 0 0">La vidéo n’indique pas clairement son niveau : c’est une estimation de TATAKAE.</p>' : ''}${v.mine ? `<div class="row wrap" style="gap:0 22px"><button class="txt-btn" data-a="vEdit" data-id="${v.id}">${icon('edit')} Modifier</button><button class="txt-btn" data-a="vDel" data-id="${v.id}">${icon('trash')} Retirer</button></div>` : ''}`)}
+    <div>${V.isCare(v) ? careBox(v) : ''}${sec('En bref', `<div class="kv">${rows.map(([l, x]) => `<div><span>${l}</span><b>${esc(x)}</b></div>`).join('')}</div>${v.est ? '<p class="hint" style="margin:12px 0 0">La vidéo n’indique pas clairement son niveau : c’est une estimation de TATAKAE.</p>' : ''}${v.mine ? `<div class="row wrap" style="gap:0 22px"><button class="txt-btn" data-a="vEdit" data-id="${v.id}">${icon('edit')} Modifier</button><button class="txt-btn" data-a="vDel" data-id="${v.id}">${icon('trash')} Retirer</button></div>` : ''}`)}
       <section class="sec" id="v-notes">${notes(v)}</section>
-      ${sec('Tu l’as faite ?', `<p class="muted" style="margin:0 0 14px">Rien n’est compté sans toi. Ajoute-la à ton historique si tu l’as suivie.</p><button class="btn secondary block" data-a="vDone" data-id="${v.id}">${icon('check')} J’ai fait cette séance</button>`)}</div></div>
+      ${V.isCare(v) ? '' : sec('Tu l’as faite ?', `<p class="muted" style="margin:0 0 14px">Rien n’est compté sans toi. Ajoute-la à ton historique si tu l’as suivie.</p><button class="btn secondary block" data-a="vDone" data-id="${v.id}">${icon('check')} J’ai fait cette séance</button>`)}</div></div>
     ${near.length ? `<section class="v-shelf"><h2>Dans le même esprit</h2>${rail(near)}</section>` : ''}<p class="hint">Lecture par YouTube, selon ses propres règles de confidentialité.</p>`, 'v-wrap');
 }
 // Le cadre YouTube nous dit seulement si la lecture est refusée, et la durée. S'il se tait, tout continue de marcher.
@@ -201,6 +203,7 @@ function aimSheet() {
 // Sur la page d'une vidéo, rien ne redessine l'écran : la lecture ne doit jamais s'interrompre
 const redraw = (id) => { const n = document.getElementById('v-notes'); if (n) n.innerHTML = notes(find(id)); };
 export const videoActions = {
+  async vRoutine(el) { const { id, v } = el.dataset; const c = { fav: [], vid: {}, ...state.care }; const vid = { ...c.vid }; if (vid[v] === id) delete vid[v]; else vid[v] = id; await saveCare({ ...c, vid }); el.setAttribute('aria-pressed', vid[v] === id); toast(vid[v] === id ? 'Vidéo associée à la routine' : 'Association retirée'); },
   vTab(el) { tab = el.dataset.v; app.refresh(); }, vCat(el) { f.cat = el.dataset.v; app.refresh(); if (el.classList.contains('link')) scrollTo(0, 0); }, vRecTime(el) { recTime = el.dataset.v; app.refresh(); }, vMore() { shift++; app.refresh(); }, vFilters: filterSheet, vAims: aimSheet, vAdd: addSheet,
   async vFav(el) {
     const { id } = el.dataset; await save(V.toggleFav(D(), id)); const on = D().fav.includes(id); const big = document.getElementById('v-favbtn');
