@@ -6,7 +6,8 @@ import { me } from './account.js';
 import { today, diffDays, longDate } from './dates.js';
 import { icon } from './icons.js';
 import { MODS, paused } from './pause.js';
-import { openSheet, toast } from './ui.js';
+import { openSheet, confirmSheet, toast } from './ui.js';
+import { exportGps } from './trackdb.js';
 
 const EVERY = 30; const SNOOZE = 14; // jours
 
@@ -31,8 +32,10 @@ function download(file) {
 }
 
 export async function backup({ withPhotos = false, after = () => {} } = {}) {
+  const g = await exportGps().catch(() => null); // trajets GPS : seulement si la personne le veut, le domicile peut s'y lire
+  const gps = g && (g.tracks.length || g.routes.length) && (await confirmSheet({ title: 'Ajouter tes trajets GPS ?', message: 'Le fichier contiendrait tes parcours et le tracé exact de tes sorties : ton domicile peut s’y lire. Sans eux, les distances et les durées sont sauvegardées, pas les cartes.', confirm: 'Avec mes trajets', cancel: 'Sans les trajets' })) ? g : null;
   const a = me(); // l'adresse aide à retrouver le compte ailleurs ; jamais le mot de passe, même protégé
-  const json = JSON.stringify({ ...(await exportAll({ withPhotos })), ...(a ? { account: { email: a.email } } : {}) });
+  const json = JSON.stringify({ ...(await exportAll({ withPhotos })), ...(a ? { account: { email: a.email } } : {}), ...(gps ? { gps } : {}) });
   const file = new File([json], `tatakae-sauvegarde-${today()}${withPhotos ? '-complete' : ''}.json`, { type: 'application/json' });
   const save = async () => { download(file); await done(); toast('Sauvegarde créée'); after(); };
   if (!navigator.canShare?.({ files: [file] })) return save();

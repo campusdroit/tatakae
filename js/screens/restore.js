@@ -3,6 +3,7 @@
 import { STORES, parseBackup, readAll, writeRows, makeCopy, getCopy, dropCopy, putBack } from '../core/db.js';
 import { DEVICE_KEYS, mergeAll, summary } from '../core/merge.js';
 import { me } from '../core/account.js';
+import { validGps, importGps } from '../core/trackdb.js';
 import { esc, plural, openSheet, confirmSheet, toast } from '../core/ui.js';
 import { longDate } from '../core/dates.js';
 
@@ -15,19 +16,21 @@ const failed = (err) => { console.error(err); openSheet({ title: 'Sauvegarde non
 
 export async function readFile(file) {
   let json; try { json = JSON.parse(await file.text()); } catch { throw new Error('Ce fichier est abîmé ou incomplet.'); }
-  return parseBackup(json);
+  return { ...(await parseBackup(json)), gps: validGps(json.gps) ? json.gps : null };
 }
+// Trajets GPS du fichier, s'il en a : ajoutés à part, sans jamais remplacer ceux d'ici
+const addGps = async (b) => { if (b.gps) await importGps(b.gps).catch((e) => { console.error(e); toast('Les trajets GPS n’ont pas pu être ajoutés', 'alert'); }); };
 // Compléter : ajoute et réunit, sans rien retirer
-async function complete(m) { await makeCopy('restauration'); await writeRows(m.rows); }
+async function complete(m, b) { await makeCopy('restauration'); await writeRows(m.rows); await addGps(b); }
 // Remplacer : revient à la sauvegarde. Ce que le fichier ne contient pas du tout (les photos, souvent) reste en place
 async function replace(b, here) {
   await makeCopy('restauration');
   const clear = Object.values(STORES).filter((s) => b.data[s]);
   const keep = (here.kv || []).filter((r) => DEVICE_KEYS.includes(r.key) || r.key === 'onboarded').map((r) => ['kv', r]);
-  await writeRows([...(b.data.kv ? keep : []), ...Object.entries(b.data).flatMap(([s, l]) => l.map((r) => [s, r]))], clear);
+  await writeRows([...(b.data.kv ? keep : []), ...Object.entries(b.data).flatMap(([s, l]) => l.map((r) => [s, r]))], clear); await addGps(b);
 }
 // Appareil ou compte encore vide : la sauvegarde s'installe directement
-export async function install(b) { await writeRows(mergeAll(await readAll(), b.data).rows); }
+export async function install(b) { await writeRows(mergeAll(await readAll(), b.data).rows); await addGps(b); }
 
 export async function restore(file, after) {
   let b; let here; let m;
@@ -49,7 +52,7 @@ export async function restore(file, after) {
       <div class="stack-sm" style="margin-top:18px"><button class="btn block" data-a="mix" autofocus>${mine.real ? 'Compléter mes données' : 'Restaurer'}</button>
       ${mine.real ? '<button class="btn secondary block" data-a="swap">Revenir à cette sauvegarde</button>' : ''}</div>`,
     actions: {
-      mix: () => run(() => complete(m), sheet),
+      mix: () => run(() => complete(m, b), sheet),
       swap: async () => {
         if (!(await confirmSheet({ title: 'Revenir à cette sauvegarde ?', message: 'Ce que tu as noté depuis ne sera plus affiché. Une copie de tes données actuelles est gardée ici : tu pourras annuler.', confirm: 'Revenir à cette sauvegarde' }))) return;
         await run(() => replace(b, here), sheet);

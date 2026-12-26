@@ -4,9 +4,9 @@
 // deux versions ne se mélangent jamais.
 // Le nom du cache est remplacé par le numéro de version à chaque mise en ligne : c'est lui qui
 // déclenche la mise à jour. Aucune donnée personnelle ne transite ici : elles restent dans IndexedDB.
-const CACHE = 'elan-20261226151953';
+const CACHE = 'elan-20261226152459';
 const SHELL = [
-  './', './index.html', './manifest.webmanifest', './css/app.css',
+  './', './index.html', './manifest.webmanifest', './css/app.css', './css/parcours.css',
   './icons/icon.svg', './icons/icon-app.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/core/db.js', './js/core/merge.js', './js/core/account.js', './js/screens/account.js', './js/screens/restore.js', './js/core/dates.js', './js/core/ui.js', './js/core/icons.js',
   './js/core/state.js', './js/core/stats.js', './js/core/charts.js', './js/core/motivation.js',
@@ -18,16 +18,18 @@ const SHELL = [
   './js/screens/progress.js', './js/screens/weight.js', './js/screens/injuries.js', './js/screens/wellbeing.js', './js/screens/settings.js',
   './js/core/body.js', './js/core/care.js', './js/data/care.js', './js/art/schemas.js', './js/screens/body.js', './js/screens/care.js', './js/data/body/sources.js', './js/data/body/corps.js', './js/data/body/nutrition.js', './js/data/body/poids.js', './js/data/body/sport.js', './js/data/body/digestion.js', './js/data/body/feminin.js', './js/data/body/complements.js', './js/data/body/peau.js', './js/data/body/sommeil.js', './js/data/body/sante.js', './js/data/body/extra.js',
   './js/coach/coach.js', './js/coach/engine.js', './js/coach/understand.js', './js/coach/providers.js',
+  './js/core/track.js', './js/core/route.js', './js/core/trackdb.js', './js/core/geo.js', './js/core/map.js', './js/core/outing.js', './js/screens/parcours.js', './js/screens/sortie.js', './js/screens/tracer.js',
   './js/integrations/health.js', './js/screens/health.js',
   './js/data/photos.js', './js/screens/credits.js', './js/art3d/engine.js', './js/art3d/rig.js', './js/art3d/moves3d.js', './js/art3d/props.js', './js/art3d/stage.js', './js/art3d/medias.json',
 ];
-// Images des plats et données 3D des exercices : une réserve à part, gardée d'une version à l'autre.
+// Images des plats, données 3D des exercices et bibliothèque de cartes : une réserve à part, gardée d'une version à l'autre.
 // Elle se remplit en arrière-plan, sans jamais retarder ni bloquer l'installation. Si un de ces fichiers change
 // de contenu, lui donner un nouveau nom ou changer le numéro de cette réserve.
 const MEDIA = 'tatakae-media-1';
-const isMedia = (url) => /\/(icons\/plats|js\/art3d\/data)\//.test(url);
+const VENDOR = ['./js/vendor/maplibre-6.23.1/maplibre-gl.mjs', './js/vendor/maplibre-6.23.1/maplibre-gl-worker.mjs', './js/vendor/maplibre-6.23.1/maplibre-gl.css']; // le numéro de version est dans le dossier
+const isMedia = (url) => /\/(icons\/plats|js\/art3d\/data|js\/vendor)\//.test(url);
 async function fillMedia() {
-  const c = await caches.open(MEDIA); const list = await (await caches.match('./js/art3d/medias.json') || await fetch('./js/art3d/medias.json')).json();
+  const c = await caches.open(MEDIA); const list = [...VENDOR, ...await (await caches.match('./js/art3d/medias.json') || await fetch('./js/art3d/medias.json')).json()];
   for (const u of list) { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } }
   const keep = new Set(list.map((u) => new URL(u, self.location).href)); // image remplacée : l'ancienne copie s'en va
   for (const k of await c.keys()) if (!keep.has(k.url)) await c.delete(k);

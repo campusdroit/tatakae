@@ -5,6 +5,7 @@
 // suivant a sa propre base. Rien ici ne supprime une base sans le mot de passe et une confirmation.
 import { MAIN, useBase, readAll, makeCopy, dropCopy, wipeAll, uid } from './db.js';
 import { summary } from './merge.js';
+import { wipeGps } from './trackdb.js';
 
 const LIST = 'tatakae:comptes'; const SESSION = 'tatakae:session'; const FREE = 'tatakae:sans-compte';
 const ROUNDS = 600000; const WAIT = 24 * 3600000; // sans code de secours : un jour d'attente, jamais de données perdues
@@ -100,7 +101,7 @@ export async function renewCode() { const code = newCode(); patch(me().id, { cod
 // Supprime le compte et ses données sur cet appareil. La base `elan` est vidée, jamais supprimée.
 export async function remove(pass) {
   const a = me(); if (!(await fits(a.pass, pass))) throw new Error('Mot de passe incorrect.');
-  await wipeAll(); for (const w of ['compte', 'restauration']) await dropCopy(w, a.db).catch(() => {});
+  await wipeGps(); await wipeAll(); for (const w of ['compte', 'restauration']) await dropCopy(w, a.db).catch(() => {});
   const l = read(); delete l[a.id]; write(l); leave();
 }
 // Données laissées de côté à la création du compte

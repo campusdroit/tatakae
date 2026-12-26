@@ -23,6 +23,9 @@ import wellbeing from './screens/wellbeing.js';
 import settings from './screens/settings.js';
 import { gate } from './screens/account.js';
 import { gated } from './core/account.js';
+import parcours from './screens/parcours.js';
+import sortie from './screens/sortie.js';
+import { loadOuting } from './core/outing.js';
 import coachday from './screens/coachday.js';
 import program from './screens/program.js';
 import { syncProgram } from './core/programday.js';
@@ -31,7 +34,7 @@ import { showUpdate, watchUpdates } from './core/update.js';
 import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -217,7 +220,7 @@ function welcome() {
 
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.
-const BUSY = ['seance', 'live', 'marche', 'course']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
+const BUSY = ['seance', 'live', 'marche', 'course', 'sortie']; const busy = () => BUSY.includes(current.name) || current.path.endsWith('/go'); // routine pas à pas comprise
 let shownDay = today();
 function watchDay() {
   const check = () => {
@@ -240,6 +243,7 @@ async function boot() {
     console.error(err); window.splashHelp?.('Tes données n’ont pas pu être ouvertes. Elles ne sont pas effacées : ferme les autres fenêtres de l’app, puis réessaie.'); return;
   }
   await keepLevels(await allWorkouts());
+  await loadOuting().catch((e) => console.error(e)); // sortie GPS interrompue : retrouvée, jamais perdue
   applyTheme();
   await render();
   unveil();

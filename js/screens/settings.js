@@ -2,6 +2,7 @@
 import { JA } from '../core/motivation.js';
 import { state, saveProfile, saveSettings, saveWeeklyGoals, loadState, keepWaterGoals, allWorkouts } from '../core/state.js';
 import { wipeAll, dropCopy } from '../core/db.js';
+import { wipeGps } from '../core/trackdb.js';
 import { restore } from './restore.js';
 import { accountView, accountLink, accountActions } from './account.js';
 import { APP_NAME, APP_JA, mark, wordmark } from '../core/brand.js';
@@ -238,11 +239,11 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
     async wipe() {
       const ok = await confirmSheet({
         title: 'Effacer toutes les données ?',
-        message: 'Séances, repas, check-ins, mesures et photos seront supprimés <b>définitivement</b> de cet appareil. Cette action est irréversible. Fais une sauvegarde avant si tu as un doute.',
+        message: 'Séances, trajets GPS, repas, check-ins, mesures et photos seront supprimés <b>définitivement</b> de cet appareil. Cette action est irréversible. Fais une sauvegarde avant si tu as un doute.',
         confirm: 'Oui, tout effacer', danger: true,
       });
       if (!ok) return;
-      await wipeAll(); for (const w of ['compte', 'restauration']) await dropCopy(w).catch(() => {}); location.reload();
+      await wipeGps(); await wipeAll(); for (const w of ['compte', 'restauration']) await dropCopy(w).catch(() => {}); location.reload();
     },
     info(el) {
       const k = el.dataset.k;

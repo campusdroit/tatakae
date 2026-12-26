@@ -122,5 +122,5 @@ export const accountActions = (reloadState) => ({
     A.leave(); location.reload();
   },
   acLeft: async () => { const m = mergeAll(await readAll(), await readAll('elan')); await writeRows(m.rows); await reloadState(); toast('Données ajoutées à ton compte'); },
-  acDel: () => reask('Supprimer mon compte ?', `<p>Le compte et toutes ses données sur cet appareil seront supprimés <b>définitivement</b> : séances, repas, mesures et photos.</p><p class="muted">Fais d’abord une sauvegarde si tu veux les garder. Les fichiers déjà enregistrés ailleurs ne sont pas touchés.</p>${pass('ac-pass', 'Mot de passe', 'current-password')}`, 'Supprimer définitivement', async () => { await A.remove(val('ac-pass')); history.replaceState(null, '', '#/accueil'); location.reload(); }, true),
+  acDel: () => reask('Supprimer mon compte ?', `<p>Le compte et toutes ses données sur cet appareil seront supprimés <b>définitivement</b> : séances, trajets, repas, mesures et photos.</p><p class="muted">Fais d’abord une sauvegarde si tu veux les garder. Les fichiers déjà enregistrés ailleurs ne sont pas touchés.</p>${pass('ac-pass', 'Mot de passe', 'current-password')}`, 'Supprimer définitivement', async () => { await A.remove(val('ac-pass')); history.replaceState(null, '', '#/accueil'); location.reload(); }, true),
 });

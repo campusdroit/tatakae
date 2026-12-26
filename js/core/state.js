@@ -12,6 +12,7 @@ import { assess } from './energy.js';
 import { isMain } from './account.js';
 import { paused, anyPaused } from './pause.js';
 import { registerDishes } from './dishes.js';
+import { delTrack } from './trackdb.js';
 
 export const state = {
   profile: { ...DEFAULT_PROFILE },
@@ -152,7 +153,7 @@ export async function addWorkout(log) {
   return rec;
 }
 export const allWorkouts = async () => (await db.all('workouts')).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
-export const deleteWorkout = (id) => db.del('workouts', id);
+export const deleteWorkout = async (id) => { await db.del('workouts', id); await delTrack(id).catch((e) => console.error(e)); }; // les positions GPS partent avec l'activité
 
 // ---------- Mesures & photos ----------
 export async function addMeasurement(m) {
@@ -193,6 +194,8 @@ export async function getWeekPlan(k) {
   }
   return keepPortions(plan);
 }
+// Menus d'une semaine sans rien enregistrer : sert à préparer un mois avant de l'adopter
+export async function draftWeekPlan(k, target = null) { const ws = weekStart(k); return keepPortions(await db.get('plans', ws) || adaptedWeekPlan(ws, state.profile, state.settings, '', null, target)); }
 export async function regenerateWeekPlan(k) {
   const ws = weekStart(k);
   const old = await db.get('plans', ws);
@@ -206,5 +209,3 @@ export async function regenerateWeekPlan(k) {
 }
 export const allPlans = () => db.all('plans');
 export const savePlan = (plan) => db.put('plans', plan);
-// Menus d'une semaine sans rien enregistrer : sert à préparer un mois avant de l'adopter
-export async function draftWeekPlan(k, target = null) { const ws = weekStart(k); return keepPortions(await db.get('plans', ws) || adaptedWeekPlan(ws, state.profile, state.settings, '', null, target)); }

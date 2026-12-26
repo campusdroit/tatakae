@@ -69,7 +69,7 @@ async function detail(id) {
     w.pain?.length && ['Gêne signalée', w.pain.map((x) => `${x.zone.toLowerCase()} (${x.level})`).join(', ')], k && ['Énergie, en plus du repos', `${k.lo} à ${k.hi} kcal`]].filter(Boolean);
   const s = openSheet({ title: esc(w.title || ACT[w.activity]?.label || 'Activité'), body: `<p class="muted">${esc(longDate(w.date))}</p><div class="kv">${rows.map(([l, v]) => `<div><span>${l}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>
     ${w.note ? `<p class="note" style="margin-top:14px"><span>${esc(w.note)}</span></p>` : ''}${k ? '<p class="hint" style="margin-top:12px">Énergie : une estimation d’après ton poids et l’effort, pas une mesure. Elle est déjà comprise dans tes besoins.</p>' : ''}
-    <button class="btn secondary block" style="margin-top:20px" data-a="edit">${icon('edit')} ${p || !SPORTS[w.activity] ? 'Corriger' : 'Corriger ou ajouter la distance'}</button>`, actions: { edit: () => { s.close(); a = fresh(); app.go(`sport/activite/${id}`); } } });
+    <button class="btn secondary block" style="margin-top:20px" data-a="edit">${icon(w.track ? 'route' : 'edit')} ${w.track ? 'Voir le tracé et corriger' : p || !SPORTS[w.activity] ? 'Corriger' : 'Corriger ou ajouter la distance'}</button>`, actions: { edit: () => { s.close(); a = fresh(); app.go(w.track ? `parcours/sortie/${id}` : `sport/activite/${id}`); } } });
 }
 
 // ---------------- Cumuls, évolution, records ----------------
@@ -96,6 +96,8 @@ export const distanceActions = {
     const r = read(); if (r.error) { toast(r.error, 'alert'); return; }
     const date = /^\d{4}-\d\d-\d\d$/.test(a.date) && a.date <= today() ? a.date : null; if (!date) { toast('Choisis une date passée ou aujourd’hui.', 'alert'); return; }
     if (a.type === 'run' && !r.meters && !(await confirmSheet(NO_KM))) { document.getElementById('act-dist')?.focus(); return; }
+    const twin = !a.id && (await allWorkouts()).find((x) => x.track && x.date === date && x.activity === a.type);
+    if (twin && !(await confirmSheet({ title: 'Déjà enregistrée ?', message: `Une sortie GPS du même type existe ce jour-là : « ${esc(twin.title)} », ${clock(secOf(twin))}. Si c’est la même, inutile de la noter.`, confirm: 'C’est une autre activité', cancel: 'Ne pas l’ajouter' }))) return;
     const b = a.base || {}; const guided = b.run || b.walk; const rec = { ...b, kind: 'activity', activity: a.type, title: guided ? b.title : ACT[a.type].label + (a.note ? ` · ${a.note}` : ''), date, minutes: Math.max(1, Math.round(r.sec / 60)), sec: r.sec, meters: r.meters, intensity: a.intensity, note: a.note };
     if (!r.meters) delete rec.meters; if (!SPORTS[a.type]) delete rec.sec; const before = (await allWorkouts()).filter((x) => x.id !== a.id && x.date <= date);
     const w = await addWorkout(rec); const win = distGains(w, before)[0]; const was = !!a.id; a = fresh();
