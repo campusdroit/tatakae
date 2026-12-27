@@ -55,31 +55,10 @@ const stepperRow = (label, k, value, suffix = '') => `
     </div>
   </div>`;
 
-// Après une restauration : relire toutes les données, puis réafficher
-async function reloadState() { await loadState(); await keepLevels(await allWorkouts()); applyTheme(); app.refresh(); }
-
-export default {
-  title: 'Réglages',
-  async render([sub] = []) {
-    if (sub === 'compte') return accountView();
-    if (sub === 'preferences') return preferencesView();
-    if (sub === 'avatar') return avatarView();
-    if (sub === 'pause') return pauseView();
-    if (sub === 'sante') return healthView();
-    if (sub === 'enseignes') return storesView();
-    if (sub === 'credits') return creditsView();
-    const p = state.profile; const s = state.settings; const g = state.weeklyGoals;
-    let usage = '';
-    try {
-      const est = await navigator.storage?.estimate?.();
-      if (est) usage = `${(est.usage / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo utilisés sur cet appareil`;
-    } catch (_) { /* */ }
-    const coach = providerStatus();
-
-    return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings">
-        <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
-        <section class="sec"><div class="list">${accountLink()}<a class="list-item" href="#/reglages/preferences"><span class="thumb sun">${icon('list')}</span><span class="grow"><span class="nm">Mes préférences</span><br><span class="subtle">Objectifs, rythme, alimentation, rappels</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/aide"><span class="thumb coral">${icon('book')}</span><span class="grow"><span class="nm">Mode d’emploi</span><br><span class="subtle">Visite guidée et toutes les fonctions</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/coach/reglage"><span class="thumb sage">${icon('target')}</span><span class="grow"><span class="nm">Régler mon coach</span><br><span class="subtle">Profil, cycle, salle ou maison</span></span>${icon('right', 'chev')}</a><a class="list-item" href="#/reglages/pause"><span class="thumb plum">${icon('pause')}</span><span class="grow"><span class="nm">Mode pause</span><br><span class="subtle">${pauseSummary()}</span></span>${icon('right', 'chev')}</a></div></section>
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Profil</h2>
+// Les parties des réglages : une page courte chacune. [teinte, icône, nom, résumé, contenu]
+const days = (l) => DAY_LABELS.filter((d) => (l || []).includes(d.js)).map((d) => d.label.toLowerCase()).join(', ');
+const PARTS = {
+  profil: ['coral', 'user', 'Mon profil', (p) => [p.firstName && esc(p.firstName), p.age && `${esc(p.age)} ans`, p.heightCm && `${esc(p.heightCm)} cm`].filter(Boolean).join(', ') || 'Prénom, âge, taille', () => { const p = state.profile; const s = state.settings; return `<section class="sec">
           ${field('Prénom', 'firstName', p.firstName, { ph: 'Facultatif' })}
           <div class="input-row">
             ${field('Âge', 'age', p.age, { type: 'number' })}
@@ -93,9 +72,16 @@ export default {
             ${field('Échéance', 'milestoneLabel', p.milestone?.label, { kind: 'milestone', ph: 'Ex. remise de diplôme' })}
             ${field('Date', 'milestoneDate', p.milestone?.date, { kind: 'milestone', type: 'date' })}
           </div>
-        </section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Sport</h2>
+        </section>`; }],
+  objectifs: ['sun', 'target', 'Mes objectifs', (p, s, g) => `${g.sessions} ${g.sessions > 1 ? 'séances' : 'séance'} par semaine, ${p.waterGoalGlasses} verres d’eau par jour`, () => { const p = state.profile; const g = state.weeklyGoals; return `<section class="sec">
+          <p class="subtle" style="margin-bottom:var(--sp-2)">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
+          ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
+          ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
+          ${stepperRow('Jours bien hydratés / semaine', 'waterDays', g.waterDays)}
+          ${stepperRow('Verres d’eau / jour', 'water', p.waterGoalGlasses)}
+          ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
+        </section>`; }],
+  sport: ['coral', 'dumbbell', 'Sport', (p) => days(p.trainingDays).replace(/^./, (c) => c.toUpperCase()) || 'Jours, matériel, blessures', () => { const p = state.profile; return `<section class="sec">
           <div class="label" style="margin-bottom:var(--sp-2)">Jours de séance prévus</div>
           <div class="chips wrap" style="margin-bottom:var(--sp-3)">${DAY_LABELS.map((d) =>
             `<button class="chip" data-a="day" data-v="${d.js}" aria-pressed="${(p.trainingDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
@@ -107,9 +93,8 @@ export default {
             <div class="row" style="gap:var(--sp-2)"><input id="f-db" class="input" inputmode="decimal" placeholder="Ex. 2,5" style="width:120px"><button class="btn secondary small" data-a="dbAdd">Ajouter</button></div>
             <span class="hint">Le poids d’un seul haltère, en kg. À la maison, l’app ne te suggère que ceux-là.</span></div>` : ''}
           <a class="list-item" href="#/sport/blessures"><span class="thumb coral">${icon('bandage')}</span><span class="grow"><span class="nm">Blessures</span><br><span class="subtle">${activeInjuries(p.injuries).map(injuryName).map(esc).join(', ') || 'Aucune notée'}</span></span>${icon('right', 'chev')}</a>
-        </section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Nutrition</h2>
+        </section>`; }],
+  repas: ['sage', 'bowl', 'Repas et courses', () => 'Goûts, matériel de cuisine, enseignes', () => { const p = state.profile; const s = state.settings; return `<section class="sec"><h2 style="margin-bottom:var(--sp-4)">Nutrition</h2>
           ${rowSwitch('Petit-déjeuner dans les menus', 'Prévu chaque jour et ajouté aux courses. Sinon, tu en notes un quand tu en prends.', 'breakfast', p.breakfast)}
           ${rowSwitch('Collations', 'Ajoutées aux menus de la semaine, en dehors des repas.', 'snacks', p.snacks)}
           ${rowSwitch('Desserts', 'Un petit dessert avec chaque déjeuner et dîner. Sinon, tu en ajoutes un quand tu veux.', 'desserts', p.desserts)}
@@ -120,28 +105,18 @@ export default {
             `<button class="chip" data-a="batch" data-v="${d.js}" aria-pressed="${(s.menuBatchDays || []).includes(d.js)}">${d.label}</button>`).join('')}</div>
           <button class="btn secondary small" data-a="regen">${icon('refresh')} Régénérer les menus de la semaine</button>
         </section>
-
         <section class="sec"><h2 style="margin-bottom:var(--sp-2)">Courses</h2><div class="list">
           <a class="list-item" href="#/reglages/enseignes"><span class="thumb sage">${icon('cart')}</span><span class="grow"><span class="nm">Mes enseignes préférées</span><br><span class="subtle">${(p.stores || []).map((id) => esc(storeName(id, p))).join(', ') || 'Aucune choisie'}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/materiel"><span class="thumb sky">${icon('plate')}</span><span class="grow"><span class="nm">Mon matériel de cuisine</span><br><span class="subtle">${gearSummary()}</span></span>${icon('right', 'chev')}</a>
           <a class="list-item" href="#/nutrition/placards"><span class="thumb sun">${icon('bowl')}</span><span class="grow"><span class="nm">Ce que j’ai déjà</span><br><span class="subtle">Ce que tu as déjà à la maison</span></span>${icon('right', 'chev')}</a></div>
-          ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Objectifs</h2>
-          <p class="subtle" style="margin-bottom:var(--sp-2)">Ajuste-les quand tu veux. Mieux vaut un objectif facile à tenir.</p>
-          ${stepperRow('Séances / semaine', 'sessions', g.sessions)}
-          ${stepperRow('Check-ins / semaine', 'checkins', g.checkins)}
-          ${stepperRow('Jours bien hydratés / semaine', 'waterDays', g.waterDays)}
-          ${stepperRow('Verres d’eau / jour', 'water', p.waterGoalGlasses)}
-          ${stepperRow('Sommeil visé', 'sleep', String(p.sleepGoalHours).replace('.', ','), ' h')}
-        </section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Apparence</h2>
-          <div class="segmented">${['auto', 'clair', 'sombre'].map((t) =>
-            `<button data-a="theme" data-v="${t}" aria-pressed="${s.theme === t}">${t === 'auto' ? 'Automatique' : t === 'clair' ? 'Clair' : 'Sombre'}</button>`).join('')}</div>
-        </section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Mes données</h2>
+          ${stepperRow('Personnes à table', 'people', p.people || 1)}</section>`; }],
+  donnees: ['sky', 'lock', 'Mes données', () => esc(lastBackup()), async () => {
+    let usage = '';
+    try {
+      const est = await navigator.storage?.estimate?.();
+      if (est) usage = `${(est.usage / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo utilisés sur cet appareil`;
+    } catch (_) { /* */ }
+    return `<section class="sec">
           <p class="subtle">${icon('lock', '')} Tout est stocké <b>uniquement sur cet appareil</b>, dans le navigateur. ${usage ? esc(usage) + '.' : ''}</p>
           <div class="note" style="margin:var(--sp-4) 0 var(--sp-4)">Pas de synchronisation automatique entre iPhone, iPad et Mac : enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil.<br><b>${lastBackup()}</b></div>
           <div class="stack-sm">
@@ -151,9 +126,9 @@ export default {
               <input type="file" accept="application/json,.json" data-c="import" class="sr-only"></label>
             <button class="btn danger block" data-a="wipe">${icon('trash')} Effacer toutes mes données</button>
           </div>
-        </section>
-
-        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Intégrations</h2>
+        </section>`;
+  }],
+  connexions: ['plum', 'love', 'Pas, sommeil et cycle', () => 'Ce qui vient de ton téléphone ou de toi', () => { const p = state.profile; const coach = providerStatus(); return `<section class="sec">
           <div class="list">
             <a class="list-item" href="#/reglages/sante">
               <div class="thumb coral">${icon('love')}</div>
@@ -165,13 +140,40 @@ ${tracks(p) ? `<a class="list-item" href="#/coach/cycle"><div class="thumb plum"
               <div class="grow"><div style="font-weight:600">Coach</div><div class="subtle">${esc(coach.label)}</div></div>${icon('right', 'chev')}
             </button>
           </div>
-        </section>
-
-        <section class="sec about"><div class="about-h">${mark()}<div>${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div></div>
+        </section>`; }],
+  apropos: ['sun', 'info', 'À propos', () => 'Le sens de TATAKAE, les crédits', () => `<section class="sec about"><div class="about-h">${mark()}<div>${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div></div>
           <p>« Bats-toi ! », « Continue de te battre ! ». Contre ce qui te freine : la flemme, le doute, l’envie d’arrêter. Jamais contre ton corps. Une journée ratée ou un nouveau départ ne sont pas des échecs.</p>
           <div class="lex">${Object.values(JA).map((p) => `<div><p class="ja-t" lang="ja">${p.ja}</p><p class="ja-f">« ${p.fr} »</p><p class="ja-r" lang="ja-Latn">${p.ro}</p></div>`).join('')}</div></section>
+        <p class="hint" style="padding:var(--sp-5) 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>`],
+};
 
-        <p class="hint" style="padding:var(--sp-5) 0 0">${APP_NAME}. Les conseils de l’app sont généraux et ne remplacent ni un médecin, ni un kiné, ni un coach diplômé. <a href="#/reglages/credits">Crédits</a></p>
+// Après une restauration : relire toutes les données, puis réafficher
+async function reloadState() { await loadState(); await keepLevels(await allWorkouts()); applyTheme(); app.refresh(); }
+
+export default {
+  title: 'Réglages',
+  async render([sub] = []) {
+    if (sub === 'compte') return accountView();
+    if (sub === 'preferences') return preferencesView();
+    if (sub === 'avatar') return avatarView();
+    if (sub === 'pause') return pauseView();
+    if (sub === 'sante') return healthView();
+    if (sub === 'enseignes') return storesView();
+    if (sub === 'credits') return creditsView();
+    if (PARTS[sub]) return page(banner({ tone: 'plain', back: 'reglages', title: PARTS[sub][2] }), `<div class="settings">${await PARTS[sub][4]()}</div>`);
+    const s = state.settings; const p = state.profile; const g = state.weeklyGoals;
+    const link = (to, tone, ic, name, info) => `<a class="list-item" href="#/${to}"><span class="thumb ${tone}">${icon(ic)}</span><span class="grow"><span class="nm">${name}</span>${info ? `<br><span class="subtle">${info}</span>` : ''}</span>${icon('right', 'chev')}</a>`;
+    const part = (id) => { const [tone, ic, name, info] = PARTS[id]; return link(`reglages/${id}`, tone, ic, name, info(p, s, g)); };
+    const group = (title, rows) => `<section class="sec"><h2>${title}</h2><div class="list">${rows.join('')}</div></section>`;
+    return page(banner({ tone: 'plain', back: 'accueil', title: 'Réglages' }), `<div class="settings set-home">
+        <section class="sec"><a class="av-link" href="#/reglages/avatar"><span class="av-fig">${figure('@salut', { live: true, box: '58 -4 92 150', bare: true })}</span><span class="grow"><h2>Mon avatar</h2><span class="subtle">Personnage, coiffure, tenue et couleurs</span></span>${icon('right', 'chev')}</a></section>
+        ${group('Moi', [accountLink(), part('profil'), link('reglages/preferences', 'sun', 'list', 'Mes préférences', 'Objectifs, rythme, alimentation, rappels'), part('objectifs')])}
+        ${group('Mon quotidien', [part('sport'), part('repas'), link('coach/reglage', 'sage', 'target', 'Régler mon coach', 'Profil, cycle, salle ou maison'), link('reglages/pause', 'plum', 'pause', 'Mode pause', pauseSummary())])}
+        ${group('L’application', [part('donnees'), part('connexions'), link('aide', 'coral', 'book', 'Mode d’emploi', 'Visite guidée et toutes les fonctions'), part('apropos')])}
+        <section class="sec"><h2 style="margin-bottom:var(--sp-4)">Apparence</h2>
+          <div class="segmented">${['auto', 'clair', 'sombre'].map((t) =>
+            `<button data-a="theme" data-v="${t}" aria-pressed="${s.theme === t}">${t === 'auto' ? 'Automatique' : t === 'clair' ? 'Clair' : 'Sombre'}</button>`).join('')}</div>
+        </section>
       </div>`);
   },
 

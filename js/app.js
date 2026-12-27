@@ -35,8 +35,9 @@ import { syncProgram } from './core/programday.js';
 import { showUpdate, watchUpdates } from './core/update.js';
 import { watchPull } from './core/pull.js';
 import { openCoach } from './coach/coach.js';
+import search from './screens/search.js';
 
-const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie, bienvenue: onboarding, visite: visit, aide: guide };
+const ROUTES = { accueil: home, sport, seance: player, live, marche: walk, course: runlive, nutrition, progres: progress, 'bien-etre': wellbeing, reglages: settings, coach: coachday, programme: program, parcours, sortie, bienvenue: onboarding, visite: visit, aide: guide, recherche: search };
 
 const TABS = [
   { id: 'accueil', label: 'Accueil', icon: 'home' },
@@ -100,7 +101,7 @@ function renderTabbar(active, hidden, path = '') {
   tabbar.classList.toggle('hidden', !!hidden);
   tabbar.innerHTML = (at >= 0 ? `<i class="tab-ind" style="--from:${from};--to:${at}"></i>` : '') + '<a class="wordmark side-brand" href="#/accueil">' + mark() + wordmark() + '<span class="kana" lang="ja">' + APP_JA + '</span></a>' + TABS.map((t) =>
     `<a class="tab" href="#/${t.id}" ${t.id === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>${t.id === active && subs ? `<div class="subnav">${subs}</div>` : ''}`).join('') +
-    `<a class="tab side-foot" href="#/programme" ${active === 'programme' ? 'aria-current="page"' : ''}>${icon('target')}<span>Mon programme</span></a>${active === 'programme' && state.prog.status === 'on' && subs ? `<div class="subnav">${subs}</div>` : ''}<button class="tab side-foot last" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
+    `<a class="tab side-foot" href="#/recherche" ${active === 'recherche' ? 'aria-current="page"' : ''}>${icon('search')}<span>Rechercher</span></a><a class="tab side-foot last" href="#/programme" ${active === 'programme' ? 'aria-current="page"' : ''}>${icon('target')}<span>Mon programme</span></a>${active === 'programme' && state.prog.status === 'on' && subs ? `<div class="subnav">${subs}</div>` : ''}<button class="tab side-foot last" data-a="__coach">${icon('chat')}<span>Coach</span></button><a class="tab side-foot last" href="#/reglages" ${active === 'reglages' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Réglages</span></a>`;
 }
 
 // Après un geste (un verre d'eau, une habitude), barres et anneaux partent de leur ancienne valeur au lieu de sauter
@@ -114,6 +115,13 @@ function glide(old) {
 }
 let enterTimer;
 let locked = false; // page d'arrivée affichée : aucun autre écran ne s'ouvre
+// Transitions (27/12/2026) : fondu continu entre deux écrans, l'image d'un plat qui grandit jusqu'à sa fiche, et une liste retrouvée
+// à la même hauteur au retour. Sans prise en charge par le navigateur, ou si la personne réduit les animations, l'ancien passage reste.
+const heights = new Map(); let step = history.state?.n ?? 0; history.scrollRestoration = 'manual'; if (history.state?.n == null) history.replaceState({ ...history.state, n: 0 }, ''); let pressed = null; // pressed : image du plat touchée
+const DISH = /^nutrition\/recette\/([^/?]+)/; const seenOn = (e) => { const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+addEventListener('click', (e) => { const a = e.target.closest?.('a[href*="nutrition/recette/"]'); pressed = a && [...a.querySelectorAll('.dish'), ...(a.parentElement?.querySelectorAll('.dish') || [])][0]; }, true);
+const smooth = (screen, before) => !!document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches && !!before && !before.fullscreen && !screen.fullscreen;
+const share = (e) => { if (seenOn(e)) e.style.viewTransitionName = 'plat'; };
 let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .ob-prev, .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
   if (locked) { current = { screen: gate, name: '', params: [], path: '' }; view.classList.add('fullscreen'); tabbar.classList.add('hidden'); view.innerHTML = await gate.render(); document.title = APP_NAME; return; }
@@ -123,7 +131,8 @@ async function render(keepScroll = false) {
   if (!screen) { app.go('accueil'); return; }
   const token = ++renderToken;
   const sameRoute = current.path === path;
-  const y = window.scrollY;
+  const y = window.scrollY; const before = current; const wasFull = !!before.screen?.fullscreen; const back = goingBack;
+  if (!sameRoute && before.path) heights.set(before.path, y);
   if (current.screen && current.screen !== screen && current.screen.unmount) current.screen.unmount();
   current = { screen, name, params, query, path };
   let html;
@@ -134,7 +143,9 @@ async function render(keepScroll = false) {
     html = `<div class="wrap"><section class="sec" style="padding-top:var(--sp-6)"><h2>Cet écran n’a pas pu s’afficher</h2><p class="muted">Tes données ne sont pas touchées.</p><pre class="small" style="white-space:pre-wrap">${esc(err.message)}</pre></section></div>`;
   }
   if (token !== renderToken) return; // un autre rendu a pris le relais
-  view.classList.toggle('fullscreen', !!screen.fullscreen);
+  const move = !sameRoute && !wasFull && smooth(screen, before.screen); const swap = () => {
+  if (token !== renderToken) return;
+  view.classList.toggle('fullscreen', !!screen.fullscreen); view.classList.toggle('vt', move);
   if (!(keepScroll && sameRoute)) {
     view.classList.toggle('back', goingBack); goingBack = false; view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
     view.classList.add('enter'); clearTimeout(enterTimer); enterTimer = setTimeout(() => view.classList.remove('enter'), 1700);
@@ -149,8 +160,15 @@ async function render(keepScroll = false) {
   animateFigures();
   if (screen.mount) screen.mount(view, params, query);
   const on = view.querySelector('.tabs [aria-selected=true]'); if (on) { const box = on.parentElement; box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.clientWidth) / 2; } // onglet choisi toujours visible
-  window.scrollTo(0, keepScroll && sameRoute ? y : 0);
+  window.scrollTo(0, keepScroll && sameRoute ? y : back ? heights.get(path) || 0 : 0);
   document.title = screen.title ? `${screen.title} · ${APP_NAME}` : APP_NAME;
+  if (move) { const to = DISH.exec(path); const from = back && DISH.exec(before.path); if (to) share(view.querySelector('.rec-hero .dish')); else if (from) share([...view.querySelectorAll(`a[href="#/nutrition/recette/${CSS.escape(from[1])}"]`)].flatMap((a) => [...a.querySelectorAll('.dish')]).find(seenOn)); }
+  };
+  if (!move) { swap(); return; }
+  const plain = () => view.querySelectorAll('.dish').forEach((e) => { if (e.style.viewTransitionName) e.style.viewTransitionName = ''; }); plain(); // un seul plat partagé à la fois
+  if (DISH.test(path) && pressed?.isConnected) share(pressed); else if (back && DISH.test(before.path)) share(view.querySelector('.rec-hero .dish')); pressed = null;
+  document.documentElement.classList.toggle('vt-back', back); const vt = document.startViewTransition(swap); vt.ready.catch(() => {}); const mine = token; vt.finished.catch(() => {}).then(() => { if (mine === renderToken) plain(); });
+  await vt.updateCallbackDone;
 }
 
 // ---------- Délégation d'événements ----------
@@ -190,9 +208,12 @@ document.addEventListener('input', onChange);
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && topSheet()) topSheet().close();
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !locked && !topSheet() && !current.screen?.fullscreen) { e.preventDefault(); app.go('recherche'); } // Mac et iPad avec clavier
 });
 
-window.addEventListener('hashchange', () => { innerNavs++; closeAllSheets(); render(); });
+window.addEventListener('hashchange', () => { innerNavs++;
+  const n = history.state?.n; if (n == null) { step += 1; history.replaceState({ ...history.state, n: step }, ''); } else { goingBack = n < step; step = n; } // bouton ou geste « retour » du téléphone
+  closeAllSheets(); render(); });
 
 // ---------- Changement de jour ----------
 // L'app peut rester ouverte toute la nuit : au réveil, on affiche le bon jour.

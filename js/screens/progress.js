@@ -24,6 +24,7 @@ import { monthView, reportActions } from './report.js';
 import { distanceSec, distanceActions } from './distance.js';
 import { anyPaused } from '../core/pause.js';
 import { coachNow, coachProgress } from '../core/coachday.js';
+import { weekView, weekActions } from './week.js';
 import { app } from '../app.js';
 
 // Poids, mesures, performances et cycle lus ensemble : la même lecture que « Mon coach »
@@ -230,8 +231,8 @@ export default {
     ctx = { days, workouts, measurements, photos };
     const track = state.settings.trackWeight;
     if (tab === 'poids' && !track) tab = 'vue';
-    const tabs = [['vue', 'Aperçu'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
-    const body = tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) + await coachRead() : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
+    const tabs = [['vue', 'Aperçu'], ['semaine', 'Bilan de la semaine'], ['bilan', 'Bilan du mois'], ['tendances', 'Tendances'], ...(track ? [['poids', 'Poids']] : []), ['mesures', 'Mesures'], ['photos', 'Photos'], ['habitudes', 'Habitudes']];
+    const body = tab === 'semaine' ? weekView(ctx, query) : tab === 'bilan' ? monthView(ctx, query) : tab === 'tendances' ? trendsView(ctx) : tab === 'poids' ? weightView(measurements) + await coachRead() : tab === 'mesures' ? measuresView() : tab === 'photos' ? photosView() : tab === 'habitudes' ? habitsView() : overview();
     const level = levelFor(computePoints({ days, workouts, measurements, photos, profile: state.profile }));
     // L'étape se lit sur l'aperçu ; les autres vues portent leur nom et vont droit au contenu
     return page(tab !== 'vue' ? banner({ tone: 'butter', over: 'Progrès', title: tabs.find(([k]) => k === tab)?.[1] || 'Progrès' }) : banner({ tone: 'butter', title: 'Progrès', art: rise(level.index),
@@ -242,7 +243,7 @@ export default {
   },
   unmount() { revokeUrls(); },
   actions: {
-    ...weightActions, ...reportActions, distPick: distanceActions.distPick, nReview: energyActions.nReview,
+    ...weightActions, ...weekActions, ...reportActions, distPick: distanceActions.distPick, nReview: energyActions.nReview,
     tab(el) { tab = el.dataset.v; history.replaceState(null, '', `#/progres/${tab}`); app.refresh(); }, // l'adresse suit, sinon l'onglet ouvert par un lien revenait toujours
     mkey(el) { measureKey = el.dataset.v; app.refresh(); },
     addMeasure() { measureSheet(); },

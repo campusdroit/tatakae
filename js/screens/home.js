@@ -12,7 +12,7 @@ import { comebackMessage, restDayMessage, forToday, phrase } from '../core/motiv
 import { buildSession, estimateMinutes, FORMATS, WK } from '../data/workouts.js';
 import { R, SLOTS, MEAL_OF } from '../data/recipes.js';
 import { eatenMeal } from '../core/intake.js';
-import { landscape, moment, glass, rise } from '../art/scenes.js';
+import { landscape, moment, rise } from '../art/scenes.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { isAvoided, minutesOf, shortTimes } from '../core/training.js';
@@ -29,10 +29,11 @@ import { pauseCard, pauseActions } from './pause.js';
 import { plannedRun, syncRun, goSession, fitToday } from './run.js';
 import { totalSec } from '../core/run.js';
 import { applied } from '../core/coachday.js';
-import { coachSec, coachActions, choiceButtons } from './coachday.js';
+import { coachActions, choiceButtons } from './coachday.js';
 import { progCard, progActions } from './program.js';
 import { prog, slot as progSlot } from '../core/programday.js';
 import { slotState } from '../core/program.js';
+import { weekCard } from './week.js';
 import { app } from '../app.js';
 
 let ctx = {};
@@ -57,17 +58,28 @@ function summary(planned, done, dayPlan, slot) {
   return `${move}${dish ? ` Et ${when}, ${esc(dish)}.` : ''}`;
 }
 
-// Aujourd'hui en un regard : ce qui est fait et ce qui reste. Les mêmes données que plus bas, sans nouveau calcul ni score.
+// Aujourd'hui en un regard, et tout se note ici : eau, humeur, habitudes. Les mêmes données qu'ailleurs, sans score.
+let habitsOpen = false; // dépliant gardé ouvert pendant qu'on coche
 function daySummary(planned, done, day, dayPlan) {
   const off = paused('seances'); const quiet = paused('quotidien'); const min = done.reduce((s, w) => s + (w.minutes || 0), 0); const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0;
   const list = state.habits.filter((h) => h.active); const ticks = list.filter((h) => day.habits?.[h.id]).length; const slots = Object.keys(dayPlan).filter((s) => !MEAL_OF[s]); const ate = slots.filter((s) => day.meals?.[s]?.status).length;
   const third = list.length ? { l: 'Habitudes', a: ticks, b: list.length } : { l: 'Repas notés', a: ate, b: slots.length };
   const rows = [
     { l: 'Bouger', c: 'var(--coral)', v: done.length ? 1 : 0, t: done.length ? `${min || '—'}<small> min</small>` : off ? '<small>En pause</small>' : planned ? '<small>Prévu, à ton rythme</small>' : '<small>Jour de repos</small>' },
-    { l: 'Eau', c: 'var(--water)', v: n / goal, t: `${n}<small>${quiet ? ' verres' : `/${goal} verres`}</small>` },
+    { l: 'Eau', c: 'var(--water)', v: n / goal, t: `${n}<small>${quiet ? '' : `/${goal}`}<span class="sr-only"> verres</span></small>`, x: `<div class="stepper"><button data-a="water" data-d="-1" aria-label="Retirer un verre" ${n ? '' : 'disabled'}>${icon('minus')}</button><button data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div>` },
     { l: third.l, c: 'var(--sage)', v: third.b ? third.a / third.b : 0, t: `${third.a}<small>${quiet ? '' : `/${third.b}`}</small>` },
   ];
-  return sec('Aujourd’hui', `<div class="day-sum">${rings(rows)}<div class="ds">${rows.map((r) => `<div style="--c:${r.c}"><span class="l">${r.l}</span><b class="num">${r.t}</b></div>`).join('')}</div></div>`);
+  return sec('Aujourd’hui', `<div class="day-sum">${rings(rows)}<div class="ds">${rows.map((r) => `<div style="--c:${r.c}" ${r.x ? 'class="act"' : ''}><span><span class="l">${r.l}</span><b class="num">${r.t}</b></span>${r.x || ''}</div>`).join('')}</div></div>
+    <div class="day-mood"><div class="row between"><h3>Comment tu te sens ?</h3><a class="txt-btn" href="#/bien-etre">Détailler</a></div>${scale({ name: 'mood', value: day.checkin?.mood, items: MOODS })}</div>
+    ${list.length ? `<details class="fold day-hab" ${habitsOpen ? 'open' : ''}><summary data-a="habOpen"><span>Petites habitudes</span>${icon('right', 'chev')}</summary>${habits(day)}</details>` : ''}`);
+}
+
+// Le coach en une ligne. Le détail (assiette, récupération, idées de repas) reste sur sa page ; un signe à montrer
+// à un professionnel de santé reste toujours visible ici.
+function coachLine(d) {
+  return `<section class="sec coach-line"><a class="row" href="#/coach"><span class="thumb coral">${icon('chat')}</span><span class="grow"><span class="subtle">Ton coach</span><b>${esc(d.line)}</b></span>${icon('right', 'chev')}</a>
+    ${d.medical.length ? `<p class="note coral" style="margin-top:var(--sp-3)">${icon('alert')}<span>${esc(d.medical[0])} <a class="txt-btn" href="#/coach">Voir</a></span></p>` : ''}
+    <button class="txt-btn" data-a="coCheck">${d.state.known ? 'Mettre à jour mon état' : 'Dire comment je me sens'}</button></section>`;
 }
 
 // Conseil du coach posé sur la séance prévue : une proposition, avec de quoi la refuser
@@ -115,6 +127,7 @@ function session(planned, done, away) {
     <a class="txt-btn" href="#/sport/seance/${w.id}" style="margin-top:var(--sp-1)">Voir les exercices ${icon('right')}</a></section>`;
 }
 
+let mealsOpen = false;
 function meals(dayPlan, day, slot) {
   const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => dayPlan[s]);
   if (!slots.length) return '';
@@ -123,32 +136,23 @@ function meals(dayPlan, day, slot) {
       <span class="t"><span class="eyebrow">${SLOTS[slot].long}</span><h3>${esc(r ? r.name : m.text || 'Libre')}</h3>
       ${r ? `<span class="subtle num">${m.leftover ? 'Restes à réchauffer' : r.dish ? 'Un de tes plats' : `${r.time} min de préparation`}</span>` : ''}</span>${r ? plate(r.id) : emptyPlate()}</a>
       <button class="ate" data-a="meal" data-slot="${slot}" aria-label="${esc(SLOTS[slot].long)} mangé">${icon('check')} Mangé</button></div>` : '';
-  return sec('À table', `<div class="table ${lead ? '' : 'solo'}">${lead}<div class="lines">
-    ${slots.filter((s) => s !== slot).map((s) => { const x = dayPlan[s]; const rr = R[x.r]; const on = day.meals?.[s]?.status; return `<div class="line ${on ? 'done' : ''}">
+  const rest = slots.filter((s) => s !== slot); const left = rest.filter((s) => !day.meals?.[s]?.status).length;
+  return sec(lead ? 'Prochain repas' : 'À table', `${lead}<details class="fold day-meals" ${mealsOpen || !lead ? 'open' : ''}><summary data-a="mealsOpen"><span>${lead ? 'Le reste de la journée' : 'Les repas du jour'}${left ? '' : ' <span class="subtle">tout est noté</span>'}</span>${icon('right', 'chev')}</summary><div class="lines">
+    ${rest.map((s) => { const x = dayPlan[s]; const rr = R[x.r]; const on = day.meals?.[s]?.status; return `<div class="line ${on ? 'done' : ''}">
       ${rr ? plate(rr.id) : emptyPlate()}
       <a class="grow" href="#/nutrition${rr ? `/recette/${rr.id}` : ''}"><div class="subtle">${SLOTS[s].long}</div><div class="nm">${esc(rr ? rr.name : x.text || 'Libre')}</div></a>
-      <button class="check ${on ? 'on' : ''}" data-a="meal" data-slot="${s}" aria-pressed="${!!on}" aria-label="${esc(SLOTS[s].long)} mangé">${icon('check')}</button></div>`; }).join('')}</div></div>
+      <button class="check ${on ? 'on' : ''}" data-a="meal" data-slot="${s}" aria-pressed="${!!on}" aria-label="${esc(SLOTS[s].long)} mangé">${icon('check')}</button></div>`; }).join('')}</div></details>
     <div class="row wrap acts">${r ? `<button class="txt-btn" data-a="outside" data-s="${slot}" >Finalement, je mange à l’extérieur</button>` : ''}
     <a class="txt-btn" href="#/nutrition/planb">Pas envie de cuisiner ? Le plan B ${icon('right')}</a></div>`, { link: '<a class="link" href="#/nutrition">La semaine</a>' });
 }
 
-function water(day) {
-  const goal = state.profile.waterGoalGlasses || 6; const n = day.water || 0; const ml = state.settings.glassMl || 250;
-  return sec('Eau', `<div class="water" aria-hidden="true">${Array.from({ length: Math.min(12, Math.max(goal, n)) }, (_, i) => glass(i < n)).join('')}</div>
-    <div class="row between"><p style="margin:0">${n >= goal ? 'Objectif atteint' : paused('quotidien') ? 'Objectif en pause' : `Encore ${plural(goal - n, 'verre', 'verres')}`}<br><span class="subtle num">${((n * ml) / 1000).toLocaleString('fr-FR')} L sur ${((goal * ml) / 1000).toLocaleString('fr-FR')} L</span></p>
-    <div class="stepper"><button data-a="water" data-d="-1" aria-label="Retirer un verre">${icon('minus')}</button><button class="icon-btn solid" data-a="water" data-d="1" aria-label="Ajouter un verre">${icon('plus')}</button></div></div>`);
-}
-
 function habits(day) {
-  const list = state.habits.filter((h) => h.active);
-  if (!list.length) return '';
-  return sec('Petites habitudes', `<div class="habits">${list.map((h) => { const on = !!day.habits?.[h.id]; return `<button class="hab" data-a="habit" data-id="${esc(h.id)}" aria-pressed="${on}">${habitIcon(h)}<span>${esc(h.label)}</span><span class="check ${on ? 'on' : ''}">${icon('check')}</span></button>`; }).join('')}</div>`,
-    { link: '<a class="link" href="#/progres/habitudes">Modifier</a>' });
+  return `<div class="habits">${state.habits.filter((h) => h.active).map((h) => { const on = !!day.habits?.[h.id]; return `<button class="hab" data-a="habit" data-id="${esc(h.id)}" aria-pressed="${on}">${habitIcon(h)}<span>${esc(h.label)}</span><span class="check ${on ? 'on' : ''}">${icon('check')}</span></button>`; }).join('')}</div><a class="txt-btn" href="#/progres/habitudes">Modifier la liste</a>`;
 }
 
-export function weekStrip(workouts) {
+export function weekStrip(workouts, ref = today()) {
   const t = today();
-  return `<div class="week">${weekDays(t).map((d) => {
+  return `<div class="week">${weekDays(ref).map((d) => {
     const run = plannedRun(d, workouts); const lift = plannedWorkout(d, state.profile); const pw = run ? { run: true, name: `Course : ${run.s.name}${lift ? `, et ${lift.name}` : ''}` } : lift; const done = workoutsOn(d, workouts).length > 0; const off = paused('seances', d);
     return `<div class="wd ${done ? 'done' : off ? 'off' : pw ? 'plan' : ''} ${d === t ? 'today' : ''}">${dayShort(d)}<i>${done ? icon('check') : off ? icon('pause') : pw ? (pw.run ? icon('sport') : pw.prog ? icon(pw.slot.fmt === 'video' ? 'play' : pw.type.icon) : pw.custom ? icon('dumbbell') : pw.id) : '·'}</i><span class="sr-only">${done ? 'séance faite' : off ? 'en pause' : pw ? pw.custom || pw.run ? `${esc(pw.name)}, prévue` : `séance ${pw.id} prévue` : 'repos'}</span></div>`;
   }).join('')}</div>`;
@@ -164,6 +168,7 @@ export function monthGrid(workouts, mk = monthKey(today())) {
 const fact = (v, goal, label) => `<div><b>${v}${goal == null ? '' : v >= goal ? `<small class="ok" title="Objectif atteint">${icon('check')}</small>` : `<small>/${goal}</small>`}</b><span>${label}${goal != null && v >= goal ? '<span class="sr-only">, objectif atteint</span>' : ''}</span></div>`;
 export const winList = (l) => `<div class="wins">${l.map((w) => `<div class="win"><span class="thumb ${{ record: 'coral', back: 'coral', count: 'sun', week: 'sun' }[w.kind] || 'sage'}">${icon(w.icon)}</span><p><b>${esc(w.text)}</b><br><span class="subtle">${esc(w.sub)}</span></p></div>`).join('')}</div>`;
 
+let winsOpen = false;
 function progress(sum, level, days, workouts) {
   const g = sum.goals; const mk = monthKey(today()); const inMonth = workouts.filter((w) => monthKey(w.date) === mk);
   const min = inMonth.reduce((s, w) => s + (w.minutes || 0), 0); const ticks = days.filter((d) => monthKey(d.id) === mk).reduce((s, d) => s + Object.values(d.habits || {}).filter(Boolean).length, 0);
@@ -172,10 +177,10 @@ function progress(sum, level, days, workouts) {
     <div class="facts">${span === 'mois'
     ? `${fact(inMonth.length, null, inMonth.length > 1 ? 'séances et activités' : 'séance ou activité')}<div><b>${min >= 120 ? fmtNum(min / 60, 1) : min}<small> ${min >= 120 ? 'h' : 'min'}</small></b><span>en mouvement</span></div>${fact(ticks, null, ticks > 1 ? 'habitudes cochées' : 'habitude cochée')}`
     : `${fact(sum.sessions, g.sessions, sum.sessions > 1 ? 'séances' : 'séance')}${fact(sum.checkins, g.checkins, 'check-ins')}${fact(sum.waterDays, g.waterDays, 'jours bien hydratés')}`}</div>
-    ${span === 'mois' ? `<a class="txt-btn" href="#/progres/bilan">Voir le bilan du mois ${icon('right')}</a>` : ''}
-    ${wins.length ? `<h3 class="mini-h">Petites victoires</h3>${winList(wins)}` : ''}
+    <a class="txt-btn" href="#/progres/${span === 'mois' ? 'bilan">Voir le bilan du mois' : 'semaine">Voir le bilan de la semaine'} ${icon('right')}</a>
+    <details class="fold day-wins" ${winsOpen ? 'open' : ''}><summary data-a="winsOpen"><span>${wins.length ? `${plural(wins.length, 'petite victoire', 'petites victoires')} et ton étape` : 'Ton étape'}</span>${icon('right', 'chev')}</summary>${wins.length ? winList(wins) : ''}
     <a class="row stagebar" href="#/progres"><span style="width:52px">${rise(level.index)}</span>
-      <span class="grow"><span class="row between small" style="margin-bottom:var(--sp-2)"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}`,
+      <span class="grow"><span class="row between small" style="margin-bottom:var(--sp-2)"><b>${esc(level.name)}</b><span class="subtle num">${level.next ? `${level.toNext} points avant ${esc(level.next.name)}` : 'Dernière étape'}</span></span>${bar(level.progress)}</span></a>${milestone()}</details>`,
   { link: `<div class="segmented" role="group" aria-label="Période">${[['semaine', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button data-a="span" data-v="${k}" aria-pressed="${span === k}">${l}</button>`).join('')}</div>`, cls: 'prog-sec' });
 }
 
@@ -193,6 +198,10 @@ const saveNote = (days, workouts) => (backupDue(days, workouts) ? sec('Garde une
 // Jour de suivi choisi dans « Mes préférences » : une invitation, qui disparaît dès qu'un ressenti est noté
 const checkDay = (day) => (!(state.settings.trackDays || []).includes(parse(today()).getDay()) || paused('quotidien') || hasCheckin(day) ? '' : sec('Ton point de la semaine', `<p class="muted">Deux minutes pour noter comment tu te sens. Si ce n’est pas le moment, aucun souci.</p>
   <div class="row wrap" style="margin-top:var(--sp-3)"><a class="btn small" href="#/bien-etre">Faire le point</a>${state.settings.trackWeight && (state.profile.aims || []).includes('weight') ? '<a class="btn secondary small" href="#/progres/poids">Noter mon poids</a>' : ''}</div>`));
+
+// Un seul message ponctuel à la fois, le plus utile d'abord : bilan de la semaine (dimanche et lundi), copie des données, point du jour, découvrir, prévoir.
+const programNote = () => (prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`);
+const notice = (day, days, workouts) => weekCard(days, workouts) || saveNote(days, workouts) || checkDay(day) || guideCard() || programNote();
 
 export default {
   title: 'Accueil',
@@ -223,16 +232,11 @@ export default {
       </header>
       <div class="home-side">${resumeOuting('course', 'marche')}${pauseCard({ gap: lastWorkoutGap(workouts) })}${session(planned, done, away)}${daySummary(planned || ctx.run, done, day, dp)}</div></div>
       <div class="wrap">${dash(
-    cell(12, 12, prog() ? '' : `<a class="sec prog-in" href="#/programme"><span class="thumb coral">${icon('target')}</span><span class="grow"><b>${state.prog.draft ? 'Reprendre mon programme' : 'Crée ton programme'}</b><span class="subtle">Ton but, une durée réaliste et des séances prêtes, semaine après semaine.</span></span>${icon('right', 'chev')}</a>`),
-    cell(12, 12, guideCard()),
-    cell(12, 12, checkDay(day)),
-    cell(12, 12, coachSec(ctx.dec)),
-    cell(5, 6, sec('Comment tu te sens ?', scale({ name: 'mood', value: day.checkin?.mood, items: MOODS }), { link: '<a class="link" href="#/bien-etre">Détailler</a>' })),
-    cell(4, 6, water(day)),
-    cell(3, 12, stepsCard(days)),
-    cell(12, 12, meals(dp, day, slot)),
-    cell(7, 12, progress(sum, level, days, workouts)),
-    cell(5, 12, [habits(day), saveNote(days, workouts), sec('', phrase(...forToday({ away, done: done[0], planned: !!planned || !!ctx.run, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })]),
+    cell(12, 12, coachLine(ctx.dec)),
+    cell(12, 12, notice(day, days, workouts)),
+    cell(7, 12, meals(dp, day, slot)),
+    cell(5, 12, [progress(sum, level, days, workouts), stepsCard(days)]),
+    cell(12, 12, sec('', phrase(...forToday({ away, done: done[0], planned: !!planned || !!ctx.run, checkin: day.checkin, paused: paused('seances') })), { cls: 'say' })),
   )}</div>`;
   },
 
@@ -242,6 +246,9 @@ export default {
     runGo: (el) => goSession(Number(el.dataset.i), Number(el.dataset.slot)),
     sesShort: (el) => shortSheet(el.dataset.id, Number(el.dataset.m) || null),
     sesGo: (el) => startLive(state.sessions.find((s) => s.id === el.dataset.id)),
+    habOpen(el) { habitsOpen = !el.parentElement.open; el.parentElement.open = habitsOpen; },
+    mealsOpen(el) { mealsOpen = !el.parentElement.open; el.parentElement.open = mealsOpen; },
+    winsOpen(el) { winsOpen = !el.parentElement.open; el.parentElement.open = winsOpen; },
     span(el) { span = el.dataset.v; app.refresh(); },
     format(el) { format = el.dataset.v; app.refresh(); },
     start: (el) => { format = null; app.go(`seance/${el.dataset.w}/${el.dataset.f}`); },

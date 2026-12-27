@@ -17,6 +17,7 @@ export const topbar = ({ back, backBtn } = {}) => `<div class="topbar">
     : backBtn ? `<button class="tb" data-a="__back" data-fallback="${backBtn}" aria-label="Retour">${icon('left')}</button>`
     : `<a class="wordmark" href="#/accueil">${mark()}${wordmark()}</a>`}
   <span class="grow"></span>
+  <a class="tb tb-find" href="#/recherche" aria-label="Rechercher dans l’app">${icon('search')}</a>
   <button class="tb tb-coach" data-a="__coach">${icon('chat')}<span>Coach</span></button>
   <a class="tb tb-me" href="#/reglages" aria-label="Profil et réglages">${bust()}</a>
 </div>`;

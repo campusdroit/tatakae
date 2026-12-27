@@ -79,7 +79,7 @@ function nextSession(u, c) {
     if (w) return sessionLine(w, d, n) + jog; if (jog) return jog;
     return `${p(`Rien de prévu ${ahead(n, d)}, c’est un jour de repos. Une marche ou des étirements restent possibles si tu en as envie.`)}${upcoming(n + 1)}`;
   }
-  return upcoming(workoutsOn(t, c.workouts).length ? 1 : 0) || `${p('Aucun jour de sport n’est choisi pour le moment.')}${p(`${link('reglages', 'Choisir mes jours')} · ${link('sport', 'Lancer une séance maintenant')}`)}`;
+  return upcoming(workoutsOn(t, c.workouts).length ? 1 : 0) || `${p('Aucun jour de sport n’est choisi pour le moment.')}${p(`${link('reglages/sport', 'Choisir mes jours')} · ${link('sport', 'Lancer une séance maintenant')}`)}`;
 }
 function upcoming(from) {
   for (let n = from; n < from + 7; n++) { const d = addDays(today(), n); const w = plannedWorkout(d, state.profile); if (w) return sessionLine(w, d, n); }
@@ -259,7 +259,7 @@ function comeback(c) {
     <li><b>Jour 3</b> : séance courte, ou 20 min de marche dehors.</li>
     <li><b>Jour 5 ou 6</b> : une séance courte ou complète, selon ton énergie.</li></ul>
     ${c.workouts.some((w) => (w.ex || []).some((i) => i.sets?.some((s) => s.kg))) ? '<p>Si tu utilises des charges, reprends plus léger que la dernière fois.</p>' : ''}
-    <p>${link('seance/A/mini', 'Commencer par une séance minimale')} · ${link('reglages', 'Baisser mon objectif cette semaine')}</p>`;
+    <p>${link('seance/A/mini', 'Commencer par une séance minimale')} · ${link('reglages/objectifs', 'Baisser mon objectif cette semaine')}</p>`;
 }
 function shortTime(u, c) {
   const pw = plannedWorkout(today(), state.profile); const need = pw?.prog ? 0 : pw?.custom && !workoutsOn(today(), c.workouts).length ? minutesOf(pw.session.items) : 0;
@@ -314,7 +314,7 @@ const periods = (c) => `${p('Tu peux bouger si tu en as envie, et te reposer sin
 const sick = () => `${p('Repose-toi : le sport attendra, et tes progrès aussi. Avec de la fièvre, on évite l’effort.')}${list(['Bois régulièrement et mange ce qui passe.', 'Reprends doucement une fois en forme, avec une séance minimale.'])}${note('Si ça dure, s’aggrave ou t’inquiète, demande un avis médical.')}`;
 const otherPain = () => `${p('Je ne sais pas évaluer ce type de douleur. Repose-toi, bois un peu d’eau, et laisse le sport de côté tant que ça ne va pas mieux.')}${p('Si elle est forte, inhabituelle ou qu’elle dure, demande un avis médical.')}${p(link('bien-etre/alertes', 'Les signes à ne pas ignorer'))}`;
 const body = () => `${p('C’est dur de se regarder comme ça, et ça arrive à beaucoup de monde. Ton corps n’est pas un adversaire : il te porte, y compris les jours sans.')}${p('Tu n’as rien à compenser ni à mériter. Si tu veux bouger, fais-le pour te sentir mieux, à ton rythme.')}${p('Si ces pensées reviennent souvent, parles-en à une personne de confiance ou à un médecin.')}`;
-const frequency = (c) => { const n = (state.profile.trainingDays || []).length; return `${p('Deux à quatre séances par semaine suffisent pour progresser, avec un ou deux jours de repos avant de retravailler les mêmes muscles. Bouger un peu tous les jours, en marchant par exemple, est très bien.')}${p(`Ton objectif actuel : <b>${plural(c.week.goals.sessions, 'séance', 'séances')} par semaine</b>${n ? `, avec ${plural(n, 'jour prévu', 'jours prévus')}` : ''}. Une séance dure de 5 à 45 min selon le format choisi.`)}${p(link('reglages', 'Ajuster mon rythme'))}`; };
+const frequency = (c) => { const n = (state.profile.trainingDays || []).length; return `${p('Deux à quatre séances par semaine suffisent pour progresser, avec un ou deux jours de repos avant de retravailler les mêmes muscles. Bouger un peu tous les jours, en marchant par exemple, est très bien.')}${p(`Ton objectif actuel : <b>${plural(c.week.goals.sessions, 'séance', 'séances')} par semaine</b>${n ? `, avec ${plural(n, 'jour prévu', 'jours prévus')}` : ''}. Une séance dure de 5 à 45 min selon le format choisi.`)}${p(link('reglages/objectifs', 'Ajuster mon rythme'))}`; };
 const crisis = () => `${p('Merci de l’avoir écrit. Ça compte, et tu n’as pas à rester sans aide.')}${p('En France, le <a href="tel:3114"><b>3114</b></a> répond gratuitement, jour et nuit, tous les jours. En danger immédiat, appelle le <a href="tel:15"><b>15</b></a> ou le <a href="tel:112"><b>112</b></a>.')}${p('Si tu peux, dis-le aussi à quelqu’un près de toi, maintenant.')}${note('Je suis un programme simple : je ne peux pas t’accompagner sur ce sujet, mais ces personnes le peuvent.')}`;
 const emergency = () => `${p('<b>Arrête tout effort et assieds-toi.</b>')}${p('Une douleur ou une oppression dans la poitrine, un malaise ou une vraie difficulté à respirer : appelle tout de suite le <a href="tel:15"><b>15</b></a> ou le <a href="tel:112"><b>112</b></a>, même si ça passe.')}${p('Ne reprends pas le sport avant l’avis d’un médecin.')}`;
 

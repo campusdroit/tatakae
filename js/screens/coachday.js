@@ -86,15 +86,6 @@ export function choiceButtons(d) {
   return `${x.to && lift && x.action !== 'lighter' ? `<button class="txt-btn" data-a="coMove" data-from="${d.today}" data-to="${x.to}">${icon('calendar')} Déplacer à ${low(dayName(x.to))}</button>` : ''}<button class="txt-btn" data-a="coPlan" data-v="1">Garder le programme prévu</button>`;
 }
 const nb = (h) => h.replace(/ ([:;?!»])/g, '\u00a0$1'); // pas de ponctuation seule en début de ligne
-export function coachSec(d) {
-  const x = d.train; const kept = d.choice === 'plan'; const f = d.food.tips[0];
-  return nb(sec('Les recommandations de ton coach aujourd’hui', `<div class="co-top"><div><h3 class="co-line">${esc(d.line)}</h3><div class="row wrap" style="gap:var(--sp-2);margin-top:var(--sp-2)">${chipsOf(d)}</div></div><button class="btn small ${d.state.known ? 'secondary' : ''}" data-a="coCheck">${d.state.known ? 'Mettre à jour' : 'Dire comment je me sens'}</button></div>
-    <div class="co-grid">${card(ICON[x.action], 'coral', 'Entraînement', kept ? 'Programme gardé' : x.title, kept ? 'C’est ton choix. Écoute-toi, et raccourcis si besoin.' : x.text)}${card(f.icon, 'sage', 'Alimentation', f.title, f.text)}${card('moon', 'plum', 'Récupération', d.rest.length > 1 ? 'À soigner' : 'Ce soir', d.rest[0])}</div>
-    ${d.medical.length ? `<p class="note coral" style="margin-top:var(--sp-3)">${icon('alert')}<span>${esc(d.medical[0])} ${more('coach', 'Voir')}</span></p>` : ''}
-    ${state.profile.physio?.at ? '' : `<p class="note" style="margin-top:var(--sp-3)">${icon('settings')}<span><b>Règle ton coach en une minute.</b> Profil, cycle si tu veux, salle ou maison. ${more('coach/reglage', 'Régler')}</span></p>`}${more('coach', 'Pourquoi, et mes idées de repas')}`,
-  { cls: 'coach-sec' }));
-}
-
 // ---------------- Page complète ----------------
 let slotPick = null; let month = null; let undoPlan = null;
 const mealNow = (day) => { const h = new Date().getHours() + new Date().getMinutes() / 60; return ['lunch', 'snack', 'dinner'].find((s) => h < { lunch: 14.5, snack: 18, dinner: 24 }[s] && !day.meals?.[s]?.status) || 'dinner'; };
@@ -136,7 +127,7 @@ async function weekView() {
   return page(banner({ tone: 'peach', back: 'coach', title: 'Ma semaine', sub: 'Renforcement, course, marche et tout le reste, au même endroit.' }), `<div class="split"><div><section class="sec">${w.rows.map(row).join('')}</section></div>
   <div>${sec('Ta charge', `<div class="facts" style="margin-top:0"><div><b>${d.load.count}</b><span>${d.load.count > 1 ? 'activités' : 'activité'} en 7 jours</span></div><div><b>${d.load.minutes}<small> min</small></b><span>de mouvement</span></div><div><b>${d.load.hardWeek}</b><span>${d.load.hardWeek > 1 ? 'intenses' : 'intense'}</span></div></div><p class="muted" style="margin:var(--sp-3) 0 0">${gauge}.</p><p class="hint">Durée × difficulté ressentie, pour tous les sports, prévus ou non : badminton, foot, randonnée… Pense à les noter. Ce repère ne prédit pas les blessures.</p>${more('sport/activite', 'Noter une activité')}`)}
     ${sec('Où tu t’entraînes', `${seg('coGym', [['0', 'À la maison'], ['1', 'En salle aussi']], gym ? '1' : '0')}<p class="hint" style="margin:var(--sp-3) 0 0">${gym ? 'Machines, poulies et barres sont proposées. La maison reste toujours possible.' : 'Tout reste faisable avec ton matériel. Passe à « En salle aussi » quand tu t’inscris.'}</p><div class="row wrap" style="gap:0 var(--sp-4)"><button class="txt-btn" data-a="sesPropose">Me proposer une séance</button>${more('sport/mes-seances', 'Mes séances')}</div>`)}
-    ${sec('Changer mon programme', hub([myProg() ? ['programme/semaine', 'target', 'sky', 'Mon programme', 'Déplacer, remplacer, régler'] : ['reglages', 'calendar', 'sky', 'Mes jours de séance', 'Dans les réglages, partie Sport'], ['sport/course', 'sport', 'coral', 'Programme de course', 'Objectif et jours'], ['reglages/pause', 'pause', 'plum', 'Mode pause', 'Vacances, maladie, besoin de souffler']]))}</div></div>`);
+    ${sec('Changer mon programme', hub([myProg() ? ['programme/semaine', 'target', 'sky', 'Mon programme', 'Déplacer, remplacer, régler'] : ['reglages/sport', 'calendar', 'sky', 'Mes jours de séance', 'Dans les réglages, partie Sport'], ['sport/course', 'sport', 'coral', 'Programme de course', 'Objectif et jours'], ['reglages/pause', 'pause', 'plum', 'Mode pause', 'Vacances, maladie, besoin de souffler']]))}</div></div>`);
 }
 
 // ---------------- Cycle ----------------
@@ -175,7 +166,7 @@ function setupView() {
       ${m === 'cycle' ? `<div class="row between" style="margin-top:var(--sp-4)"><span><b>Durée habituelle</b><br><span class="subtle">Si tu la connais. Sinon, je la calcule.</span></span><div class="stepper"><button data-a="coTyp" data-d="-1" aria-label="Un jour de moins">${icon('minus')}</button><span class="val num">${typical || '—'}</span><button data-a="coTyp" data-d="1" aria-label="Un jour de plus">${icon('plus')}</button></div></div>${typical ? '<button class="txt-btn" data-a="coTyp" data-d="0">Je ne sais pas</button>' : ''}` : ''}
       ${m && m !== 'off' ? more('coach/cycle', m === 'hormonal' || m === 'none' ? 'Mes saignements' : 'Noter mes dernières règles') : ''}`)}</div>
   <div>${sec('Où tu t’entraînes', `${seg('coGym', [['0', 'À la maison'], ['1', 'En salle aussi']], p.gym ? '1' : '0')}<p class="hint" style="margin:var(--sp-3) 0 0">Tant que tu n’es pas en salle, tout reste faisable à la maison.</p>`)}
-    ${sec('Le reste du réglage', hub([['reglages', 'calendar', 'coral', 'Jours et matériel', 'Réglages, partie Sport'], ['nutrition/besoins', 'target', 'sage', 'Objectif et énergie', 'Mes besoins'], ['sport/blessures', 'bandage', 'coral', 'Blessures', 'Les séances s’adaptent'], ['nutrition/materiel', 'plate', 'sky', 'Matériel de cuisine', 'Pour des recettes faisables']]))}
+    ${sec('Le reste du réglage', hub([['reglages/sport', 'calendar', 'coral', 'Jours et matériel', 'Réglages, « Sport »'], ['nutrition/besoins', 'target', 'sage', 'Objectif et énergie', 'Mes besoins'], ['sport/blessures', 'bandage', 'coral', 'Blessures', 'Les séances s’adaptent'], ['nutrition/materiel', 'plate', 'sky', 'Matériel de cuisine', 'Pour des recettes faisables']]))}
     <p class="note sage" style="margin-top:var(--sp-3)">${icon('lock')}<span><b>Tout reste sur cet appareil.</b> Tes notes sur ton cycle, ton corps et tes repas ne sont envoyées nulle part.</span></p><a class="btn block" style="margin-top:var(--sp-4)" href="#/${p.physio?.at ? 'coach' : 'accueil'}" data-a="coDone">C’est bon</a></div></div>`);
 }
 

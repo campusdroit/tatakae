@@ -15,7 +15,8 @@ import { EX, ZONES } from '../data/exercises.js';
 import { BODY, BODY_BY, loadOf } from '../data/injuries.js';
 import { uid } from '../core/db.js';
 import { muscles, paramText, isLoaded, isCardio, exHistory, setsText, topKg, kgText, volume, suggest, step, lastKg, carryOver, shortMin } from '../core/training.js';
-import { nudge, pref } from '../core/training.js';
+import { nudge, pref, homeSet } from '../core/training.js';
+import * as Chain from '../core/chain.js';
 import { warmupFor, cooldownFor, progressOf, mine } from '../core/coaching.js';
 import { PATH } from '../data/paths.js';
 import { openReplace, peek } from './replace.js';
@@ -84,10 +85,14 @@ function prime() { // valeurs proposées pour la série à faire : la série pr�
 async function enterWork() { L().phase = 'work'; L().restEnd = null; L().run = null; prime(); await commit(); }
 function rest(sec) { L().phase = 'rest'; L().restTotal = Math.max(1, sec); L().restEnd = Date.now() + sec * 1000; }
 
+const blankFb = () => ({ diff: null, energy: null, tech: null, pain: 'aucune', zone: null, note: '' });
 async function logSet(sec) {
   const it = cur();
   it.log.push(it.mode === 'reps' ? { reps: L().now.reps, kg: L().now.kg || null } : { sec: Math.max(1, Math.round(sec)) });
-  L().run = null;
+  L().run = null; L().lastUid = it.uid;
+  const chain = Chain.nextSet(L().items, L().i); // superset : la série suivante est celle de l'exercice enchaîné
+  if (chain && !chain.done) { L().i = chain.i; if (chain.rest > 0) rest(chain.rest); else { L().phase = 'work'; L().restEnd = null; prime(); beep(); } await commit(); return; }
+  if (chain) { const g = Chain.groupOf(L().items, L().i); const s = L().items[g.at(-1)].restNext || 0; L().restEnd = Date.now() + s * 1000; L().restTotal = Math.max(1, s); L().i = Chain.toRate(L().items, L().i); cur().fb = blankFb(); L().phase = 'feedback'; await commit(); return; }
   if (it.quick && it.log.length >= it.sets) { // échauffement, étirement : pas de questionnaire, on enchaîne
     it.fb = { diff: null, energy: null, tech: null, pain: null, note: '' }; L().restTotal = Math.max(1, it.restNext || 1); L().restEnd = Date.now() + (it.restNext || 0) * 1000;
     await advance(); return;
@@ -95,7 +100,7 @@ async function logSet(sec) {
   if (it.log.length >= it.sets) { L().phase = 'feedback'; it.fb = { diff: null, energy: null, tech: null, pain: 'aucune', zone: null, note: '' }; L().restEnd = Date.now() + (it.restNext || 0) * 1000; L().restTotal = Math.max(1, it.restNext || 1); } else if (it.rest > 0) rest(it.rest); else { prime(); }
   await commit();
 }
-const pendingAfter = (i) => { const l = L().items; for (let k = 1; k <= l.length; k++) { const j = (i + k) % l.length; if (!l[j].fb && !l[j].skipped) return j; } return -1; };
+const pendingAfter = (i) => { const l = L().items; const near = Chain.pendingIn(l, i); if (near >= 0) return near; for (let k = 1; k <= l.length; k++) { const j = (i + k) % l.length; if (!l[j].fb && !l[j].skipped) return j; } return -1; };
 async function advance(withRest = true) {
   const j = pendingAfter(L().i);
   if (j < 0) { L().phase = 'done'; L().minutes = activeMin(); L().restEnd = null; await commit(); return; }
@@ -150,11 +155,25 @@ function lastTime(it) {
   return `<div class="note ${sg.kind === 'stop' || sg.kind === 'down' ? 'coral' : 'sage'}" style="text-align:left;margin-top:var(--sp-4)"><div>${tip}${h ? `<b>La dernière fois :</b> ${esc(setsText(h))}.<br>` : ''}${it.log.length ? '' : `${esc(sg.text)} ${esc(sg.why)}${change ? `<br><button class="txt-btn" data-a="lvApply">Appliquer</button>` : ''}${sg.variant ? `<br><button class="txt-btn" data-a="lvVariant" data-id="${sg.variant}">Essayer : ${esc(EX[sg.variant].name.toLowerCase())}</button>` : ''}${pref(it.ex).vary ? '<br>Tu voulais varier cet exercice : touche « Remplacer » si tu en as envie.' : ''}`}</div></div>`;
 }
 
+// Superset : ce qui suit, sans repos ou après le tour
+function chainText() {
+  const l = L(); const it = cur(); const s = Chain.nextSet(l.items.map((x) => (x === it ? { ...x, log: [...x.log, {}] } : x)), l.i); if (!s || s.done || s.i === l.i) return '';
+  return s.rest ? 'Dernier du tour, puis repos' : `Puis, sans repos : ${EX[l.items[s.i].ex].name}`;
+}
+// Série d'échauffement : plus légère que la charge prévue, jamais notée dans l'historique
+function rampView(it, e) {
+  const s = Chain.rampSet(it, L().now.kg, { own: homeSet(e, L().place), bar: e.gear.includes('barre') });
+  return `<div class="player">${stage(e, 'sky')}<div class="player-main"><p class="over" style="margin:0">Échauffement ${s.n} sur ${s.of}</p><h1>${esc(e.name)}</h1>
+      <div class="twin ${s.kg ? '' : 'one'}"><div><div class="big num">${s.reps}</div><p class="subtle">répétitions</p></div>${s.kg ? `<div><div class="big num">${String(s.kg).replace('.', ',')}</div><p class="subtle">kg${e.gear.includes('haltères') ? ' par haltère' : ''}</p></div>` : ''}</div>
+      <p class="muted">${s.kg ? `Plus léger que ta série de ${kgText(L().now.kg)}. Soigne le geste, sans te fatiguer.` : L().now.kg ? 'Sans charge, ou avec ce que tu as de plus léger. Soigne le geste, sans te fatiguer.' : 'Avec une charge nettement plus légère que celle de tes séries, à toi de choisir.'}</p></div>
+    <div class="player-actions"><button class="btn block" data-a="lvRamp">${icon('check')} C’est fait</button><div class="player-links"><button class="txt-btn warn" data-a="lvReplace">${icon('refresh')} Remplacer</button><button class="txt-btn" data-a="lvHow">Expliquer</button><button class="txt-btn" data-a="lvNoRamp">Passer l’échauffement</button></div></div></div>`;
+}
 function workView() {
   const it = cur(); const e = EX[it.ex]; const n = L().now; const sore = L().pain.find((p) => p.zoneId && loadOf(e.id)[p.zoneId]); const run = L().run;
+  if (Chain.rampLeft(it)) return rampView(it, e);
   const kg = isLoaded(e) || n.kg != null || (e.custom && it.mode === 'reps');
   return `<div class="player">${stage(e)}<div class="player-main">
-      <p class="over" style="margin:0">${it.mode === 'cardio' && it.sets === 1 ? 'Cardio' : `Série ${it.log.length + 1} sur ${it.sets}`}</p><h1>${esc(e.name)}</h1><p class="subtle" style="margin:0">${esc(muscles(e.prim))}</p>${setDots(it)}
+      <p class="over" style="margin:0">${it.mode === 'cardio' && it.sets === 1 ? 'Cardio' : `Série ${it.log.length + 1} sur ${it.sets}${Chain.letter(L().items, L().i) ? ', superset' : ''}`}</p><h1>${esc(e.name)}</h1><p class="subtle" style="margin:0">${esc(chainText() || muscles(e.prim))}</p>${setDots(it)}
       ${sore ? `<p class="note coral" style="text-align:left;margin:var(--sp-3) 0"><span>Cet exercice sollicite aussi la zone signalée (${esc(sore.zone.toLowerCase())}). Mieux vaut le remplacer.</span></p>` : ''}
       ${it.mode === 'reps' ? `<div class="twin ${kg ? '' : 'one'}"><div><div class="rep"><button data-a="lvReps" data-d="-1" aria-label="Une répétition de moins">${icon('minus')}</button><div class="big">${n.reps}</div><button data-a="lvReps" data-d="1" aria-label="Une répétition de plus">${icon('plus')}</button></div><p class="subtle num">rép., prévu ${it.reps}${it.repsMax > it.reps ? `–${it.repsMax}` : ''}</p></div>
         ${kg ? `<div><div class="rep"><button data-a="lvKg" data-d="-1" aria-label="Moins lourd">${icon('minus')}</button><input class="big kg" inputmode="decimal" data-c="lvKgIn" value="${n.kg == null ? '' : String(n.kg).replace('.', ',')}" placeholder="–" aria-label="Charge en kilos"><button data-a="lvKg" data-d="1" aria-label="Plus lourd">${icon('plus')}</button></div><p class="subtle">kg${e.gear.includes('haltères') ? ' par haltère' : e.id === 'assisted-pullup' ? ' d’assistance' : ''}${it.kg ? `, prévu ${kgText(it.kg)}` : ''}</p></div>` : ''}</div>`
@@ -167,7 +186,7 @@ function workView() {
 function restView() {
   const it = cur(); const e = EX[it.ex]; const same = it.log.length > 0; const prev = it.log[it.log.length - 1];
   return `<div class="player">${stage(e, 'sky')}<div class="player-main"><p class="over" style="margin:0">Repos</p>${timer(restLeft(), L().restTotal)}
-      <p class="subtle" style="margin:var(--sp-4) 0 2px">${same ? `À suivre, série ${it.log.length + 1} sur ${it.sets}` : 'À suivre'}</p><h2>${esc(e.name)}</h2><p class="muted num">${paramText({ ...it, sets: 1, kg: same ? prev.kg : it.kg }).replace('1 × ', '')}</p>
+      <p class="subtle" style="margin:var(--sp-4) 0 2px">${same ? `À suivre, série ${it.log.length + 1} sur ${it.sets}` : Chain.rampLeft(it) ? `À suivre, échauffement ${(it.rampDone || 0) + 1} sur ${it.ramp}` : 'À suivre'}</p><h2>${esc(e.name)}</h2>${Chain.rampLeft(it) ? '' : `<p class="muted num">${paramText({ ...it, sets: 1, kg: same ? prev.kg : it.kg }).replace('1 × ', '')}</p>`}
       ${same ? `<button class="txt-btn" data-a="lvUndo">Corriger la série précédente</button>` : `<button class="txt-btn" data-a="lvReplace">${icon('refresh')} Remplacer</button>`}</div>
     <div class="player-actions"><div class="grid-2"><button class="btn secondary" data-a="lvMore">+15 s</button><button class="btn" data-a="lvGo">C’est reparti</button></div></div></div>`;
 }
@@ -244,7 +263,7 @@ async function saveTastes(items) {
 }
 // Ce qui a changé par rapport au modèle : charges utilisées, remplacements
 const template = () => state.sessions.find((s) => s.id === L().sessionId);
-const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, mill, millIn, from, reason, partial, skipped, kgFrom, tplSets, tplSec, cut, varied, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
+const newItems = () => { const t = template(); if (!t) return []; return t.items.map((o) => { const i = L().items.find((x) => x.src === o.uid && x.log.length); if (!i) return o; const kg = i.log[i.log.length - 1].kg ?? null; const { log, src, fb, mill, millIn, from, reason, partial, skipped, rampDone, kgFrom, tplSets, tplSec, cut, varied, ...rest } = i; return { ...rest, sets: tplSets || i.sets, ...(tplSec && i.mode !== 'reps' ? { sec: tplSec } : {}), uid: o.uid, kg: i.mode === 'reps' ? kg : null }; }); };
 const changed = () => { const t = template(); return !!t && newItems().some((n, k) => ['ex', 'kg', 'sets', 'reps', 'sec', 'rest'].some((f) => (n[f] ?? null) !== (t.items[k][f] ?? null))); };
 
 function doneView() {
@@ -284,6 +303,8 @@ export default {
     lvKg(el) { const d = Number(el.dataset.d); const k = nudge(EX[cur().ex], L().now.kg, d, L().place); L().now.kg = d > 0 ? k ?? L().now.kg : k; return commit(); },
     async lvRun() { const r = L().run; if (r?.since) L().run = { acc: ran(), since: null }; else { beep(); L().run = { acc: r?.acc || 0, since: Date.now() }; } await commit(); },
     async lvDone() { if (cur().mode === 'reps') return logSet(); if (!L().run) { const ok = await confirmSheet({ title: 'Le chrono n’a pas démarré', message: `Noter ${isCardio(EX[cur().ex]) ? `${fmtNum(cur().sec / 60, 1)} min` : `${cur().sec} s`} quand même ?`, confirm: 'Noter', cancel: 'Annuler' }); if (!ok) return; return logSet(cur().sec); } return logSet(Math.min(ran(), cur().sec)); },
+    async lvRamp() { const it = cur(); it.rampDone = (it.rampDone || 0) + 1; rest(Math.max(15, Math.min(60, it.rest || 45))); await commit(); },
+    async lvNoRamp() { const it = cur(); it.rampDone = it.ramp; await commit(); },
     lvHow() { peek(cur().ex); },
     async lvApply() { const it = cur(); const { patch } = suggest(it, past, L().place) || {}; if (!patch) return; if ('kg' in patch) L().now.kg = patch.kg; Object.assign(it, patch); if (it.repsMax <= it.reps) it.repsMax = null; L().now.reps = it.reps; toast('Appliqué'); await commit(); },
     lvVariant(el) { const down = ['down', 'stop'].includes(suggest(cur(), past, L().place)?.kind); return replaceWith(el.dataset.id, { harder: !down }); },
@@ -307,7 +328,7 @@ export default {
     lvSkip() {
       const it = cur(); const more = L().items.filter((i) => !i.fb && !i.skipped).length > 1;
       const s = openSheet({ title: 'Passer', body: `<div class="stack-sm">${more && !it.log.length ? '<button class="btn block" data-a="later">Le faire plus tard</button>' : ''}<button class="btn secondary block" data-a="skip">${it.log.length ? 'Arrêter cet exercice ici' : 'Ne pas le faire aujourd’hui'}</button></div>`, actions: {
-        later: async () => { s.close(); const l = L(); const [x] = l.items.splice(l.i, 1); l.items.push(x); l.i = Math.min(l.i, l.items.length - 1); while (l.items[l.i].fb || l.items[l.i].skipped) l.i = pendingAfter(l.i); await enterWork(); },
+        later: async () => { s.close(); const l = L(); const [x] = l.items.splice(l.i, 1); delete x.ss; l.items.push(x); l.i = Math.min(l.i, l.items.length - 1); while (l.items[l.i].fb || l.items[l.i].skipped) l.i = pendingAfter(l.i); await enterWork(); },
         skip: async () => { s.close(); const l = L(); if (it.log.length) { l.phase = 'feedback'; it.fb = { diff: null, energy: null, tech: null, pain: 'aucune', zone: null, note: '' }; l.restEnd = null; l.run = null; await commit(); } else { it.skipped = true; await advance(false); } },
       } });
     },
@@ -319,13 +340,14 @@ export default {
     async lvPause() { const l = L(); if (l.pausedAt) unpause(); else l.pausedAt = Date.now(); await commit(); },
     async lvMore() { L().restEnd += 15000; L().restTotal += 15; await commit(); },
     lvGo() { return enterWork(); },
-    async lvUndo() { const it = cur(); const s = it.log.pop(); it.fb = null; L().phase = 'work'; L().restEnd = null; L().run = null; prime(); if (s) L().now = { reps: s.reps ?? it.reps, kg: s.kg ?? null }; await commit(); },
+    async lvUndo() { if (L().phase === 'rest') { const k = L().items.findIndex((x) => x.uid === L().lastUid); if (k >= 0 && L().items[k].log.length) L().i = k; } const it = cur(); const s = it.log.pop(); it.fb = null; L().phase = 'work'; L().restEnd = null; L().run = null; prime(); if (s) L().now = { reps: s.reps ?? it.reps, kg: s.kg ?? null }; await commit(); },
     async lvAdd() { const it = cur(); it.sets = it.log.length + 1; it.fb = null; rest(it.rest || 30); await commit(); },
     lvFb(el) { const f = cur().fb; const { k, v } = el.dataset; f[k] = (k === 'like' || k === 'next') && f[k] === v ? null : v; if (k === 'pain' && v === 'aucune') f.zone = null; return commit(); },
     async lvNext() {
       const f = cur().fb; if (f.pain !== 'aucune' && !f.zone) { toast('Indique où tu as mal', 'info'); return; }
       const r = readMill(cur()); if (r.error) { toast(r.error, 'alert'); return; }
       if (f.pain !== 'aucune') L().pain.push({ zone: BODY_BY[f.zone].label, zoneId: f.zone, level: f.pain === 'importante' ? 'fort' : 'léger', exId: cur().ex, at: Date.now() });
+      const j = Chain.toRate(L().items, L().i); if (j >= 0 && Chain.groupOf(L().items, L().i).length > 1) { L().i = j; cur().fb = blankFb(); await commit(); return; }
       await advance();
     },
     lvFeel(el) { L().feeling = Number(el.dataset.v); return commit(); },

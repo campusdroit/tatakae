@@ -12,6 +12,7 @@ import { WK, buildSession } from '../data/workouts.js';
 import { uid } from '../core/db.js';
 import { CATS, catLabel, GOALS, propose, convert, minutesOf, paramText, defaults, fits, allowed, whyNot, carryOver, suggest, exHistory, setsText, tiredMuscles, muscles, isLoaded, isAvoided, kgText, shorten, shortTimes, shortMin } from '../core/training.js';
 import { ownedKg, pref } from '../core/training.js';
+import * as Chain from '../core/chain.js';
 import { BLOCKS, blockItems } from '../core/coaching.js';
 import { openReplace } from './replace.js';
 import { startLive } from './live.js';
@@ -53,19 +54,20 @@ export function sessionsView() {
 // Reprend l'ancienne note sur les genoux, seulement si la personne le demande
 const kneeOffer = () => (state.profile.kneeNote && !(state.profile.injuries || []).some((i) => i.zone === 'genou') ? `<div class="note coral" style="margin-top:var(--sp-4)">${icon('bandage')}<div><b>Tes genoux.</b> Ton profil contient une note à leur sujet. Veux-tu que les séances les ménagent ?<br><button class="txt-btn" data-a="sesKnee">Oui, les ménager</button></div></div>` : '');
 
+let linking = null; // séance dont on choisit les supersets
 export function editorView(id, workouts, dec = null) {
   const s = find(id); if (!s) return sessionsView();
   const tired = tiredMuscles(s.items, workouts); const bad = s.items.filter((i) => EX[i.ex] && !fits(EX[i.ex], s.place));
   return page(banner({ tone: 'peach', back: 'sport/mes-seances', over: `${catLabel(s.cat)}, ${PLACES[s.place].toLowerCase()}`, title: esc(s.name), sub: s.items.length ? `${plural(s.items.length, 'exercice', 'exercices')}, environ ${minutesOf(s.items)} min` : 'Ajoute ton premier exercice.', extra: `<button class="txt-btn" style="color:inherit" data-a="sesInfo" data-id="${id}">${icon('edit')} Modifier</button>` }), `<div class="narrow"><section class="sec">
     ${tired.length ? `<p class="note" style="margin-bottom:var(--sp-4)"><span><b>Récupération.</b> Déjà travaillés il y a moins de 48 h : ${esc(muscles(tired).toLowerCase())}. Attends demain ou réduis les séries.</span></p>` : ''}
     ${bad.length ? `<p class="note coral" style="margin-bottom:var(--sp-4)"><span>${plural(bad.length, 'exercice n’est pas faisable', 'exercices ne sont pas faisables')} ${PLACES[s.place].toLowerCase()} avec ton matériel. <button class="txt-btn" data-a="sesConvert" data-id="${id}" data-v="${s.place}">Adapter</button></span></p>` : ''}
-    ${s.items.length ? `<ol class="edit-list">${s.items.map((i, n) => { const e = EX[i.ex]; if (!e) return ''; const no = whyNot(e); return `<li>
+    ${s.items.length ? `<ol class="edit-list">${s.items.map((i, n) => { const e = EX[i.ex]; if (!e) return ''; const no = whyNot(e); return `<li class="${Chain.letter(s.items, n) ? 'in-ss' : ''}">
       <a class="thumb fg ${ZONES[e.zone].color}" href="#/sport/exercice/${e.id}" aria-label="Voir ${esc(e.name)}">${exo(e.id)}</a>
-      <button class="grow" data-a="itParams" data-id="${id}" data-u="${i.uid}"><span class="nm">${esc(e.name)}</span><span class="num">${paramText(i)}</span><span class="subtle">${i.mode === 'cardio' ? '' : `repos ${i.rest} s`}${i.note ? `, ${esc(i.note)}` : ''}</span>${no ? `<span class="adapt small">${esc(no)}</span>` : pref(e.id).vary ? '<span class="adapt small">Tu voulais varier cet exercice</span>' : ''}</button>
+      <button class="grow" data-a="itParams" data-id="${id}" data-u="${i.uid}"><span class="nm">${esc(e.name)}</span><span class="num">${paramText(i)}</span><span class="subtle">${i.mode === 'cardio' ? '' : Chain.linked(s.items, n) ? 'puis le suivant, sans repos' : `repos ${i.rest} s`}${i.ramp ? `, ${plural(i.ramp, 'série', 'séries')} d’échauffement` : ''}${i.note ? `, ${esc(i.note)}` : ''}</span>${no ? `<span class="adapt small">${esc(no)}</span>` : pref(e.id).vary ? '<span class="adapt small">Tu voulais varier cet exercice</span>' : ''}</button>
       <div class="tools"><button class="icon-btn ghost" data-a="itMove" data-id="${id}" data-u="${i.uid}" data-d="-1" ${n ? '' : 'disabled'} aria-label="Monter">${icon('up')}</button><button class="icon-btn ghost" data-a="itMove" data-id="${id}" data-u="${i.uid}" data-d="1" ${n < s.items.length - 1 ? '' : 'disabled'} aria-label="Descendre">${icon('down')}</button>
-      <button class="icon-btn ghost" data-a="itReplace" data-id="${id}" data-u="${i.uid}" aria-label="Remplacer ${esc(e.name)}">${icon('refresh')}</button><button class="icon-btn ghost" data-a="itDel" data-id="${id}" data-u="${i.uid}" aria-label="Retirer ${esc(e.name)}">${icon('trash')}</button></div></li>`; }).join('')}</ol>` : ''}
+      <button class="icon-btn ghost" data-a="itReplace" data-id="${id}" data-u="${i.uid}" aria-label="Remplacer ${esc(e.name)}">${icon('refresh')}</button><button class="icon-btn ghost" data-a="itDel" data-id="${id}" data-u="${i.uid}" aria-label="Retirer ${esc(e.name)}">${icon('trash')}</button></div></li>${Chain.linked(s.items, n) ? `<li class="ss-row on"><button class="chip" data-a="itUnlink" data-id="${id}" data-n="${n}" aria-pressed="true">${icon('refresh')}Superset : enchaînés sans repos</button></li>` : linking === id && Chain.canLink(s.items, n) ? `<li class="ss-row"><button class="txt-btn" data-a="itLink" data-id="${id}" data-n="${n}">${icon('plus')} Enchaîner ces deux-là</button></li>` : ''}`; }).join('')}</ol>` : ''}
     <a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/sport/ajouter/${id}">${icon('plus')} Ajouter des exercices</a>
-    <button class="txt-btn" style="margin-top:var(--sp-3)" data-a="sesBlock" data-id="${id}">${icon('stretch')} Ajouter un échauffement, du gainage ou des étirements</button></section>
+    ${s.items.some((_, n) => Chain.canLink(s.items, n)) ? `<button class="txt-btn" style="margin-top:var(--sp-3)" data-a="sesLink" data-id="${id}" aria-pressed="${linking === id}">${icon('refresh')} ${linking === id ? 'Fermer les supersets' : 'Faire un superset'}</button>${linking === id ? '<p class="hint" style="margin:0">Deux ou trois exercices enchaînés sans repos, puis un repos à la fin du tour. Choisis des muscles différents pour garder de bons gestes.</p>' : ''}<br>` : ''}<button class="txt-btn" style="margin-top:var(--sp-3)" data-a="sesBlock" data-id="${id}">${icon('stretch')} Ajouter un échauffement, du gainage ou des étirements</button></section>
     ${s.items.length ? `<section class="sec"><div class="list"><button class="list-item" data-a="sesConvert" data-id="${id}"><span class="thumb sky">${icon('home')}</span><span class="grow"><span class="nm">Adapter à un autre lieu</span><br><span class="subtle">Mêmes muscles, autre matériel</span></span>${icon('right', 'chev')}</button>
       <button class="list-item" data-a="sesDup" data-id="${id}"><span class="thumb sun">${icon('plus')}</span><span class="grow nm">Dupliquer</span></button>
       <button class="list-item" data-a="sesDel" data-id="${id}"><span class="thumb coral">${icon('trash')}</span><span class="grow nm">Supprimer la séance</span></button></div></section>${dec ? sessionVideos(dec, { id: s.id, name: s.name, custom: true, minutes: minutesOf(s.items) }, s) : ''}
@@ -113,12 +115,13 @@ export async function paramSheet(item, onSave) {
     ${v.mode === 'reps' ? `${stepRow('reps', 'Répétitions', v.reps, 1)}${stepRow('repsMax', 'Jusqu’à', v.repsMax > v.reps ? v.repsMax : '—', 1)}` : cardio ? stepRow('sec', 'Durée', `${fmtNum(v.sec / 60, 1)} min`, 60) : stepRow('sec', 'Durée', `${v.sec} s`, 5)}
     ${v.mode === 'reps' ? `<div class="row between prow"><label for="p-kg">Charge${e.gear.includes('haltères') ? ' (par haltère)' : ''}</label><span class="row" style="gap:var(--sp-2)"><input id="p-kg" class="input" style="width:104px;text-align:right" inputmode="decimal" value="${v.kg == null ? '' : String(v.kg).replace('.', ',')}" placeholder="${isLoaded(e) ? 'À choisir' : 'Sans'}"> kg</span></div>` : ''}
     ${v.sets > 1 ? stepRow('rest', 'Repos entre séries', `${v.rest} s`, 5) : ''}${stepRow('restNext', 'Repos après l’exercice', `${v.restNext} s`, 15)}
+    ${v.mode === 'reps' && isLoaded(e) && !v.w ? `${stepRow('ramp', 'Séries d’échauffement', v.ramp || 0, 1)}<p class="hint" style="margin:var(--sp-1) 0 var(--sp-2)">Quelques répétitions plus légères avant la première série. Elles ne comptent pas dans ton bilan.</p>` : ''}
     ${hist.length ? `<p class="note sage" style="margin:var(--sp-4) 0"><span><b>La dernière fois :</b> ${esc(setsText(hist[0]))}. ${esc(sg.text)} ${esc(sg.why)}${sg.patch && Object.keys(sg.patch).some((k) => sg.patch[k] !== v[k]) ? '<br><button class="txt-btn" data-a="apply">Appliquer</button>' : ''}</span></p>` : v.mode === 'reps' && isLoaded(e) ? `<p class="hint" style="margin:var(--sp-3) 0">Pas de charge conseillée sans séance précédente. Commence léger : tu dois pouvoir faire 4 à 5 répétitions de plus.${e.gear.includes('haltères') && ownedKg().length ? ` Tes haltères à la maison : ${ownedKg().map(kgText).join(', ')}.` : ''}</p>` : ''}
     <div class="field" style="margin-top:var(--sp-4)"><label for="p-note">Note</label><input id="p-note" class="input" value="${esc(v.note || '')}" placeholder="Ex. siège au cran 4"></div>
     <button class="btn block" data-a="save">Enregistrer</button>`; };
-  const LIM = { sets: [1, 10], reps: [1, 50], repsMax: [1, 60], rest: [0, 300], restNext: [0, 600], sec: cardio ? [60, 7200] : [5, 600] };
+  const LIM = { sets: [1, 10], reps: [1, 50], repsMax: [1, 60], ramp: [0, 3], rest: [0, 300], restNext: [0, 600], sec: cardio ? [60, 7200] : [5, 600] };
   const s = openSheet({ title: esc(e.name), body, actions: {
-    st: (el) => { keep(); const { k } = el.dataset; const d = Number(el.dataset.d); const base = k === 'repsMax' ? Math.max(v.repsMax || 0, v.reps) : v[k]; v[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], base + d)); if (v.repsMax <= v.reps) v.repsMax = null; s.update(body); },
+    st: (el) => { keep(); const { k } = el.dataset; const d = Number(el.dataset.d); const base = k === 'repsMax' ? Math.max(v.repsMax || 0, v.reps) : v[k]; v[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], (base || 0) + d)); if (v.repsMax <= v.reps) v.repsMax = null; s.update(body); },
     mode: (el) => { keep(); v.mode = el.dataset.v; if (v.mode === 'time') { v.sec ||= 30; v.kg = null; } else { v.reps ||= 10; } s.update(body); },
     apply: () => { keep(); Object.assign(v, suggest(v, workouts).patch); if (v.repsMax <= v.reps) v.repsMax = null; s.update(body); },
     save: async () => { keep(); s.close(); await onSave(v); },
@@ -171,6 +174,7 @@ async function blockSheet(id) {
 
 export const sessionActions = {
   sesBlock: (el) => blockSheet(el.dataset.id),
+  sesLink(el) { linking = linking === el.dataset.id ? null : el.dataset.id; app.refresh(); },
   sesNew() { infoSheet(); },
   sesInfo(el) { infoSheet(find(el.dataset.id)); },
   sesPropose() { return proposeSheet(); },
@@ -194,8 +198,10 @@ export const sessionActions = {
     steps.forEach((s) => { const k = `${s.block}-${s.exId}`; if (!seen.has(k)) { const d = defaults(s.exId); seen.set(k, { ...d, sets: s.rounds, ...(d.mode === 'reps' ? { reps: s.target, repsMax: null } : { sec: s.target }) }); } });
     const rec = await putSession({ id: uid(), name: `${w.name}, ma version`, cat: 'perso', place: 'maison', items: [...seen.values()], createdAt: Date.now() }); toast('Copiée dans Mes séances'); app.go(`sport/modele/${rec.id}`);
   },
-  itMove(el) { const { id, u, d } = el.dataset; return upd(id, (l) => { const i = l.findIndex((x) => x.uid === u); const j = i + Number(d); if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; return l; }); },
-  itDel(el) { const { id, u } = el.dataset; toast('Exercice retiré'); return upd(id, (l) => l.filter((x) => x.uid !== u)); },
+  itLink(el) { const { id, n } = el.dataset; return upd(id, (l) => Chain.link(l, Number(n), uid())); },
+  itUnlink(el) { const { id, n } = el.dataset; return upd(id, (l) => Chain.unlink(l, Number(n), uid())); },
+  itMove(el) { const { id, u, d } = el.dataset; return upd(id, (l) => { const i = l.findIndex((x) => x.uid === u); const j = i + Number(d); if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; return Chain.clean(l, uid()); }); },
+  itDel(el) { const { id, u } = el.dataset; toast('Exercice retiré'); return upd(id, (l) => Chain.clean(l.filter((x) => x.uid !== u), uid())); },
   itParams(el) { const { id, u } = el.dataset; return paramSheet(find(id).items.find((i) => i.uid === u), (v) => upd(id, (l) => l.map((x) => (x.uid === u ? v : x)))); },
   async itReplace(el) {
     const { id, u } = el.dataset; const s = find(id); const it = s.items.find((i) => i.uid === u); const workouts = await allWorkouts();

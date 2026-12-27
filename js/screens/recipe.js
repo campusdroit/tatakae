@@ -44,7 +44,7 @@ export async function recipeView(id, query = {}, plan) {
       <h1>${esc(r.name)}</h1>${r.desc ? `<p class="lead">${esc(r.desc)}</p>` : ''}
       <div class="row wrap" style="gap:var(--sp-2);margin-top:var(--sp-3)">${r.isSauce ? '<span class="tag plum">Sauce maison</span>' : CATEGORIES.filter(([c]) => inCat(r).includes(c)).map(([c, n]) => `<a class="tag plum" href="#/nutrition/recettes/${c}">${n}</a>`).join('')}${r.cuisine ? `<span class="tag">${CUISINES[r.cuisine]}</span>` : ''}${r.balance.map((b) => `<span class="tag ${BALANCE[b].color}">${BALANCE[b].label}</span>`).join('')}</div>
       ${r.isSauce ? '' : `<button class="btn block" style="margin-top:var(--sp-4);max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
-      <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button> <button class="txt-btn" data-a="recEat" data-id="${r.id}">${icon('bowl')} Je l’ai mangée</button>`}</div>
+      <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button> <button class="txt-btn" data-a="recEat" data-id="${r.id}">${icon('bowl')} Je l’ai mangée</button>`} <button class="txt-btn" data-a="recPdf">${icon('download')} Télécharger en PDF</button></div>
       <div class="split"><div>${ingredients(r, k, v, tips, versions)}</div>
       <div>${numbersOn() ? sec('Valeurs nutritionnelles', mine ? mineNut() : nutBlock(r, portions)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 var(--sp-3)"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
         ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:var(--sp-4)">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}
@@ -60,11 +60,15 @@ const places = (r) => { const at = []; const back = {}; let n = 0; r.ingredients
 // ---------- Ingrédients ----------
 const grams = (g) => `${fmtNum(g, g < 10 ? 1 : 0)} g`;
 // Une ligne se touche pour changer la quantité, remplacer ou retirer. Au gramme quand c'est pesé, « env. » quand c'est converti.
-function ingredients(r, k, v, tips, versions) {
+function linesOf(r, k) {
   const base = recipeItems(r); const { at, back } = places(r); const lines = [];
   if (!mine) r.ingredients.forEach(([q, u, n], i) => { const x = back[at[i]] === i ? base[at[i]] : null; const exact = u === 'g'; lines.push({ key: at[i], s: r.sauce && i >= r.sauceAt, qty: fmtQty(q * k, u), name: n, note: ingNote(r, n), sub: [x?.g && !(u === 'g' && Math.abs(q - x.g) < 0.5) ? `env. ${grams(x.g * k)}${exact ? ' sans les parties non mangées' : ''}` : '', portions > 1 && q ? `${fmtQty(Math.round((q / r.servings) * 100) / 100, u)} par portion` : ''] }); });
   else for (const x of mine.items) { const b = x.b != null ? base[x.b] : null; const orig = b && b.id === x.f && Math.abs((b.g * portions) / r.servings - x.q) <= Math.max(0.3, x.q * 0.04) ? r.ingredients[back[x.b]] || null : null; const us = A.usual(x.f, x.q);
     lines.push({ key: x.id, s: x.s, qty: orig ? fmtQty(orig[0] * k, orig[1]) : grams(x.q), name: orig ? orig[2] : x.name, note: orig || (x.s && x.b == null) ? '' : ` <span class="tag sun">${x.b == null ? 'ajouté' : 'modifié'}</span>`, sub: [orig ? (orig[1] === 'g' ? '' : `env. ${grams(x.q)}`) : us ? `env. ${us}` : '', x.v ? '' : 'valeurs inconnues, non compté'] }); }
+  return lines;
+}
+function ingredients(r, k, v, tips, versions) {
+  const lines = linesOf(r, k);
   const row = (x) => `<li><button class="ing" data-a="ingEdit" data-k="${x.key}"><span class="qty">${esc(x.qty)}</span><span class="grow">${esc(x.name)}${x.note}${x.sub.filter(Boolean).length ? `<br><span class="hint num">${esc(x.sub.filter(Boolean).join(', '))}</span>` : ''}</span>${icon('edit', 'chev')}</button></li>`;
   const main = lines.filter((x) => !x.s); const sauce = lines.filter((x) => x.s); const sid = mine ? mine.sauce : r.sauce;
   return sec('Ingrédients', `<div class="row between" style="margin-bottom:var(--sp-2)"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>
@@ -141,8 +145,21 @@ export const recipeActions = {
   ingReset() { const back = mine; mine = null; app.refresh(); toast('Recette d’origine', 'check', { label: 'Annuler', run: () => { mine = back; app.refresh(); } }); },
   async ingSave() { const id = await keepMine(of); toast('Gardée dans « Mes plats »'); app.go(`nutrition/plat/${encodeURIComponent(id)}`); },
   way(el) { way = Number(el.dataset.v); app.refresh(); },
+  async recPdf(el) { el.disabled = true; try { const { recipePdf } = await import('../core/recipe-pdf.js'); await recipePdf(sheetOf()); } catch (e) { console.error(e); toast('Le PDF n’a pas pu être créé', 'alert'); } finally { el.disabled = false; } },
   portions(el) { const n = Math.max(1, Math.min(12, portions + Number(el.dataset.d))); if (mine) mine = A.scaled(mine, n); portions = n; app.refresh(); },
 };
+
+// La fiche affichée, prête pour le PDF (js/core/recipe-pdf.js) : portions, cuisson et version personnelle comprises
+function sheetOf() {
+  const r = R[of]; const k = portions / r.servings; const f = fit(r, state.profile.kitchen); const ways = f.ok ? f.can : f.all.slice(0, 1); const v = ways[way] || ways[0]; const text = (h) => new DOMParser().parseFromString(String(h ?? ''), 'text/html').body.textContent.trim();
+  const lines = linesOf(r, k); const pick = (s) => lines.filter((x) => !!x.s === s).map((x) => [x.qty, x.name, text(`${x.note} ${x.sub.filter(Boolean).join(', ')}`)]);
+  const tot = mine ? dishTotals(mine) : null; const n = tot ? tot.one : recipeNut(r.id); const miss = (tot || n).missing; const least = (key) => (n.part?.includes(key) ? 'au moins ' : ''); const keep = keepOf(r); const extra = extrasOf(r).filter((x) => allowed(x.id));
+  return { id: r.id, name: r.name, desc: r.desc || '', mine: !!mine, facts: `${times(r, v)}, pour ${many(portions)}`, steps: stepsOf(r, v).map((x) => scaleStep(x, k)),
+    groups: [['', pick(false)], ...(lines.some((x) => x.s) ? [[R[mine ? mine.sauce : r.sauce]?.name || 'Sauce', pick(true)]] : []), ...(extra.length ? [['Pour finir, si tu veux (par portion)', extra.map((x) => [fmtQty(x.q, x.u), x.name, ''])]] : [])],
+    nut: numbersOn() ? [['Énergie', `${least('kcal')}${text(kcal1(n.kcal))}`], ...[['prot', 'Protéines'], ['carb', 'Glucides'], ['fat', 'Lipides'], ['fib', 'Fibres']].map(([key, l]) => [l, `${least(key)}${fmtNum(n[key], 0)} g`])] : [],
+    nutNote: `Estimation, selon les produits et ce qui reste dans la poêle.${miss.length ? ` Total incomplet, non compté : ${miss.join(', ')}.` : ''}`,
+    notes: [...(mine ? A.notes(r, mine).map((t) => ['Avec mes changements', t.text]) : []), ...(v.need.length ? [['Matériel', text(needText(v)).replace(/^./, (c) => c.toUpperCase())]] : []), ...(r.tip ? [['Astuce', r.tip.replace(/ ?Touche un ingrédient[^.]*\./, '')]] : []), ...(keep ? [['Conservation', keep]] : []), ...(r.about ? [['Par rapport à l’originale', r.about]] : [])] };
+}
 
 // ---------- Blocs ----------
 // Garnitures facultatives : une portion de chacune, avec ce qu'elle ajoute. Hors des valeurs de la recette et des courses.

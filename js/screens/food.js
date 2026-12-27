@@ -19,6 +19,7 @@ import { dishSheet } from './dishes.js';
 import { uid } from '../core/db.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
+import * as Again from '../core/again.js';
 import { pauseNote } from './pause.js';
 import { coachNow } from '../core/coachday.js';
 import { feltSheet } from './coachday.js';
@@ -50,12 +51,24 @@ function dessertPart(slot, day, dp, items) {
   return `${any ? `<div class="label" style="margin-top:var(--sp-3)">Dessert</div><div class="list">${items.map((x) => itemRow(slot, x)).join('')}${p ? plannedRow(z, p) : ''}</div>` : ''}<button class="txt-btn" data-a="fdAdd" data-s="${z}">${icon('plus')} Ajouter un dessert</button>`;
 }
 const feltRow = (slot, f) => `<button class="txt-btn" data-a="fdFelt" data-s="${slot}">${icon('love')} ${f ? esc([f.hunger && `Faim ${f.hunger}/5`, f.full && `rassasié ${f.full}/5`, f.energy && `énergie ${f.energy}/5`, f.pang && 'fringale', f.crave && 'envie'].filter(Boolean).join(', ')) : 'Noter faim et satiété'}</button>`;
+// « Comme hier » : le dernier repas noté au même moment, repris d'un geste
+const dayWord = (d) => (d === addDays(date, -1) ? (date === today() ? 'hier' : 'la veille') : `le ${longDate(d).toLowerCase()}`);
+function againRow(slot, day) {
+  if (!Again.free(day, slot)) return ''; const l = Again.lastTime(shown.days, date, slot); if (!l) return '';
+  return `<button class="txt-btn fd-again" data-a="fdAgain" data-s="${slot}" data-d="${l.date}">${icon('refresh')}<span>Comme ${dayWord(l.date)}<br><span class="subtle">${esc(l.names.slice(0, 3).join(', '))}${l.names.length > 3 ? '…' : ''}</span></span></button>`;
+}
+async function again(from, slots) {
+  const src = await getDay(from); const plan = awake(await getWeekPlan(date)).days[date] || {}; let undo; const at = date;
+  await updateDay(at, (x) => { undo = Again.repeat(x, src, slots, { uid, planned: (s) => !!plan[s] }); });
+  toast(slots.length > 1 ? 'Journée reprise' : 'Repas repris', 'check', { label: 'Annuler', run: async () => { await updateDay(at, (x) => Again.cancel(x, undo)); app.refresh(); } }); app.refresh();
+}
 function slotBlock(slot, day, dp) {
   const s = I.slotIntake(day, slot); const m = day.meals?.[slot]; const p = dp?.[slot]; const planned = !m && p?.r && R[p.r];
   return sec(LONG[slot], `<div class="list">${s.items.filter((x) => !x.dessert).map((x) => itemRow(slot, x)).join('')}
-    ${s.unknown || (m?.status && !m.nut && !R[m.r] && !m.size) ? `<div class="fd-ask"><div class="nm">${esc(m.text || 'Mangé, sans détail')}</div><p class="hint" style="margin:3px 0 var(--sp-3)">Pas de détail à donner si tu n’en as pas envie. Une idée de la taille suffit :</p><div class="chips wrap">${sizeChips(slot)}</div></div>` : ''}
+    ${s.unknown || (m?.status && !m.again && !m.nut && !R[m.r] && !m.size) ? `<div class="fd-ask"><div class="nm">${esc(m.text || 'Mangé, sans détail')}</div><p class="hint" style="margin:3px 0 var(--sp-3)">Pas de détail à donner si tu n’en as pas envie. Une idée de la taille suffit :</p><div class="chips wrap">${sizeChips(slot)}</div></div>` : ''}
     ${planned ? plannedRow(slot, planned) : ''}</div>
     ${!s.items.length && !planned && !m ? '<p class="empty" style="padding:0 0 var(--sp-1)">Rien de noté.</p>' : ''}
+    ${againRow(slot, day)}
     ${dessertPart(slot, day, dp, s.items.filter((x) => x.dessert))}
     ${shown.on && s.items.length ? `<div class="fd-sum"><b>Total du repas</b><span class="num"><b>${s.items.every((x) => x.how === 'g') ? kcal1(s.kcal) : `env. ${kc(s.kcal)}`}</b>${s.items.some((x) => x.rough) ? '' : `<br><span class="subtle">${g0(s.prot)} de protéines, ${g0(s.carb)} de glucides, ${g0(s.fat)} de lipides</span>`}</span></div>` : ''}
     ${day.foodNotes?.[slot] ? `<button class="fd-note" data-a="fdNote" data-s="${slot}">${icon('edit')}<span>${esc(day.foodNotes[slot])}</span></button>` : s.items.length || m ? `<button class="txt-btn" data-a="fdNote" data-s="${slot}">${icon('edit')} Ajouter une note</button>` : ''}${slot !== 'drink' && (s.items.length || m) ? feltRow(slot, day.felt?.[slot]) : ''}`, { cls: 'fd-slot', link: `<button class="link" data-a="fdAdd" data-s="${slot}">${icon('plus')} Ajouter</button>` });
@@ -65,7 +78,7 @@ const sizeChips = (slot) => Object.entries(I.SIZES).map(([k, v]) => `<button cla
 export async function journalView(id) {
   const t = today(); if (seen !== t) { date = t; seen = t; } if (/^\d{4}-\d\d-\d\d$/.test(id || '') && id <= t && shown.asked !== id) { date = id; } shown.asked = id; if (!date || date > t) date = t;
   const [day, days, plan, need] = await Promise.all([getDay(date), allDays(), getWeekPlan(date), needsNow()]);
-  const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day }; const quiet = need.held || paused('suivi', date); const target = on && !quiet ? need.target : null; const tot = I.dayIntake(day);
+  const on = numbersOn() && need.status !== 'none'; shown = { ...shown, on, day, days }; const quiet = need.held || paused('suivi', date); const target = on && !quiet ? need.target : null; const tot = I.dayIntake(day);
   const msg = on && !quiet ? message(tot, target, date === t, need.e?.bmr) : ''; const water = day.water || 0; const goal = state.profile.waterGoalGlasses || 6;
   const coach = date === t && !quiet ? (await coachNow({ days })).food : null; const fv = Math.floor(tot.fv / 80 + 0.25); const back = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)); const map = Object.fromEntries(days.map((d) => [d.id, d]));
   const rows = back.map((d) => { const x = map[d] && I.dayIntake(map[d]); return { x: d, y: x && x.mains >= 2 && !x.unknown ? x.kcal : null, full: x?.mains === 3 && !x.unknown, hi: x?.hi }; });
@@ -81,6 +94,7 @@ export async function journalView(id) {
       ${target ? `${rangeBar(Math.round(tot.kcal / 10) * 10, target.lo, target.hi, `Environ ${n10(tot.kcal)} kilocalories notées, repère ${target.lo} à ${target.hi}`)}
         ${line('Objectif choisi', `${n0(target.lo)} à ${n0(target.hi)} kcal`, GOALS[need.goal].label)}${line('Besoins estimés', `${n0(need.e.lo)} à ${n0(need.e.hi)} kcal`, 'Ce que ton corps dépense par jour')}${line('Différence', ...gap)}<p class="hint" style="margin:var(--sp-2) 0 0">La différence est une indication : rien à finir, rien à économiser.</p>` : ''}
       <p class="hint" style="margin:var(--sp-3) 0 0">${I.LEVELS[tot.level] || ''} : entre ${tot.lo.toLocaleString('fr-FR')} et ${tot.hi.toLocaleString('fr-FR')} kcal.</p>` : `<p class="muted">Rien de noté pour ce jour. ${target ? `Ton repère : ${target.lo.toLocaleString('fr-FR')} à ${target.hi.toLocaleString('fr-FR')} kcal.` : ''}</p>`) : ''}
+    ${!tot.count && map[addDays(date, -1)] && Again.daySlots(day, map[addDays(date, -1)]).length > 1 ? `<button class="btn secondary small" style="margin-top:var(--sp-3)" data-a="fdAgainDay">${icon('refresh')} Toute la journée comme ${dayWord(addDays(date, -1))}</button>` : ''}
     ${msg ? `<p class="note sage" style="margin-top:var(--sp-4)"><span>${msg}</span></p>` : ''}
     ${coach && coach.level === 'more' ? `<div class="note sage" style="margin-top:var(--sp-3)">${icon(coach.tips[0].icon)}<div><b>${esc(coach.tips[0].title)}.</b> ${esc(coach.tips[0].text)}${on && coach.margin ? ` Environ ${coach.margin} kcal de plus que ton repère restent tout à fait raisonnables aujourd’hui.` : ''}<br><a class="txt-btn" href="#/coach">Mes idées de repas</a></div></div>` : ''}
     ${low ? `<p class="note" style="margin-top:var(--sp-3)">${icon('info')}<span>Plusieurs jours récents sont notés sous ce que ton corps dépense au repos. S’il manque des notes, tout va bien. Sinon, mange davantage, et parles-en à un médecin ou à un diététicien si c’est difficile.</span></p>` : ''}
@@ -169,6 +183,8 @@ export const foodActions = {
   fdShift(el) { date = addDays(date, Number(el.dataset.d)); if (date > today()) date = today(); app.refresh(); },
   fdGo(el) { date = el.dataset.d; app.refresh(); window.scrollTo(0, 0); },
   fdAdd: (el) => addSheet(el.dataset.s),
+  fdAgain: (el) => again(el.dataset.d, [el.dataset.s]),
+  async fdAgainDay() { const y = addDays(date, -1); await again(y, Again.daySlots(shown.day, await getDay(y))); },
   fdFelt: (el) => feltSheet(date, el.dataset.s, LONG[el.dataset.s], shown.day, () => app.refresh()),
   fdCal: async () => calendarSheet(await allDays()),
   fdNote(el) { const s = el.dataset.s; const sheet = openSheet({ title: `Note : ${LONG[s].toLowerCase()}`, body: `<textarea class="input" id="fd-t" rows="4" maxlength="500" aria-label="Note" placeholder="Avec qui, où, ta faim, ce que tu veux retenir…">${esc(shown.day.foodNotes?.[s] || '')}</textarea><button class="btn block" style="margin-top:var(--sp-3)" data-a="ok">Enregistrer</button>`, actions: {

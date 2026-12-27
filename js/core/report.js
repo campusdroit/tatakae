@@ -39,7 +39,7 @@ export function firstNote(days, workouts, t = today()) {
   return [...days.filter(isUsed).map((d) => d.id), ...workouts.map((w) => w.date)].filter((d) => d <= t).sort()[0] || null;
 }
 
-function period(from, to, { days, workouts, habits, profile }) {
+export function period(from, to, { days, workouts, habits, profile }) {
   const inside = (d) => d >= from && d <= to; const ds = days.filter((d) => inside(d.id)); const ws = workouts.filter((w) => inside(w.date));
   const mean = (k) => { const v = series(ds, k, from).map((x) => x.y); return v.length >= 4 ? v.reduce((a, b) => a + b, 0) / v.length : null; }; // moins de 4 notes : pas de moyenne
   return {

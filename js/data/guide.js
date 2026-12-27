@@ -6,7 +6,7 @@
 export const VISIT = [
   ['accueil', 'L’accueil, ta journée', 'Commence toujours ici : tout ce qui compte aujourd’hui.', '@salut', 'accueil', [
     ['play', 'Ta séance du jour', 'Touche « Commencer », ou « Changer » si elle ne te va pas.'],
-    ['bowl', 'Tes repas', 'Le menu du jour, à cocher avec « Mangé » si tu veux.'],
+    ['bowl', 'Ton prochain repas', 'Le reste de la journée se déplie juste en dessous.'],
     ['drop', 'L’eau et l’humeur', 'Un geste suffit pour les noter.']]],
   ['sport', 'Sport, pour bouger', 'Chez toi, en salle ou dehors. Tu choisis.', '@allez', 'sport', [
     ['dumbbell', 'Des séances guidées', 'Chaque exercice est montré, avec les temps de repos.'],
@@ -38,6 +38,7 @@ export const VISIT = [
 export const GUIDE = [
   { id: 'debut', title: 'Premiers pas', icon: 'sun', tone: 'sun', items: [
     { q: 'Que faire chaque jour ?', steps: ['Ouvre l’accueil et regarde ta séance et tes repas.', 'Note l’eau et ton humeur, si tu veux.', 'Fais ta séance, ou choisis-en une plus courte.'], to: 'accueil', go: 'Ouvrir l’accueil', tip: 'Rien n’est obligatoire. Un jour sans rien noter ne fait rien perdre.' },
+    { q: 'Retrouver quelque chose', steps: ['Touche la loupe en haut de l’écran.', 'Écris un mot : une recette, un exercice, un réglage…', 'Touche le résultat pour l’ouvrir.'], to: 'recherche', go: 'Ouvrir la recherche', tip: 'Sur Mac, la touche Commande avec K ouvre aussi la recherche.' },
     { q: 'Mettre TATAKAE sur mon écran d’accueil', steps: ['Sur iPhone ou iPad, ouvre le site dans Safari.', 'Touche Partager, puis « Sur l’écran d’accueil ».', 'Ouvre ensuite l’app depuis son icône.'], tip: 'Une fois installée, elle s’ouvre aussi sans Internet. Les vidéos et les nouvelles cartes ont besoin du réseau.' },
     { q: 'Changer mes réponses du début', steps: ['Ouvre Réglages, puis « Mes préférences ».', 'Touche la ligne à changer.', 'Enregistre : le reste ne bouge pas.'], to: 'reglages/preferences', go: 'Ouvrir mes préférences' },
     { q: 'Personnaliser mon compagnon', steps: ['Ouvre Réglages, puis « Mon avatar ».', 'Choisis la coiffure, le teint et la tenue.'], to: 'reglages/avatar', go: 'Ouvrir mon avatar' },
@@ -46,6 +47,7 @@ export const GUIDE = [
     { q: 'Suivre mon programme', steps: ['Réponds à quelques questions : ton but, ton niveau, tes jours.', 'Ta séance du jour arrive sur l’accueil.', 'Une étape te convient ? Tu décides quand passer à la suivante.'], to: 'programme', go: 'Ouvrir mon programme', more: ['programme/semaine', 'programme/progres', 'programme/nutrition', 'programme/reglages'] },
     { q: 'Faire une séance guidée', steps: ['Dans Sport, choisis une séance et touche « Commencer ».', 'Suis le personnage, puis le repos.', 'Utilise « Pause », « Passer » ou « Remplacer » quand tu en as besoin.'], to: 'sport', go: 'Ouvrir Sport' },
     { q: 'Créer ma propre séance', steps: ['Ouvre « Mes séances », puis « Créer une séance ».', 'Ajoute tes exercices, séries et repos.', 'Ou touche « M’en proposer une ».'], to: 'sport/mes-seances', go: 'Ouvrir mes séances' },
+    { q: 'Enchaîner deux exercices (superset)', steps: ['Ouvre une de tes séances, puis touche « Faire un superset ».', 'Touche « Enchaîner ces deux-là » entre deux exercices.', 'Pendant la séance, le repos arrive à la fin du tour.'], to: 'sport/mes-seances', go: 'Ouvrir mes séances', tip: 'Pour des séries plus légères avant la première : touche l’exercice, puis « Séries d’échauffement ».' },
     { q: 'Apprendre à courir', steps: ['Ouvre « Courir », puis « Créer mon programme ».', 'Choisis ton objectif et tes jours.', 'La course alterne avec la marche au début.'], to: 'sport/course', go: 'Ouvrir Courir', tip: 'Une semaine manquée ne se rattrape pas : tu reprends là où tu en es.' },
     { q: 'Enregistrer une sortie sur la carte', steps: ['Ouvre « Mes parcours ».', 'Choisis course, marche ou randonnée, et accepte la localisation.', 'À la fin, tu retrouves distance, durée et tracé.'], to: 'parcours', go: 'Ouvrir mes parcours', tip: 'Dans la version web, garde l’écran allumé pendant la sortie. Tes trajets restent sur cet appareil.' },
     { q: 'Marcher', steps: ['Choisis la marche japonaise, tranquille, dynamique ou libre.', 'L’app te dit quand accélérer et quand ralentir.'], to: 'sport/marche', go: 'Ouvrir Marcher', tip: 'Une marche sur tapis se note aussi ici.' },
@@ -59,27 +61,31 @@ export const GUIDE = [
   { id: 'nutrition', title: 'Manger', icon: 'food', tone: 'sage', items: [
     { q: 'Changer un repas ou toute la semaine', steps: ['Ouvre le planning.', 'Touche un repas pour en choisir un autre.', 'Indique aussi les jours où tu manges au CROUS.'], to: 'nutrition/planning', go: 'Ouvrir le planning', more: ['nutrition'] },
     { q: 'Changer une recette', steps: ['Ouvre une recette et touche un ingrédient pour le doser, le remplacer ou le retirer.', 'Touche « Ajouter un ingrédient » ou « Changer de sauce » : les valeurs se recalculent.', 'Touche « Enregistrer ma version » pour la garder dans « Mes plats ».'], to: 'nutrition/recettes', go: 'Ouvrir les recettes', tip: 'La recette d’origine ne change pas. Les conseils de cuisson de tes changements s’affichent sous les ingrédients.' },
+    { q: 'Télécharger une recette en PDF', steps: ['Ouvre la recette et règle les portions.', 'Touche « Télécharger en PDF ».', 'Enregistre le fichier, imprime-le ou envoie-le.'], to: 'nutrition/recettes', go: 'Ouvrir les recettes', tip: 'Si tu as modifié des ingrédients, le PDF contient ta version.' },
     { q: 'Trouver une recette', steps: ['Cherche un plat ou un ingrédient, ou choisis une catégorie.', 'Dans une catégorie, touche « Filtrer » : temps, budget, protéines, régime, placards.', 'Ouvre la recette pour les étapes et les quantités.'], to: 'nutrition/recettes', go: 'Ouvrir les recettes', tip: 'Seules les recettes adaptées à ton matériel, ton régime et tes allergies sont proposées. L’app ne garantit pas l’absence de traces.' },
     { q: 'J’ai une envie précise', steps: ['Écris ton envie avec tes mots.', 'Règle le temps, le budget et les portions si besoin.'], to: 'nutrition/envies', go: 'Écrire mon envie' },
     { q: 'Je n’ai pas envie de cuisiner', steps: ['Ouvre le plan B : des idées en moins de dix minutes.'], to: 'nutrition/planb', go: 'Ouvrir le plan B' },
     { q: 'Faire mes courses', steps: ['Ta liste vient de tes menus.', 'Coche ce que tu achètes.', 'Indique ce que tu as déjà pour ne pas le racheter.'], to: 'nutrition/courses', go: 'Ouvrir les courses', tip: 'Les prix sont des estimations. Un prix inconnu est affiché comme tel.', more: ['nutrition/epicerie'] },
     { q: 'Tenir un budget', steps: ['Indique ton budget du mois.', 'Touche « Préparer mes courses du mois ».', 'Note tes achats pour suivre ce qu’il reste.'], to: 'nutrition/budget', go: 'Préparer mon mois', more: ['nutrition/achats', 'nutrition/depenses'] },
     { q: 'Noter ce que je mange', steps: ['Touche « Mangé » pour un repas du menu.', 'Ou « Ajouter » pour chercher un aliment.', 'Mets un poids, ou une portion à peu près.'], to: 'nutrition/journal', go: 'Ouvrir mon suivi', tip: 'Le suivi est facultatif, et marche aussi sans afficher les calories.', more: ['nutrition/historique', 'nutrition/aliments', 'nutrition/portions'] },
+    { q: 'Reprendre un repas déjà noté', steps: ['Ouvre ton suivi alimentaire.', 'Sous un repas vide, touche « Comme hier ».', 'Une erreur ? Touche « Annuler » tout de suite après.'], to: 'nutrition/journal', go: 'Ouvrir mon suivi', tip: 'Seuls les repas encore vides sont remplis, avec les valeurs notées ce jour-là.' },
     { q: 'Créer mes propres plats', steps: ['Ouvre « Mes plats » et ajoute tes ingrédients.', 'Place ensuite ton plat dans tes menus.'], to: 'nutrition/plats', go: 'Ouvrir mes plats' },
     { q: 'Comprendre mes besoins', steps: ['Ton âge, ta taille et ton poids donnent une fourchette.', 'Tu choisis d’afficher ou non les calories.'], to: 'nutrition/besoins', go: 'Ouvrir mes besoins', tip: 'C’est une estimation, pas une règle à suivre au chiffre près.' },
     { q: 'Faut-il des compléments ?', steps: ['Regarde d’abord ce que tes repas apportent déjà.', 'Chaque fiche dit ce qui est utile ou non, avec ses sources.'], to: 'nutrition/complements', go: 'Ouvrir les compléments' },
   ] },
   { id: 'progres', title: 'Suivre mes progrès', icon: 'progress', tone: 'sun', items: [
     { q: 'Lire mes progrès', steps: ['L’aperçu réunit séances, records et badges.', 'Le bilan du mois compare les mêmes jours du mois d’avant.', 'Les tendances montrent tes courbes.'], to: 'progres', go: 'Ouvrir Progrès', more: ['progres/vue', 'progres/bilan', 'progres/tendances'] },
+    { q: 'Faire le point sur ma semaine', steps: ['Le dimanche et le lundi, le bilan t’attend sur l’accueil.', 'Il montre ce que tu as fait, puis une seule idée.', 'Tu acceptes l’idée, ou tu gardes ton rythme.'], to: 'progres/semaine', go: 'Ouvrir le bilan' },
     { q: 'Noter mon poids', steps: ['Ajoute un relevé quand tu veux.', 'Regarde la tendance plutôt que le chiffre du jour.'], to: 'progres/poids', go: 'Ouvrir Poids', when: 'weight' },
     { q: 'Prendre mes mesures ou une photo', steps: ['Une fois par mois suffit.', 'Mesure toujours au même endroit.', 'Pour les photos : même lumière et même tenue.'], to: 'progres/mesures', go: 'Ouvrir Mesures', tip: 'Les photos restent sur cet appareil.', more: ['progres/photos'] },
-    { q: 'Choisir mes petites habitudes', steps: ['Coche-les sur l’accueil.', 'Touche « Modifier » pour changer la liste.'], to: 'progres/habitudes', go: 'Voir mes habitudes' },
+    { q: 'Choisir mes petites habitudes', steps: ['Sur l’accueil, ouvre « Petites habitudes » et coche-les.', 'Touche « Modifier la liste » pour la changer.'], to: 'progres/habitudes', go: 'Voir mes habitudes' },
   ] },
   { id: 'bien-etre', title: 'Me sentir bien', icon: 'heart', tone: 'plum', items: [
-    { q: 'Noter comment je me sens', steps: ['Touche une valeur : humeur, énergie, sommeil, stress.', 'Laisse vide ce qui ne te parle pas.', 'Ton coach s’en sert pour adapter sa proposition.'], to: 'bien-etre', go: 'Ouvrir Bien-être' },
+    { q: 'Noter comment je me sens', steps: ['Touche une valeur : humeur, énergie, sommeil.', 'Ouvre une ligne pour le reste : stress, corps, cycle.', 'Ton coach s’en sert pour adapter sa proposition.'], to: 'bien-etre', go: 'Ouvrir Bien-être' },
     { q: 'Suivre mon cycle', steps: ['Note le premier jour de tes règles dans le calendrier.', 'Les estimations arrivent avec le temps.'], to: 'coach/cycle', go: 'Ouvrir mon cycle', tip: 'Facultatif. Ces dates ne servent ni à éviter ni à prévoir une grossesse.', when: 'cycle' },
     { q: 'Comprendre mon corps', steps: ['Cherche un mot ou choisis un thème.', 'Le détail et les sources sont en bas de chaque fiche.'], to: 'bien-etre/comprendre', go: 'Ouvrir les fiches' },
     { q: 'Me détendre quelques minutes', steps: ['Choisis une routine : ventre, visage, jambes, respiration.', 'Laisse-toi guider étape par étape.'], to: 'bien-etre/soins', go: 'Ouvrir Body Wellness' },
+    { q: 'Respirer avec le soleil', steps: ['Choisis un rythme et une durée, puis « Commencer ».', 'Le soleil monte : inspire. Il descend : expire.', 'Arrête quand tu veux.'], to: 'bien-etre/respirer', go: 'Ouvrir Respirer', tip: 'Vertiges ou picotements : reviens à ton souffle normal.' },
     { q: 'Savoir quand consulter', steps: ['Cette page rassemble les signes à ne pas laisser traîner.'], to: 'bien-etre/alertes', go: 'Voir les signes d’alerte', tip: 'TATAKAE donne des conseils généraux et ne remplace pas un médecin.' },
   ] },
   { id: 'reglages', title: 'Régler et protéger', icon: 'settings', tone: 'sky', items: [

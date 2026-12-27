@@ -26,7 +26,7 @@ export function backupDue(days, workouts) {
 export const snoozeBackup = () => saveBackup({ later: today() });
 const done = async () => { await saveBackup({ at: today(), later: null }); };
 
-function download(file) {
+export function download(file) {
   const url = URL.createObjectURL(file); const a = document.createElement('a');
   a.href = url; a.download = file.name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);

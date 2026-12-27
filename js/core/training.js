@@ -71,7 +71,7 @@ export function ownedKg(p = state.profile) {
   if (Array.isArray(p.dumbbells)) return p.dumbbells;
   return [...new Set((String(p.dumbbellKg || '').match(/\d+(?:[.,]\d+)?/g) || []).map((n) => Number(n.replace(',', '.'))).filter((n) => n > 0 && n <= 100))].sort((a, b) => a - b);
 }
-const homeSet = (e, place) => (mainGear(e) === 'haltères' && place !== 'salle' && ownedKg().length ? ownedKg() : null);
+export const homeSet = (e, place) => (mainGear(e) === 'haltères' && place !== 'salle' && ownedKg().length ? ownedKg() : null);
 // Charge suivante (sens 1) ou précédente (−1) ; null : rien de plus lourd ou de plus léger sous la main
 export function nudge(e, kg, dir, place = 'maison') {
   const own = homeSet(e, place); const st = step(e);
@@ -157,7 +157,9 @@ export function paramText(i) {
   return `${i.sets} × ${n}${i.kg ? ` à ${kgText(i.kg)}` : ''}`;
 }
 export function minutesOf(items) {
-  const s = items.reduce((t, i) => t + i.sets * (i.mode === 'reps' ? i.reps * 3.5 + 10 : i.sec + 8) + (i.sets - 1) * i.rest + (i.restNext || 0), 0);
+  // Dans un superset, un seul repos par tour, celui du dernier exercice ; une série d'échauffement compte environ une minute
+  const inside = (k) => !!items[k].ss && items[k + 1]?.ss === items[k].ss;
+  const s = items.reduce((t, i, k) => t + i.sets * (i.mode === 'reps' ? i.reps * 3.5 + 10 : i.sec + 8) + (inside(k) ? 0 : (i.sets - 1) * i.rest + (i.restNext || 0)) + (i.mode === 'reps' ? (i.ramp || 0) * 60 : 0), 0);
   return Math.max(1, Math.round(s / 60));
 }
 
@@ -267,7 +269,7 @@ export function alternatives(id, { place = null, filter = 'tout', reason = null,
 // Garde séries et repos ; la charge n'est jamais reprise d'un autre mouvement.
 export function carryOver(item, newId, workouts, reason = null) {
   const e = EX[newId]; const d = defaults(newId); const known = lastKg(newId, workouts);
-  const out = { ...d, uid: item.uid, sets: d.mode === 'cardio' ? 1 : item.mode === 'cardio' ? d.sets : item.sets, rest: item.mode === 'cardio' ? d.rest : item.rest, restNext: item.restNext, note: '' };
+  const out = { ...d, uid: item.uid, sets: d.mode === 'cardio' ? 1 : item.mode === 'cardio' ? d.sets : item.sets, rest: item.mode === 'cardio' ? d.rest : item.rest, restNext: item.restNext, note: '', ...(item.ss && d.mode !== 'cardio' ? { ss: item.ss } : {}), ...(item.ramp && d.mode === 'reps' && isLoaded(e) ? { ramp: item.ramp } : {}) };
   if (d.mode === item.mode && d.mode === 'reps') { out.reps = isLoaded(e) || item.reps >= 12 ? item.reps : 12; out.repsMax = Math.max(out.reps, isLoaded(e) ? item.repsMax || 0 : 15); }
   if (d.mode === item.mode && d.mode !== 'reps') out.sec = item.sec;
   // cardio long remplacé par un mouvement court : intervalles d'une minute

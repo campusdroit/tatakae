@@ -19,6 +19,7 @@ const P = {
   user: '<circle class="t" cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.3 7.5-5.3s6.2 1.7 7.5 5.3"/>',
   right: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
   left: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
+  search: '<circle class="t" cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.7 4.7"/>',
   filter: '<path d="M4 7.5h9M18 7.5h2M4 16.5h2M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.5"/><circle cx="8.5" cy="16.5" r="2.5"/>',
   up: '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>',
   down: '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>',
