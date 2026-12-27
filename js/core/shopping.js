@@ -292,6 +292,9 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
   if (!pools.lunch.length) return null;
   // Trop cher : on pioche plus souvent dans le tiers le moins coûteux, sinon un petit budget se cherche au hasard
   const low = Object.fromEntries(SLOTS.map((s) => [s, pools[s].map((r) => { const c = portionCost(r, cx); return [c.cost + c.unknown, r]; }).sort((a, b) => a[0] - b[0]).slice(0, Math.max(6, Math.ceil(pools[s].length / 3))).map((x) => x[1])]));
+  // Une fois sur deux, la recette qui finit le mieux les paquets déjà prévus : dans une grande bibliothèque, le hasard seul les trouve trop rarement
+  const fresh = (r) => parts(r).filter((x) => x.id && !x.opt && ING[x.id].a !== 'placard').map((x) => x.key);
+  const thrifty = (p, s) => { const have = new Set(dates.flatMap((d) => SLOTS.map((k) => p.days[d][k]?.r).filter((id) => id && R[id] && !R[id].dish)).flatMap((id) => fresh(R[id]))); let top = null; let few = 99; for (let j = 0; j < 8; j++) { const c = any(low[s]); if (!c) break; const n = fresh(c).filter((k) => !have.has(k)).length; if (n < few) { few = n; top = c; } } return top; };
 
   for (const d of dates) p0.days[d] ||= {}; // les repas au CROUS ou dehors sont déjà dans les menus : on n'y touche pas
   // Cases à recomposer : tout en mode « fresh », sinon seulement les restes dont le plat n'existe plus
@@ -329,13 +332,15 @@ export function propose({ plan, dates, weekDates, budget, cx: cx0, profile, sett
     x += over(cooked, lim) * 1.6; // viande, charcuterie, détour en épicerie : repères souples
     return { x, t };
   };
-  let cur = p0; let sc = score(cur); let best = cur; let bs = sc; const start = now(); let i = 0; const N = 5000; const ROUNDS = 4;
+  let cur = p0; let sc = score(cur); let best = cur; let bs = sc; const start = now(); let i = 0; const N = 5000; const ROUNDS = 4; let strict = false;
   for (; i < N * ROUNDS && slots.length && now() - start < ms; i++) {
-    if (i && i % N === 0) {
-      if (i === N * (ROUNDS - 1)) { if (costOf(bs.t) <= budget) break; weight = 14; bs = score(best); }
+    // La passe stricte part aussi au temps : un appareil lent n'atteint pas toujours le nombre d'essais
+    const late = !strict && now() - start > ms * 0.65 && costOf(bs.t) > budget;
+    if (late || (i && i % N === 0)) {
+      if (late || (!strict && i === N * (ROUNDS - 1))) { if (costOf(bs.t) <= budget) break; strict = true; weight = 14; bs = score(best); }
       cur = best; sc = bs;
     } // nouvelle passe depuis le meilleur menu trouvé
-    const [d, s] = any(slots); const r = any(costOf(sc.t) > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N) ? low[s] : pools[s]); if (!r) continue;
+    const [d, s] = any(slots); const tight = costOf(sc.t) > budget && rnd() < 0.55 + 0.1 * Math.floor(i / N); const r = tight && rnd() < 0.5 ? thrifty(cur, s) : any(tight ? low[s] : pools[s]); if (!r) continue;
     const p = copy(cur); const small = !MAIN.includes(s);
     // Petits-déjeuners et collations : reprendre le même plusieurs jours finit les paquets
     if (small && rnd() < 0.2) slots.forEach(([d2, s2]) => { if (s2 === s && rnd() < 0.7) p.days[d2][s] = { r: r.id }; });

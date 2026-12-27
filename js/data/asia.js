@@ -21,6 +21,12 @@ export const ASIA = {
   sriracha: { also: true, keep: 180, how: 'Au frigo une fois ouverte : plusieurs mois', alt: 'La moitié de harissa, avec un peu de miel et de vinaigre' },
   panko: { also: true, keep: 180, how: 'Au sec, bien fermée : plusieurs mois', alt: 'Du pain sec râpé gros, ou de la chapelure ordinaire : un peu moins croustillant' },
   'pate-curry': { also: true, keep: 30, how: 'Au frigo : environ un mois. Se congèle par cuillerées', alt: '2 c. à café de curry en poudre, avec ail et gingembre' },
+  'pate-curry-verte': { also: true, keep: 30, how: 'Au frigo : environ un mois. Se congèle par cuillerées', alt: 'De la pâte de curry rouge : moins herbacée, tout aussi parfumée' },
+  'nuoc-mam': { also: true, keep: 365, how: 'Au frigo une fois ouvert : un an', alt: 'De la sauce soja avec un filet de citron : goût différent, même rôle salé' },
+  'sauce-huitre': { also: true, keep: 180, how: 'Au frigo une fois ouverte : plusieurs mois', alt: 'Pour 1 c. à soupe : 1 c. à soupe de sauce soja et 1 c. à café de miel' },
+  'nouilles-riz': { also: true, keep: 365, how: 'Au sec : un an, voir la date du paquet', alt: 'Des tagliatelles fines, bien cuites : moins élastiques' },
+  'vermicelles-riz': { also: true, keep: 365, how: 'Au sec : un an, voir la date du paquet', alt: 'Des cheveux d’ange, cuits puis rincés à l’eau froide' },
+  'feuilles-riz': { also: true, keep: 365, how: 'Au sec : un an. Très cassantes, à garder à plat', alt: 'De grandes feuilles de salade à rouler' },
   tofu: { also: true, keep: 3, how: 'Entamé, au frigo dans de l’eau : 3 jours', alt: 'Des œufs ou des pois chiches' },
 };
 // Vendu seulement, ou presque, en épicerie asiatique

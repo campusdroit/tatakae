@@ -2,7 +2,7 @@
 // Table de composition nutritionnelle des aliments Ciqual, Anses (Licence Ouverte).
 // Pour 100 g de partie comestible : [kcal, protéines, glucides, lipides, fibres, sucres, acides gras saturés, sel]
 // en g ; null = non mesuré.
-export const CIQUAL_META = { updated: '2026-12-26', url: 'https://ciqual.anses.fr/' };
+export const CIQUAL_META = { updated: '2026-12-27', url: 'https://ciqual.anses.fr/' };
 export const CIQUAL = {
   'oeuf': [140, 12.8, 0.1, 9.8, 0, 0.1, 2.6, 0.31], // Oeuf cru
   'dinde': [108, 23.7, 0, 1.5, 0, 0, 0.3, 0.28], // Dinde, escalope crue
@@ -129,6 +129,29 @@ export const CIQUAL = {
   'ail-poudre': [346, 16.6, 63.7, 0.7, 9, 2.4, 0.2, 0.15], // Ail séché, poudre
   'oignon-poudre': [355, 8.9, 74.1, 0.5, 9.2, 37.4, 0.1, 0.05], // Oignon, séché
   'aubergine': [22.9, 1, 2.7, 0.2, 3, 2.7, 0, 0.01], // Aubergine, crue
+  'quinoa': [358, 13.2, 58.1, 6.1, 7, null, 0.7, 0.01], // Quinoa, cru
+  'cornichons': [16, 1.1, 0.8, 0, 1.5, 0.6, 0, 1.72], // Cornichon, au vinaigre
+  'oignon-rouge': [35, 1.3, 5.6, 0.4, 2.5, 5.2, 0.1, 0], // Oignon rouge, cru
+  'poireau': [30.4, 1.5, 4.5, 0.3, 1.8, 3.9, 0, 0.05], // Poireau, cru
+  'citron-vert': [39.3, 1.1, 3.1, 0, 4.3, 2.1, 0, 0.01], // Citron vert ou lime, chair sans peau, sans pépins, cru
+  'basilic': [35.2, 3.1, 3.4, 0.6, 1.6, 0.3, 0, 0.01], // Basilic, frais
+  'menthe': [57.6, 3.5, 5.3, 0.8, 7.4, 5.3, 0.2, 0.08], // Menthe, fraîche
+  'persil': [42.5, 3, 4.1, 0.6, 4.3, 0.8, 0.1, 0.59], // Persil, frais
+  'aneth': [48.2, 3.9, 3.9, 1.1, 3.5, 1.2, 0.3, 0.15], // Aneth, frais
+  'ciboulette': [30.8, 2.5, 2.9, 0.5, 2.5, 2.1, 0.1, 0.02], // Ciboule ou ciboulette, fraîche
+  'mascarpone': [369, 6, 3.1, 37, 0, 3, 25.9, 0.13], // Mascarpone
+  'granola': [450, 10, 61.2, 16.5, 6.7, 17.2, 2.6, 0.22], // Muesli croustillant aux fruits à coque et/ou graines uniquement, non enrichi en vitamines et minéraux
+  'pesto': [370, 3.9, 6.6, 35.4, 2.5, 3.2, 4.4, 2.64], // Sauce pesto, préemballée
+  'ananas-boite': [56, 0.2, 12.9, 0, 1.4, 12.8, null, 0], // Ananas au jus d'ananas, appertisé, égoutté
+  'cacahuetes': [635, 22.9, 14.2, 50.8, 8.1, 4.2, 8.6, 1.26], // Cacahuète, grillée, salée
+  'boudoirs': [366, 7.8, 74.5, 3.4, 2.9, 48.8, 1.2, 0.3], // Biscuit sec aux oeufs à la cuillère (cuiller) ou boudoir
+  'petit-beurre': [450, 7.8, 73.4, 13.3, 2.5, 22, 8.6, 1.04], // Biscuit sec petit beurre
+  'petits-pois-surgeles': [77.9, 5.9, 9.5, 0.4, 6.5, 3.8, 0.1, 0.18], // Petits pois, surgelés, crus
+  'pita': [249, 7.5, 48.8, 1.5, 3.7, 2.5, 0.2, 1.2], // Pain pita
+  'vinaigre-balsamique': [91.7, 0.7, 18, 0, 0.8, 18, 0, 0.07], // Vinaigre balsamique
+  'sucre-vanille': [397, 0.1, 98.6, 0.3, 0.4, 97.2, 0.1, 0.01], // Sucre vanillé
+  'nuoc-mam': [81.2, 9.3, 10.9, 0, 0.2, 8.3, 0, 22.2], // Sauce nuoc mâm ou sauce au poisson, préemballée
+  'sauce-huitre': [50.7, 1.4, 10.6, 0.2, 0.3, 0, 0, 6.83], // Sauce d'huître, préemballée
   'paprika': [318, 14.1, 18.8, 12.9, 34.9, 10.3, 2.1, 0.17], // Paprika, poudre
   'cumin': [427, 17.8, 33.7, 22.3, 10.5, 2.2, 1.5, 0.42], // Cumin, graine
   'cannelle': [243, 4, 27.5, 1.2, 53.1, 2.2, 0.3, 0.03], // Cannelle, poudre
@@ -222,7 +245,6 @@ export const CIQUAL = {
   'chips': [532, 6, 51, 32.7, 4.7, 1.5, 2.9, 1.35], // Chips de pommes de terre nature ou aromatisées
   'choco-lait': [550, 7.5, 58.9, 30.8, 2.9, 56.3, 18.7, 0.2], // Chocolat au lait, tablette
   'noix': [709, 13.3, 6.9, 67.3, 6.7, 3, 6.5, 0], // Noix, cerneau, séchée
-  'cacahuetes': [635, 22.9, 14.2, 50.8, 8.1, 4.2, 8.6, 1.26], // Cacahuète, grillée, salée
   'cajou': [632, 15.2, 26.7, 49.5, 3.9, 8, 10.5, 1.15], // Noix de cajou, grillée, salée
   'barre': [379, 5.5, 74.1, 7.1, 3.8, 29.6, 3.4, 0.63], // Barre céréalière aux fruits
   'tarte': [227, 2.5, 32.7, 8.8, 3.3, 20.7, 4.7, 0.31], // Tarte ou tartelette aux pommes
@@ -373,6 +395,29 @@ export const CIQUAL_REF = {
   'ail-poudre': [11023,"Ail séché, poudre"],
   'oignon-poudre': [20180,"Oignon, séché"],
   'aubergine': [20053,"Aubergine, crue"],
+  'quinoa': [9340,"Quinoa, cru"],
+  'cornichons': [11004,"Cornichon, au vinaigre"],
+  'oignon-rouge': [20238,"Oignon rouge, cru"],
+  'poireau': [20039,"Poireau, cru"],
+  'citron-vert': [13067,"Citron vert ou lime, chair sans peau, sans pépins, cru"],
+  'basilic': [11033,"Basilic, frais"],
+  'menthe': [11027,"Menthe, fraîche"],
+  'persil': [11014,"Persil, frais"],
+  'aneth': [11093,"Aneth, frais"],
+  'ciboulette': [11003,"Ciboule ou ciboulette, fraîche"],
+  'mascarpone': [19584,"Mascarpone"],
+  'granola': [32145,"Muesli croustillant aux fruits à coque et/ou graines uniquement, non enrichi en vitamines et minéraux"],
+  'pesto': [11179,"Sauce pesto, préemballée"],
+  'ananas-boite': [13716,"Ananas au jus d'ananas, appertisé, égoutté"],
+  'cacahuetes': [15002,"Cacahuète, grillée, salée"],
+  'boudoirs': [24430,"Biscuit sec aux oeufs à la cuillère (cuiller) ou boudoir"],
+  'petit-beurre': [24015,"Biscuit sec petit beurre"],
+  'petits-pois-surgeles': [20084,"Petits pois, surgelés, crus"],
+  'pita': [7180,"Pain pita"],
+  'vinaigre-balsamique': [11091,"Vinaigre balsamique"],
+  'sucre-vanille': [31044,"Sucre vanillé"],
+  'nuoc-mam': [11194,"Sauce nuoc mâm ou sauce au poisson, préemballée"],
+  'sauce-huitre': [11223,"Sauce d'huître, préemballée"],
   'paprika': [11049,"Paprika, poudre"],
   'cumin': [11042,"Cumin, graine"],
   'cannelle': [11025,"Cannelle, poudre"],
@@ -466,7 +511,6 @@ export const CIQUAL_REF = {
   'chips': [4004,"Chips de pommes de terre nature ou aromatisées"],
   'choco-lait': [31004,"Chocolat au lait, tablette"],
   'noix': [15005,"Noix, cerneau, séchée"],
-  'cacahuetes': [15002,"Cacahuète, grillée, salée"],
   'cajou': [15019,"Noix de cajou, grillée, salée"],
   'barre': [31113,"Barre céréalière aux fruits"],
   'tarte': [23490,"Tarte ou tartelette aux pommes"],

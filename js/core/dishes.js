@@ -25,9 +25,10 @@ export function itemFrom(food, q, u = 'g', id) {
 }
 // Version personnelle d'une recette de l'app : mêmes ingrédients, en grammes, pour `portions` portions
 export function dishFromRecipe(rec, portions, uid) {
+  // b : ligne d'origine dans la recette, pour savoir ce qui a changé (js/core/adapt.js) ; s : fait partie de la sauce
   const k = portions / rec.servings;
-  return { id: `d:${uid()}`, name: `${rec.name}, ma version`, servings: portions, from: rec.id, items: recipeItems(rec).map((x) => ({
-    id: uid(), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.src || null, state: x.v ? stateOf(CIQUAL_REF[tableId(x.id)]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
+  return { id: `d:${uid()}`, name: `${rec.name}, ma version`, servings: portions, from: rec.id, ...(rec.sauce ? { sauce: rec.sauce } : {}), items: recipeItems(rec).map((x, i) => ({
+    id: uid(), b: i, ...(rec.sauce && i >= rec.sauceAt ? { s: true } : {}), f: x.id, name: x.name, q: Math.round(x.g * k * 10) / 10, u: 'g', d: 1, v: x.v ? [...x.v] : null, src: x.src || null, state: x.v ? stateOf(CIQUAL_REF[tableId(x.id)]?.[1] || '') : null, ...(x.fv ? { fv: true } : {}) })) };
 }
 
 // ---------- Menus et courses ----------

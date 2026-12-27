@@ -9,6 +9,12 @@ import { TREATS } from './treats.js';
 import { MEALS } from './meals.js';
 import { ASIE } from './meals-asie.js';
 import { PATATE } from './meals-patate.js';
+import { SALADES } from './meals-salades.js';
+import { ASIE2 } from './meals-asie-2.js';
+import { QUOTIDIEN } from './meals-quotidien.js';
+import { MATIN } from './matin-douceurs.js';
+import { SAUCES } from './sauces.js';
+import { DESC } from './descriptions.js';
 import { DESSERTS } from './desserts.js';
 import { canCook } from './gear.js';
 
@@ -52,7 +58,7 @@ const BASE = [
     ingredients: [[1, 'tasse', 'café', 'epicerie'], [150, 'ml', 'lait', 'frais'], [2, 'morceaux', 'sucre en morceaux', 'epicerie'], [1, '', 'gaufre moelleuse', 'epicerie']],
     steps: ['Prépare le café et chauffe le lait.', 'Mélange-les, sucre, et sers avec la gaufre.'],
     swaps: ['Gaufre → tartine beurrée ou brioche', 'Lait → boisson végétale'],
-    tip: 'Compté pour une gaufre nature de 55 g et 2 morceaux de sucre. Pour changer les quantités, touche « Adapter à ma façon ».',
+    tip: 'Compté pour une gaufre nature de 55 g et 2 morceaux de sucre. Touche un ingrédient pour changer sa quantité.',
   },
   {
     id: 'bol-fb-banane', name: 'Bol fromage blanc, banane & avoine', emoji: '🥣', color: 'sun',
@@ -331,9 +337,14 @@ const PREP = {
 for (const r of [...BASE, ...TREATS]) r.prep = Math.min(r.time, PREP[r.id] ?? r.time);
 
 // `off` : plus jamais proposée ni listée, mais gardée pour les menus et le journal qui la citent déjà
-const ALL = [...BASE, ...MEALS, ...ASIE, ...PATATE, ...TREATS, ...DESSERTS];
+const ALL = [...BASE, ...MEALS, ...ASIE, ...PATATE, ...SALADES, ...ASIE2, ...QUOTIDIEN, ...TREATS, ...MATIN, ...DESSERTS];
+// Sauce maison d'une recette : ses ingrédients s'ajoutent à la fin de la liste (à partir de `sauceAt`), pour le même nombre de portions
+const SAUCE = Object.fromEntries(SAUCES.map((s) => [s.id, s]));
+export const sauceLines = (id, servings) => SAUCE[id].ingredients.map(([q, u, n]) => [(q * servings) / SAUCE[id].servings, u, n]);
+for (const r of ALL) if (!r.desc && DESC[r.id]) r.desc = DESC[r.id];
+for (const r of ALL) if (r.sauce) { r.sauceAt = r.ingredients.length; r.ingredients = [...r.ingredients, ...sauceLines(r.sauce, r.servings)]; }
 export const RECIPES = ALL.filter((r) => !r.off);
-export const R = Object.fromEntries(ALL.map((r) => [r.id, r]));
+export const R = Object.fromEntries([...ALL, ...SAUCES].map((r) => [r.id, r]));
 
 // Fruit frais hors saison : pas proposé ce mois-ci (`date` au format AAAA-MM-JJ)
 export const inSeason = (r, date) => !r.months || !date || r.months.includes(Number(String(date).slice(5, 7)));
@@ -360,5 +371,5 @@ export const isFor = (recipe, profile) => !recipe.off && agrees(recipe, profile)
 export function fmtQty(q, unit) {
   if (!q) return unit || '';
   const n = q === 0.5 ? '½' : q === 0.25 ? '¼' : q === 0.75 ? '¾' : Number.isInteger(q) ? String(q) : q.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-  return unit ? `${n} ${q < 2 ? unit.replace(/^(gousse|spray|tranche|feuille|pincée|tige|carré|pot|boîte)s$/, '$1') : unit}` : n;
+  return unit ? `${n} ${q < 2 ? unit.replace(/^(gousse|spray|tranche|feuille|pincée|tige|carré|pot|boîte)s$/, '$1') : unit.replace(/^(filet|poignée|pot)$/, '$1s')}` : n;
 }

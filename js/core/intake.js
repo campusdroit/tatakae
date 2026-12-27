@@ -23,8 +23,11 @@ export const per100 = (v) => Object.fromEntries(KEYS.map((k, i) => [k, v[i] ?? n
 export const nutOf = (v, g) => scaleNut(per100(v), g / 100);
 
 // Grammes mangeables d'une unité de base, quand ce n'est pas le poids acheté (coquille, peau, jus de conserve)
-const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, pomme: 145, poire: 145, orange: 140, clementine: 55, peche: 135, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9, 'patate-douce-crue': 0.9, aubergine: 280, avocat: 140 };
-export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && !['pomme-de-terre', 'patate-douce-crue', 'ail', 'avocat'].includes(k)) || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais', 'compote'].includes(k)));
+const EDIBLE = { oeuf: 50, banane: 105, citron: 60, courgette: 240, carotte: 95, concombre: 340, poivron: 150, oignon: 100, 'oignon-rouge': 100, poireau: 150, 'citron-vert': 60, pomme: 145, poire: 145, orange: 140, clementine: 55, peche: 135, salade: 300, thon: 100, 'pois-chiches': 250, 'haricots-rouges': 250, 'haricots-blancs': 250, maquereaux: 120, sardines: 95, chou: 850, levure: 11, huile: 0.92, 'huile-olive': 0.92, 'huile-sesame': 0.92, mirin: 1.15, 'pomme-de-terre': 0.9, 'patate-douce-crue': 0.9, aubergine: 280, avocat: 140 };
+export const FV_ING = new Set(Object.keys(ING).filter((k) => (ING[k].a === 'legumes' && !['pomme-de-terre', 'patate-douce-crue', 'ail', 'avocat', 'basilic', 'menthe', 'persil', 'aneth', 'ciboulette'].includes(k)) || ['epinards', 'legumes-surgeles', 'haricots-verts', 'brocoli', 'petits-pois-surgeles', 'fruits-rouges', 'tomates-concassees', 'coulis', 'mais', 'compote', 'ananas-boite', 'tomates-sechees'].includes(k)));
+
+// Grammes mangeables d'une unité de base du catalogue
+export const edible = (id) => EDIBLE[id] ?? (ING[id] ? gramsOf(ING[id]) : 0);
 
 // Même nom, autre aliment : la recette achète des nouilles et des lasagnes sèches, le journal note le plat cuit
 const TABLE = { nouilles: 'nouilles-seches', lasagnes: 'lasagnes-seches' };

@@ -266,6 +266,70 @@ export const NEEDS = {
   'pd-pois-chiches-feta': { v: [
     v(['four', 'plaques'], 'Au four'),
     v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 1: 'Mélange-les avec l’huile, le cumin et le paprika, et cuis 16 à 20 min à 195 °C, en secouant deux fois. En deux fois si besoin.' } })] },
+  // Ajouts du 27/12/2026 : salades, Asie, quotidien, matin et desserts
+  ...Object.fromEntries(['salade-poulet-skyr', 'salade-bigmac', 'salade-cesar', 'salade-kebab', 'salade-tacos', 'salade-pdt-oeufs', 'salade-pates-feta', 'salade-mediterraneenne', 'salade-asiatique-poulet', 'salade-poulet-avocat-mais',
+    'nouilles-coreennes', 'mandu', 'nouilles-poulet-chinoises', 'nouilles-boeuf', 'raviolis-chinois', 'pad-thai', 'bo-bun', 'rouleaux-printemps', 'soupe-pho',
+    'poulet-paprika', 'poulet-tomate-mozza', 'boulettes-tomate', 'riz-cremeux-poulet', 'riz-cremeux-saumon', 'pates-poulet-parmesan', 'pates-saumon-citron', 'pates-pesto-poulet',
+    'wrap-cesar', 'wrap-kebab', 'wrap-boeuf-cheddar', 'wrap-thon-oeuf', 'burger-bigmac', 'tacos-poulet', 'sandwich-poulet-mozza', 'pancakes-proteines', 'wrap-matin', 'creme-dessert-choco'].map((id) => [id, { v: [PAN] }])),
+  ...Object.fromEntries(['salade-saumon-avocat', 'bowl-gochujang', 'poke-saumon', 'poulet-aigre-doux', 'boeuf-oignons', 'riz-cantonais', 'kung-pao', 'curry-rouge-poulet', 'curry-vert', 'poulet-basilic', 'riz-saute-thai', 'poulet-ail-champignons', 'poulet-curry-coco'].map((id) => [id, { v: [PAN], aid: RICE }])),
+  ...Object.fromEntries(['salade-pois-chiches-feta', 'skyr-granola', 'cheesecake-skyr'].map((id) => [id, { v: [NONE] }])),
+  tiramisu: { v: [v([], 'Sans cuisson', { set: { 0: 'Prépare un café bien serré, ou mélange du café soluble à de l’eau chaude, et laisse-le refroidir.' } })] },
+  'salade-poulet-croustillant': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer'], 'À l’air fryer', { set: { 1: 'Badigeonne-les d’huile et cuis 10 à 12 min à 195 °C, sans les empiler, en les retournant à mi-cuisson : bien blanches au centre.' } }),
+    v(['four'], 'Au four', { time: 45, set: { 1: 'Badigeonne-les d’huile, pose-les sur une plaque et cuis 18 à 20 min au four préchauffé à 210 °C, en les retournant à mi-cuisson : bien blanches au centre.' } })] },
+  'salade-quinoa-poulet': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 0: 'Coupe la courgette, le poivron et l’oignon en morceaux de 2 cm. Mélange-les avec l’huile et le cumin, et cuis 13 à 15 min à 190 °C, en secouant deux fois.' } }),
+    v(['plaques'], 'À la poêle', { time: 35, set: { 0: 'Coupe la courgette, le poivron et l’oignon en petits dés. Fais-les dorer 12 min dans l’huile, à feu assez vif, puis ajoute le cumin.' } })] },
+  'poulet-miel-moutarde': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { set: { 0: 'Coupe les pommes de terre en dés de 2 cm et l’oignon en quartiers. Mélange avec l’huile, les herbes et du sel, et cuis 15 min à 190 °C, en secouant une fois.', 2: 'Ajoute les haricots verts encore surgelés, remue, pose le poulet dessus et poursuis 16 à 18 min à 185 °C, en le retournant une fois : son jus doit être clair. En deux fois si le panier est petit.' } }),
+    v(['plaques'], 'Aux plaques', { time: 45, set: { 0: 'Coupe les pommes de terre en dés de 1,5 cm et cuis-les 10 min dans l’eau salée, avec les haricots verts. Égoutte, puis fais-les dorer 10 min à la poêle avec l’huile, l’oignon et les herbes. Réserve.', 2: 'Fais dorer le poulet 6 min par face dans la même poêle, à feu moyen : son jus doit être clair. Le miel colore vite, baisse le feu s’il brunit trop. Remets les légumes.' } })] },
+  'lasagnes-maison': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 80, set: { 4: 'Dans un petit plat haut qui tient dans le panier, couvre de papier aluminium et cuis 25 min à 170 °C, puis 6 à 8 min à découvert : une lame doit traverser les feuilles sans résister.' } })] },
+  'gratin-pdt-poulet': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 50, set: { 4: 'Dans un petit plat qui tient dans le panier, cuis 18 à 20 min à 175 °C : doré dessus, tendre dessous. En deux fois si besoin.' } })] },
+  'hachis-parmentier': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 55, set: { 4: 'Étale la viande dans un petit plat qui tient dans le panier, couvre de purée, strie à la fourchette, parsème d’emmental et cuis 8 à 10 min à 190 °C.' } }),
+    v(['plaques'], 'Sans four', { time: 50, set: { 4: 'Étale la viande dans une grande poêle, couvre de purée et parsème d’emmental. Couvre et laisse fondre 6 min à feu doux : pas de croûte, mais bien fondant.' } })] },
+  'poivrons-farcis': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 55, set: { 4: 'Couvre de papier aluminium bien fixé au plat et cuis 18 min à 180 °C, puis 7 à 8 min à découvert : les poivrons doivent être tendres.' } }),
+    v(['plaques'], 'À la cocotte', { time: 65, set: { 3: 'Farcis les poivrons, pose-les debout et serrés dans une cocotte avec le reste de coulis, 150 ml d’eau et le reste d’huile.', 4: 'Couvre et laisse mijoter 30 à 35 min à feu doux, en arrosant deux fois : les poivrons doivent être tendres.' } })] },
+  'courgettes-farcies': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 0: 'Coupe les courgettes en deux dans la longueur, creuse-les et garde la chair. Huile-les, sale et cuis 8 min à 185 °C.', 3: 'Garnis les courgettes, couvre de mozzarella et de chapelure, et cuis 10 à 12 min à 180 °C. Réchauffe le reste de coulis à part.', 4: 'Couvre la semoule d’eau bouillante salée, 5 min, et égrène-la. Sers avec le coulis chaud.' } })] },
+  'pd-rotie-poulet-skyr': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { set: { 0: 'Coupe les patates douces en quartiers et l’oignon en lamelles. Mélange avec l’huile et le cumin, et cuis 12 min à 190 °C, en secouant une fois.', 1: 'Ajoute les haricots verts encore surgelés et le poulet en gros dés, sale, remue et poursuis 12 à 14 min : le poulet doit être bien blanc au centre. En deux fois si le panier est petit.' } })] },
+  'pdt-croustillantes': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { time: 45, set: { 1: 'Écrase-les une à une avec le fond d’un verre, badigeonne d’huile et cuis 18 à 20 min à 200 °C, en une seule couche : les bords doivent être bruns.' } }),
+    v(['plaques'], 'À la poêle', { time: 45, set: { 1: 'Écrase-les une à une avec le fond d’un verre, puis fais-les dorer 7 à 8 min par face dans l’huile, sans les bouger.' } })] },
+  'wrap-crispy': { v: [
+    v(['plaques'], 'À la poêle'),
+    v(['airfryer'], 'À l’air fryer', { set: { 1: 'Badigeonne-les d’huile et cuis 9 à 11 min à 195 °C, en les retournant à mi-cuisson : bien blanches au centre.', 3: 'Réchauffe les tortillas 30 s dans le panier encore chaud : elles se plient sans casser.' } })] },
+  'burger-poulet': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { time: 45, set: { 0: 'Coupe les pommes de terre en quartiers, mélange avec un tiers de l’huile et du sel, et cuis 20 min à 195 °C, en secouant deux fois.', 3: 'Retire les pommes de terre. Badigeonne le poulet avec le reste d’huile et cuis 12 à 14 min à 190 °C, en le retournant à mi-cuisson : bien blanc au centre.', 4: 'Mélange la sauce. Toaste les pains 2 min dans le panier, puis monte : sauce, chou, poulet, tomate, sauce.' } })] },
+  'toast-avocat-oeuf': { v: [v(['plaques', 'grillepain'], 'Avec un grille-pain'), v(['plaques'], 'Tout aux plaques', { set: { 2: 'Fais griller le pain à la poêle, à sec, 1 à 2 min par face. Étale l’avocat, pose les œufs coupés en deux et ajoute le piment.' } })] },
+  'muffins-oeufs': { v: [
+    v(['four', 'plaques'], 'Au four'),
+    v(['airfryer', 'plaques'], 'À l’air fryer', { set: { 3: 'Huile 6 moules en silicone, remplis-les aux trois quarts et cuis 12 à 14 min à 165 °C : le centre doit être pris.' } })] },
+  'muffins-banane-choco': { v: [
+    v(['four'], 'Au four', { set: { 0: 'Écrase les bananes très mûres à la fourchette. Fais fondre le beurre quelques minutes dans le four pendant qu’il chauffe.' } }),
+    v(['airfryer'], 'À l’air fryer', { time: 45, set: { 0: 'Écrase les bananes très mûres à la fourchette. Fais fondre le beurre 2 min dans un petit moule, à 150 °C.', 3: 'Incorpore le chocolat en morceaux, remplis 8 moules en silicone et cuis-les en deux fois, 13 à 15 min à 160 °C : une lame ressort presque sèche.' } })] },
+  'smoothie-skyr': { v: [v(['mixeur'], 'Avec un mixeur ou un blender')] },
+  'mousse-chocolat': { v: [
+    v(['plaques'], 'Au bain-marie'),
+    v(['microondes'], 'Au micro-ondes', { set: { 0: 'Fais fondre le chocolat au micro-ondes à puissance moyenne, par tranches de 30 s, en remuant à chaque fois. Laisse tiédir 5 min.' } })] },
+  'crumble-fruits': { v: [
+    v(['four'], 'Au four'),
+    v(['airfryer'], 'À l’air fryer', { set: { 3: 'Dans un petit plat qui tient dans le panier, cuis 18 à 22 min à 165 °C : dessus doré, jus qui bouillonne sur les bords. En deux fois si besoin.' } })] },
 };
 
 const kit = (k) => ({ own: k?.own || {}, custom: k?.custom || [] });

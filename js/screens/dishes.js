@@ -9,6 +9,7 @@ import { esc, toast, openSheet, fmtNum, confirmSheet } from '../core/ui.js';
 import { R } from '../data/recipes.js';
 import * as I from '../core/intake.js';
 import { dishTotals, dishFromRecipe, itemFrom, itemNut, portionsFor } from '../core/dishes.js';
+import { notes } from '../core/adapt.js';
 import { loadTable, sourceOf } from '../core/foodbase.js';
 import { uid } from '../core/db.js';
 import { finder, amountSheet, labelSheet, describeSheet, nutTable, kcal1, num, inp, stateTag, isFav, toggleFav, LONG, addEntry, findFood } from './foods.js';
@@ -31,7 +32,7 @@ export function dishesView() {
   return page(banner({ tone: 'butter', back: 'nutrition', title: 'Mes plats', sub: 'Tes propres recettes, calculées à partir de leurs ingrédients.' }), `<div class="split"><div>
     ${sec('', `<a class="btn block" href="#/nutrition/plat/nouveau">${icon('plus')} Créer mon plat</a><button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="dsWords">${icon('chat')} Le décrire avec des mots</button>`)}
     ${sec('Enregistrés', list.length ? `<div class="list">${list.map((d) => { const t = dishTotals(d); return `<a class="list-item" href="#/nutrition/plat/${encodeURIComponent(d.id)}"><span class="thumb coral">${icon('plate')}</span><span class="grow"><span class="nm">${esc(d.name || 'Plat sans nom')}</span><br><span class="subtle">${d.servings} portion${d.servings > 1 ? 's' : ''}${on ? `, ${kcal1(t.one.kcal)} et ${Math.round(t.one.prot)} g de protéines la portion` : ''}${t.missing.length ? ', incomplet' : ''}</span></span>${icon('right', 'chev')}</a>`; }).join('')}</div>` : empty('Aucun plat pour l’instant.', { art: 'bol' }))}</div>
-    <div>${sec('Partir d’une recette', `<p class="muted">Ouvre une recette de l’app et touche « Adapter à ma façon » : ses ingrédients arrivent ici, à toi de les changer.</p><a class="btn secondary block" style="margin-top:var(--sp-3)" href="#/nutrition/recettes">Voir les recettes</a>`)}
+    <div>${sec('Partir d’une recette', `<p class="muted">Ouvre une recette de l’app et touche un ingrédient pour le changer. « Enregistrer ma version » la range ici.</p><a class="btn secondary block" style="margin-top:var(--sp-3)" href="#/nutrition/recettes">Voir les recettes</a>`)}
     ${sec('Bon à savoir', '<p class="muted">Un plat mis au menu ajoute ses ingrédients à ta liste de courses. L’app ne place jamais tes plats à ta place : c’est toi qui choisis le jour.</p>')}</div></div>`);
 }
 
@@ -60,6 +61,7 @@ export function dishView(id, query = {}) {
       <div class="row between"><b>Nombre de portions</b><div class="stepper"><button data-a="dsServ" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${cur.servings}</span><button data-a="dsServ" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>`)}
     ${sec('Ingrédients', `${cur.items.map(itemRow).join('') || empty('Aucun ingrédient pour l’instant.', { art: 'panier', row: true })}
       <button class="btn ${cur.items.length ? 'secondary' : ''} block" style="margin-top:var(--sp-4)" data-a="dsAdd">${icon('plus')} Ajouter un ingrédient</button><button class="txt-btn" data-a="dsWordsHere">${icon('chat')} Décrire avec des mots</button>`, { link: `<b class="num" id="ds-top">${topK()}</b>` })}
+    ${from && cur.items.some((x) => x.b != null) ? sec('Préparer', `${notes(from, cur).map((x) => `<p class="${x.warn ? 'note' : 'muted'}" style="margin:0 0 var(--sp-2)">${x.warn ? icon('info') : ''}<span>${esc(x.text)}</span></p>`).join('')}<a class="txt-btn" href="#/nutrition/recette/${from.id}?p=${Math.min(12, cur.servings)}">Voir les étapes de la recette${icon('right')}</a>`) : ''}
     ${sec('', `<details class="more" style="margin:0;border:0"><summary>Peser le plat terminé, facultatif</summary><p class="muted">Si tu connais le poids du plat une fois cuit, tu pourras noter ta part en grammes.</p><div class="field"><label for="ds-w">Poids du plat terminé (g)</label><input id="ds-w" class="input" inputmode="decimal" autocomplete="off" data-c="dsCooked" value="${esc(inp(cur.cooked))}"></div></details>`)}</div>
     <div>${sec('Valeurs nutritionnelles', `<div id="ds-tot" aria-live="polite">${totals()}</div>`)}
     ${sec('', `${cur.items.length ? `<button class="btn block" data-a="dsEat">${icon('bowl')} Ajouter à mon suivi</button>` : ''}${saved && cur.items.length ? `<button class="btn secondary block" style="margin-top:var(--sp-3)" data-a="planThis" data-id="${cur.id}">${icon('calendar')} Mettre au menu</button>` : ''}
@@ -69,7 +71,7 @@ export function dishView(id, query = {}) {
 const redraw = () => { const el = document.getElementById('ds-tot'); if (el) { el.innerHTML = totals(); document.getElementById('ds-top').textContent = topK(); } };
 function pickIngredient(old) {
   const amount = (food) => amountSheet(food, { start: { q: old?.q ?? (food.ml === 0.92 ? 5 : 100), u: old?.u === 'ml' && food.ml ? 'ml' : 'g' }, okLabel: old ? 'Remplacer' : 'Ajouter au plat', onOk: async (e, { q, u }) => {
-    const x = itemFrom(food, q, u, old?.id || uid()); cur.items = old ? cur.items.map((y) => (y.id === old.id ? x : y)) : [...cur.items, x]; await save(); app.refresh(); } });
+    const x = itemFrom(food, q, u, old?.id || uid()); cur.items = old ? cur.items.map((y) => (y.id === old.id ? { ...x, ...(old.b != null ? { b: old.b } : {}), ...(old.s ? { s: true } : {}) } : y)) : [...cur.items, x]; await save(); app.refresh(); } });
   const f = finder({ id: 'di', dishes: false, recipes: false, focus: true, onFood: (food) => { sheet.close(); amount(food); }, onLabel: (n) => { sheet.close(); labelSheet(n, { onDone: amount }); } });
   const sheet = openSheet({ title: old ? 'Remplacer l’ingrédient' : 'Ajouter un ingrédient', body: f.html, actions: f.actions, changes: f.changes });
 }
@@ -89,6 +91,9 @@ export function dishSheet(dish, { entry, okLabel = 'Ajouter', onOk, onDel, meals
     n: (el) => { g = null; k = Math.max(0.25, Math.min(20, Math.round((k + Number(el.dataset.d)) * 4) / 4)); sheet.update(body); }, slot: (el) => { slot = el.dataset.v; sheet.update(body); },
     ok: async () => { if (meals && !slot) { toast('Choisis d’abord un repas', 'info'); return; } sheet.close(); await onOk(make(), slot); }, del: async () => { sheet.close(); await onDel(); } } });
 }
+
+// Noter un plat dans la journée, depuis n'importe quel écran
+export const eatDish = (dish) => dishSheet(dish, { meals: true, okLabel: 'Ajouter à mon suivi', onOk: async (e, slot) => { await addEntry(today(), slot, e); toast(`Ajouté : ${LONG[slot].toLowerCase()}`); app.refresh(); } });
 
 export const dishActions = {
   dsAdd: () => pickIngredient(null),

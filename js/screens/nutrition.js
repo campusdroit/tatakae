@@ -5,44 +5,44 @@ import { phrase } from '../core/motivation.js';
 import { state, getWeekPlan, savePlan, getDay, updateDay, saveProfile, targetNow, numbersOn } from '../core/state.js';
 import { today, addDays, weekDays, dayShort, longDate, parse } from '../core/dates.js';
 import { icon } from '../core/icons.js';
-import { banner, page, sec, topbar, edge, dash, cell, hub } from '../core/layout.js';
+import { banner, page, sec, dash, cell, hub } from '../core/layout.js';
 import { figure } from '../art/figure.js';
 import { plate, emptyPlate } from '../art/plates.js';
 import { esc, toast, openSheet } from '../core/ui.js';
 import { suitsFood } from '../data/diets.js';
-import { RECIPES, R, SLOTS, BALANCE, fmtQty, isFor, inSeason, usual, DESSERT_OF, MEAL_OF, isAllowed } from '../data/recipes.js';
+import { RECIPES, R, SLOTS, isFor, usual, DESSERT_OF, MEAL_OF } from '../data/recipes.js';
 import { CUISINES } from '../data/cuisines.js';
 import { suggestionsFor } from '../data/planner.js';
+import { CATEGORIES, CAT } from '../data/categories.js';
+import { recipeView, saucesView, recipeActions, keepMine, shown } from './recipe.js';
+import { budgetLevel } from '../core/mix.js';
 import { portionCost, setMeal } from '../core/shopping.js';
 import { purchasesView, monthActions, monthChanges } from './month.js';
 import { shoppingView, composeView, pantryView, asiaView, shoppingActions, shoppingChanges, shoppingMount, context, fillerFor, money } from './shopping.js';
 import { planningView, spendingView, planningActions, planningChanges, outsideSheet, askRegen, mealName, tag } from './planning.js';
-import { recipeNut, eatenMeal, recipeItems, portionWeight, roundG, nutOf, scaleNut, planNut, topUps, r50, extrasOf } from '../core/intake.js';
+import { recipeNut, eatenMeal, planNut, topUps, r50 } from '../core/intake.js';
 import { needsView, energyActions, energyChanges } from './energy.js';
-import { journalView, portionsView, foodActions, foodChanges, sourceHint, kc, eatRecipe } from './food.js';
-import { calcView, calcActions, calcChanges, nutTable, kcal1 } from './foods.js';
-import { dishesView, dishView, dishActions, dishChanges } from './dishes.js';
+import { journalView, portionsView, foodActions, foodChanges, kc, eatRecipe } from './food.js';
+import { calcView, calcActions, calcChanges } from './foods.js';
+import { dishesView, dishView, dishActions, dishChanges, eatDish } from './dishes.js';
 import { historyView, historyActions } from './intakes.js';
-import { ING, resolve, showQty } from '../data/ingredients.js';
 import { cookedItems } from '../core/dishes.js';
 import { cravingsView, gearView, kitchenActions, kitchenChanges } from './kitchen.js';
-import { fit, stepsOf, scaleStep, timeOf, aidsOf, needText, hasInventory, canCook, has, lacking } from '../data/gear.js';
+import { timeOf, hasInventory, canCook, has, lacking } from '../data/gear.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { pauseNote } from './pause.js';
-import { FILTER, REFINE, SORTS, COST_NAME, browse, costOf, costLines } from '../core/library.js';
-import { ASIA, onlyAsia } from '../data/asia.js';
+import { FILTER, REFINE, SORTS, LEVEL, browse, costOf, find, forYou, inCat } from '../core/library.js';
 import { supplementsView, supChanges } from './supplements.js';
 import { app } from '../app.js';
 
 let sel = null;                 // jour sélectionné
 let ahead = false;              // menus de la semaine prochaine
-let portions = 1; let portionsOf = ''; let asked = ''; let way = 0; // portions et mode de cuisson choisies dans la recette ouverte
 const isFav = (id) => (state.profile.favRecipes || []).includes(id);
 let ctx = {};
 
 const many = (n) => `${n} portion${n > 1 ? 's' : ''}`;
-const about = (r, n = r.servings) => (r.dish ? `Ton plat, ${many(n)}` : `${timeOf(r, state.profile.kitchen)} min, ${esc(r.level)}`);
+const about = (r, n = r.servings) => (r.dish ? `Ton plat, ${many(n)}` : `${timeOf(r, state.profile.kitchen)} min, ${LEVEL[r.level] || esc(r.level)}`);
 const recRow = (r, extra = '') => `${plate(r.id)}<span class="grow"><span class="nm">${esc(r.name)}</span><br><span class="subtle num">${about(r)}${extra}</span></span>`;
 const recCard = (r, price = '') => `<a class="rec" href="#/nutrition/recette/${r.id}">${plate(r.id)}${esc(r.name)}<small class="num">${r.cuisine ? `${CUISINES[r.cuisine]}, ` : ''}${timeOf(r, state.profile.kitchen)} min${price ? `, ${price}` : ''}${r.batch ? ', se garde' : ''}</small></a>`;
 
@@ -109,87 +109,47 @@ async function weekView() {
     ]))]))}`);
 }
 
-async function recipeView(id, query = {}) {
-  const r = R[id]; const want = `${id}|${query.p || ''}`;
-  if (r && (portionsOf !== id || asked !== want)) { portionsOf = id; asked = want; way = 0; portions = Math.max(1, Math.min(12, Number(query.p) || r.servings)); }
-  if (!r) return page(banner({ back: 'nutrition', title: 'Recette introuvable' }), '');
-  const cx = await context([], ctx.plan); const pc = costOf(r, cx); const k = portions / r.servings;
-  const f = fit(r, state.profile.kitchen); const ways = f.ok ? f.can : f.all.slice(0, 1); const v = ways[way] || ways[0]; const aids = aidsOf(r, state.profile.kitchen);
-  return `<header class="rec-top">${topbar({ backBtn: 'nutrition' })}<div class="rec-hero">${plate(id, '', { big: true })}</div></header>
-    <div class="wrap"><div class="rec-head"><p class="over num">${times(r, v)}, ${esc(r.level)}, ${many(r.servings)}, env. ${money(pc.cost)} la portion${pc.unknown ? ' (incomplet)' : ''}</p>
-      <h1>${esc(r.name)}</h1>
-      <div class="row wrap" style="gap:var(--sp-2);margin-top:var(--sp-4)">${r.cuisine ? `<span class="tag plum">Cuisine ${CUISINES[r.cuisine].toLowerCase()}</span>` : ''}${r.balance.map((b) => `<span class="tag ${BALANCE[b].color}">${BALANCE[b].label}</span>`).join('')}${r.tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>
-      <button class="btn block" style="margin-top:var(--sp-4);max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
-      <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button> <button class="txt-btn" data-a="recEat" data-id="${r.id}">${icon('bowl')} Je l’ai mangée</button></div>
-      <div class="split">${sec('Ingrédients', `<div class="row between" style="margin-bottom:var(--sp-2)"><b>Portions</b><div class="stepper"><button data-a="portions" data-d="-1" aria-label="Moins">${icon('minus')}</button><span class="val num">${portions}</span><button data-a="portions" data-d="1" aria-label="Plus">${icon('plus')}</button></div></div>${portions > 1 ? `<p class="hint" style="margin:0 0 var(--sp-2)">Au total pour ${many(portions)}, et pour une seule en dessous.</p>` : ''}<ul class="ingredients">${r.ingredients.map(([q, u, n]) => `<li><span class="qty">${esc(fmtQty(q * k, u))}</span><span>${esc(n)}${ingNote(r, n)}${portions > 1 && q ? `<br><span class="hint num">${esc(fmtQty(Math.round((q / r.servings) * 100) / 100, u))} par portion</span>` : ''}</span></li>`).join('')}</ul>${weightBlock(r, portions, v)}${extrasBlock(r)}${asiaNote(r)}<a class="btn secondary block" style="margin-top:var(--sp-4)" href="#/nutrition/plat/nouveau?de=${r.id}&p=${portions}">${icon('edit')} Adapter à ma façon</a>`)}
-      <div>${sec('Coût', costBlock(r, cx, pc, portions))}${numbersOn() ? sec('Valeurs nutritionnelles', nutBlock(r, portions)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 var(--sp-3)"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
-        ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:var(--sp-4)">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}
-        <ol class="steps">${stepsOf(r, v).map((x) => `<li>${esc(scaleStep(x, k))}</li>`).join('')}</ol>${k !== 1 && r.time > 5 ? `<p class="hint">Temps prévus pour ${many(r.servings)}. ${k > 1 ? 'Avec plus de portions, prends un plat ou une poêle plus large et compte quelques minutes de plus.' : 'Avec moins, prends un plat plus petit et surveille la fin de cuisson.'}</p>` : ''}${r.months && !inSeason(r, today()) ? '<p class="hint">Pas de saison en ce moment : l’app ne le propose pas dans tes menus, mais tu peux l’y mettre.</p>' : ''}${v.need.length ? `<p class="hint">Matériel : ${needText(v)}.</p>` : ''}${aids.map((x) => `<p class="note" style="margin:0 0 var(--sp-3)"><span>${esc(x)}</span></p>`).join('')}${r.tip ? `<p class="note sage"><span>${esc(r.tip)}</span></p>` : ''}${r.about ? `<p class="hint" style="margin-top:var(--sp-3)"><b>Par rapport à l’originale.</b> ${esc(r.about)}</p>` : ''}`)}
-      ${r.tags.includes('plaisir') ? `<details class="more"><summary>Compléter le repas, si tu en as envie</summary><p class="muted">${r.kind.includes('meal') ? (r.balance.includes('legumes') ? 'Il y a déjà des légumes. Un fruit après, si tu as encore faim.' : 'Une salade, une tomate ou des légumes surgelés à côté apportent du frais et des fibres.') : 'Un fruit ou un laitage à côté peut compléter.'} C’est une idée, pas une condition : ce plat a toute sa place tel quel.</p></details>` : ''}
-      ${r.swaps?.length ? sec('Il manque quelque chose ?', `<ul class="dots">${r.swaps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`) : ''}</div></div></div>`;
-}
-
-// Garnitures facultatives : une portion de chacune, avec ce qu'elle ajoute. Hors des valeurs de la recette et des courses.
-function extrasBlock(r) {
-  const list = extrasOf(r).filter((x) => suitsFood(x.id, state.profile) && isAllowed({ name: '', ingredients: [[0, '', x.name]] }, state.profile.dislikes)); if (!list.length) return '';
-  const one = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-  return `<h3 style="margin:var(--sp-4) 0 0">Pour finir, si tu veux</h3><p class="hint" style="margin:var(--sp-1) 0 var(--sp-2)">Par portion. En plus des valeurs et des courses de la recette.</p><ul class="ingredients">${list.map((x) => `<li><span class="qty">${esc(fmtQty(x.q, x.u))}</span><span>${esc(x.name)}${x.n && numbersOn() ? `<br><span class="hint num">+ ${kcal1(x.n.kcal)}, protéines ${one(x.n.prot)} g, glucides ${one(x.n.carb)} g, lipides ${one(x.n.fat)} g</span>` : ''}</span></li>`).join('')}</ul>`;
-}
-
-// Le poids du plat entier, en plus de chaque aliment
-function weightBlock(r, count, v) {
-  const w = portionWeight(r); if (!w) return ''; const cooked = v.need.length > 0;
-  return `<div class="line" style="margin-top:var(--sp-3)"><b class="grow">1 portion, en tout</b><b class="num">env. ${roundG(w.g)} g</b></div>${count > 1 ? `<div class="line"><span class="grow">Le plat, ${many(count)}</span><span class="num">env. ${roundG(w.g * count)} g</span></div>` : ''}
-    <p class="hint" style="margin-top:var(--sp-2)">${cooked ? `Poids des ingrédients avant cuisson, sans l’eau ajoutée. Une fois cuit, le plat pèse plus lourd avec des pâtes ou du riz, moins avec de la viande ou des légumes.${count > 1 ? ` Pour servir une portion juste, pèse le plat terminé et divise par ${count}.` : ''}` : 'Somme des ingrédients, sans coquille ni peau.'}${w.missing.length ? ` Non compté : ${esc(w.missing.join(', '))}.` : ''}</p>`;
-}
-
-const times = (r, v) => { const all = v.time || r.time; const prep = Math.min(all, r.prep || all); return all > prep ? `Préparation ${prep} min, ${v.need.length ? 'cuisson' : 'repos'} ${all - prep} min` : `Préparation ${all} min`; };
-const idOf = (r, name) => resolve(name.split(' (')[0]) || resolve(name);
-function ingNote(r, name) { const id = idOf(r, name); const x = [...(r.opt?.includes(id) ? ['facultatif'] : []), ...(onlyAsia(id) ? ['épicerie asiatique'] : [])]; return x.length ? ` <span class="hint">(${x.join(', ')})</span>` : ''; }
-// Produits d'Asie de la recette : conservation et remplacement, sans détour obligatoire
-function asiaNote(r) {
-  const ids = [...new Set(r.ingredients.map(([, , n]) => idOf(r, n)))].filter((id) => ASIA[id]); if (!ids.length) return '';
-  return `<details class="more"><summary>Produits d’Asie : remplacer et conserver</summary>${ids.map((id) => `<p class="muted"><b>${esc(ING[id].n)}.</b> ${ASIA[id].also ? 'Souvent aussi au supermarché. ' : ''}${esc(ASIA[id].how)}. À la place : ${esc(ASIA[id].alt)}.</p>`).join('')}<a class="txt-btn" href="#/nutrition/epicerie">Épicerie asiatique${icon('right')}</a></details>`;
-}
-// Ce qui est vraiment utilisé, et ce qu'il faut payer en magasin si on n'a rien
-function costBlock(r, cx, c, count) {
-  const k = count / r.servings; const rows = costLines(r, cx, k); const pack = rows.reduce((s, x) => s + (x.pack || 0), 0);
-  return `<div class="facts" style="margin:0 0 var(--sp-3)"><div><b class="num">${money(c.cost)}</b><span class="subtle">par portion</span></div><div><b class="num">${money(c.cost * count)}</b><span class="subtle">pour ${many(count)}</span></div></div>
-    ${c.level ? `<span class="tag">${COST_NAME[c.level]}</span>` : ''}${c.unknown ? `<p class="hint">Total incomplet : ${esc(rows.filter((x) => !x.price).map((x) => x.name.toLowerCase()).join(', '))}, prix inconnu.</p>` : ''}
-    <details class="more"><summary>Prix par ingrédient</summary><table class="nut"><thead><tr><th>Ingrédient</th><th>Part utilisée</th><th>À l’achat</th></tr></thead><tbody>${rows.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td class="num">${x.used == null ? 'inconnu' : x.used < 0.005 ? 'moins de 0,01 €' : money(x.used)}</td><td class="num">${x.pack == null ? 'inconnu' : `${money(x.pack)}<br><span class="hint">${esc(showQty(x.buy, x.u))}</span>`}</td></tr>`).join('')}</tbody></table>
-      <p class="hint" style="margin-top:var(--sp-3)">En partant de placards vides, il faudrait environ ${money(pack)} en magasin : le reste des paquets sert à d’autres repas. Prix estimés à partir de relevés réels, pas les prix du jour.</p></details>`;
-}
-
-// Recette entière pour le nombre de portions choisi, une portion, puis le détail par ingrédient
-function nutBlock(r, count) {
-  const n = recipeNut(r.id); const k = count / r.servings; const rows = recipeItems(r);
-  return `${nutTable([[`${count} portion${count > 1 ? 's' : ''}`, scaleNut(n, count)], ...(count > 1 ? [['1 portion', n]] : [])])}
-    ${n.missing.length ? `<p class="note" style="margin-top:var(--sp-3)">${icon('info')}<span>Total incomplet, non compté : ${esc(n.missing.join(', '))}.</span></p>` : ''}
-    <details class="more"><summary>Détail par ingrédient</summary><table class="nut"><thead><tr><th>Ingrédient</th><th>Poids compté</th><th>Énergie</th></tr></thead><tbody>${rows.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td class="num">${x.g ? `${(x.g * k).toLocaleString('fr-FR', { maximumFractionDigits: x.g * k < 10 ? 1 : 0 })} g` : 'inconnu'}</td><td class="num">${x.v ? kcal1(nutOf(x.v, x.g * k).kcal) : 'non compté'}</td></tr>`).join('')}</tbody></table><p class="hint" style="margin-top:var(--sp-3)">Poids mangeable, sans coquille ni peau. Sauf mention « cuit », les aliments sont comptés crus.</p></details>${sourceHint()}`;
-}
-
-// Bibliothèque : un moment, puis des filtres qui se cumulent
-const lib = { moment: 'dinner', on: [], refine: {}, sort: 'mix' };
-const FIRST = { lunch: ['japan', 'korea', 'sweetpot', 'protein', 'quick', 'cheap', 'oven', 'bowl', 'veg', 'ahead', 'fish', 'asia'], dessert: ['simple', 'fruit', 'dairy', 'choco', 'home', 'cheap'], other: ['morning', 'sweet', 'quick', 'cheap', 'treat'] }; FIRST.dinner = FIRST.lunch;
+// ---------- Bibliothèque ----------
+// Une recherche, quelques idées pour la personne, puis les catégories ; dans une catégorie, des filtres qui se cumulent
+const lib = { cat: null, on: [], refine: {}, sort: 'mix', q: '' };
+const FOOD_MEAL = ['quick', 'cheap', 'pantry', 'protein', 'veg', 'fish', 'meat', 'ahead', 'oven']; const SWEET = ['simple', 'fruit', 'dairy', 'choco', 'cheap', 'quick'];
+const FIRST = { matin: ['quick', 'protein', 'egg', 'fruit', 'cheap'], snacks: SWEET, desserts: ['simple', 'choco', 'fruit', 'dairy', 'cheap', 'oven'] };
+const first = () => FIRST[lib.cat] || FOOD_MEAL;
 const kitchenTime = (r) => timeOf(r, state.profile.kitchen);
-const found = (cx) => browse(lib, { ok: (r) => isFor(r, state.profile) && (!lib.fav || isFav(r.id)), cost: (r) => costOf(r, cx), time: kitchenTime });
+const opts = (cx) => ({ ok: (r) => isFor(r, state.profile) && (!lib.fav || isFav(r.id)), cost: (r) => costOf(r, cx), time: kitchenTime, pantry: Object.keys(cx.pantry).length ? cx.pantry : null });
+const found = (cx) => browse(lib, opts(cx));
 const recs = (n) => `${n} recette${n > 1 ? 's' : ''}`;
 const libCount = () => lib.on.length + Object.values(lib.refine).filter(Boolean).length + (lib.sort !== 'mix' ? 1 : 0);
 const flip = (k) => { lib.on = lib.on.includes(k) ? lib.on.filter((x) => x !== k) : [...lib.on, k]; };
-async function libraryView() {
-  const cx = await context([], ctx.plan); ctx.cx = cx; const list = lib.moment === 'dessert' && lib.sort === 'mix' ? [...found(cx)].sort((a, b) => a.time - b.time) : found(cx); const n = libCount(); const keys = [...FIRST[lib.moment], ...lib.on.filter((k) => !FIRST[lib.moment].includes(k))];
-  const card = (r) => { const c = costOf(r, cx); return recCard(r, c.cost ? `${c.unknown ? 'au moins' : 'env.'} ${money(c.cost)}` : ''); };
+const card = (cx) => (r) => { const c = costOf(r, cx); return recCard(r, c.cost ? `${c.unknown ? 'au moins' : 'env.'} ${money(c.cost)}` : ''); };
+const searchHtml = () => { const l = find(lib.q, (r) => isFor(r, state.profile)); return `<p class="hint num" style="margin:0 0 var(--sp-3)">${recs(l.length)} pour « ${esc(lib.q.trim())} »</p>${l.length ? `<div class="shelf">${l.slice(0, 40).map(card(ctx.cx)).join('')}</div>` : empty('Aucune recette avec ces mots. Essaie un ingrédient ou un plat plus court.', { art: 'loupe' })}`; };
+
+async function libraryView(cat) {
+  if (cat && (CAT[cat] || cat === 'toutes')) return categoryView(cat);
+  const cx = await context([], ctx.plan); ctx.cx = cx; const ok = (r) => isFor(r, state.profile); const target = numbersOn() ? await targetNow() : null; const h = new Date().getHours(); const moment = h >= 14 || h < 4 ? 'dinner' : 'lunch';
+  const ideas = forYou({ moment, ok, cost: (r) => costOf(r, cx), time: kitchenTime, fav: (r) => isFav(r.id), pantry: cx.pantry, budget: budgetLevel(state.profile), target, today: today() }, 4);
+  const count = (k) => RECIPES.filter((r) => ok(r) && inCat(r).includes(k)).length;
   return page(banner({ tone: 'sage', back: 'nutrition', title: 'Recettes' }), `
-    <section class="sec"><a class="list-item" href="#/nutrition/plats"><span class="thumb coral">${icon('plate')}</span><span class="grow"><span class="nm">Mes plats</span><br><span class="subtle">${state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Créer mes propres recettes'}</span></span>${icon('right', 'chev')}</a></section>
-    <div class="segmented seg-auto" style="max-width:560px;margin-top:var(--sp-4)">${[['lunch', 'Déjeuner'], ['dinner', 'Dîner'], ['dessert', 'Desserts'], ['other', 'Matin, goûter']].map(([k, l]) => `<button data-a="libMoment" data-v="${k}" aria-pressed="${lib.moment === k}">${l}</button>`).join('')}</div>
+    <section class="sec bare"><input class="input" type="search" enterkeyhint="search" data-c="libQ" data-live placeholder="Un plat, un ingrédient, une envie…" aria-label="Chercher une recette" autocomplete="off" value="${esc(lib.q)}"></section>
+    <div id="lib-res" aria-live="polite">${lib.q.trim() ? `<section class="sec">${searchHtml()}</section>` : ''}</div>
+    <div id="lib-home" ${lib.q.trim() ? 'hidden' : ''}>
+    ${ideas.length ? sec(moment === 'lunch' ? 'Pour toi, ce midi' : 'Pour toi, ce soir', `<div class="shelf">${ideas.map(({ r, why }) => `<a class="rec" href="#/nutrition/recette/${r.id}">${plate(r.id)}${esc(r.name)}<small>${esc(why)}</small></a>`).join('')}</div><p class="hint" style="margin-top:var(--sp-3)">Selon tes goûts, ton matériel, ton budget${Object.keys(cx.pantry).length ? ', tes placards' : ''}${target ? ' et ton repère' : ''}. Ça change chaque jour.</p>`) : ''}
+    ${sec('Catégories', `<div class="shelf">${CATEGORIES.map(([k, n, d, art]) => `<a class="rec" href="#/nutrition/recettes/${k}">${plate(art)}${n}<small>${d}<br><span class="num">${recs(count(k))}</span></small></a>`).join('')}</div>`)}
+    ${sec('', hub([['nutrition/recettes/toutes', 'book', 'coral', 'Toutes les recettes', recs(RECIPES.filter(ok).length)], ['nutrition/sauces', 'bowl', 'sun', 'Sauces maison', 'À choisir et à doser'], ['nutrition/plats', 'plate', 'sage', 'Mes plats', state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Mes propres recettes'], ['nutrition/envies', 'love', 'plum', 'J’ai envie de…', 'Avec mes mots'], ['nutrition/materiel', 'flame', 'sky', 'Mon matériel', hasInventory(state.profile.kitchen) ? 'Pris en compte' : 'À indiquer'], ['nutrition/placards', 'cart', 'water', 'Mes placards', 'Ce que j’ai déjà']]))}</div>`);
+}
+async function categoryView(cat) {
+  if (lib.cat !== cat) { const keep = lib.cat && !!FIRST[lib.cat] === !!FIRST[cat]; lib.cat = cat; if (!keep) libClear(); lib.refine = { ...lib.refine, origin: null }; }
+  const cx = await context([], ctx.plan); ctx.cx = cx; const list = found(cx); const n = libCount(); const has = Object.keys(cx.pantry).length; const keys = [...first().filter((k) => k !== 'pantry' || has), ...lib.on.filter((k) => !first().includes(k))]; const [, name, sub] = CAT[cat] || ['', 'Toutes les recettes', ''];
+  return page(banner({ tone: 'sage', back: 'nutrition/recettes', title: name, sub }), `
     <div class="chips" style="margin-top:var(--sp-3)" role="group" aria-label="Filtres"><button class="chip" data-a="libMore" aria-haspopup="dialog">${icon('filter')}Filtrer${n ? ` (${n})` : ''}</button><button class="chip" data-a="libFav" aria-pressed="${!!lib.fav}">Favorites</button>${keys.map((k) => `<button class="chip" data-a="libOn" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`).join('')}</div>
-    <section class="sec"><p class="hint num" style="margin:0 0 var(--sp-3)">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card).join('')}</div>${list.length ? '' : `${empty(`Aucune recette ne réunit tous ces filtres.`, { art: 'loupe' })}<button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
-      <a class="txt-btn" href="#/nutrition/materiel">${hasInventory(state.profile.kitchen) ? 'Recettes faisables avec ton matériel. Le modifier' : 'Indiquer mon matériel de cuisine'}${icon('right')}</a>${lib.on.some((k) => ['asia', 'japan', 'korea', 'noodle', 'soup'].includes(k)) ? `<br><a class="txt-btn" href="#/nutrition/epicerie">Les produits à prévoir${icon('right')}</a>` : ''}</section>`);
+    <section class="sec"><p class="hint num" style="margin:0 0 var(--sp-3)">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card(cx)).join('')}</div>${list.length ? '' : `${empty('Aucune recette ne réunit tous ces filtres.', { art: 'loupe' })}<button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
+      <a class="txt-btn" href="#/nutrition/materiel">${hasInventory(state.profile.kitchen) ? 'Recettes faisables avec ton matériel. Le modifier' : 'Indiquer mon matériel de cuisine'}${icon('right')}</a>${cat === 'asie' ? `<br><a class="txt-btn" href="#/nutrition/epicerie">Les produits à prévoir${icon('right')}</a>` : ''}</section>`);
 }
 function filterSheet() {
-  const chips = (l) => `<div class="chips wrap" style="margin:var(--sp-2) 0 var(--sp-4)">${l.join('')}</div>`; const groups = [['Cuisine', ['japan', 'korea', 'asia', 'medit', 'america']], ['Base du plat', ['sweetpot', 'potato', 'rice', 'pasta', 'noodle', 'soup']], ['Envie et organisation', ['quick', 'cheap', 'protein', 'bowl', 'oven', 'ahead', 'treat', 'slow']], ['Régime', ['veg', 'fish', 'meat', 'egg', 'pulse']]];
-  const body = () => `${(FIRST[lib.moment] && ['other', 'dessert'].includes(lib.moment) ? [['Type', FIRST[lib.moment]]] : groups).map(([l, ks]) => `<b>${l}</b>${chips(ks.map((k) => `<button class="chip" data-a="on" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`))}`).join('')}
-    ${Object.entries(REFINE).map(([k, [l, opts]]) => `<b>${l}</b>${chips(opts.map(([v, x]) => `<button class="chip" data-a="ref" data-k="${k}" data-v="${v}" aria-pressed="${lib.refine[k] === v}">${x}</button>`))}`).join('')}
+  const chips = (l) => `<div class="chips wrap" style="margin:var(--sp-2) 0 var(--sp-4)">${l.join('')}</div>`; const sweet = ['snacks', 'desserts', 'matin'].includes(lib.cat); const has = Object.keys(ctx.cx.pantry).length > 0;
+  const groups = sweet ? [['Type', [...new Set([...first(), 'treat', 'ahead'])]]] : [['Repas', ['lunch', 'dinner']], ['Organisation', ['quick', 'cheap', ...(has ? ['pantry'] : []), 'ahead', 'oven', 'slow']], ['Envie', ['treat', 'soup', 'protein']], ['Base', ['pasta', 'rice', 'noodle']], ['Régime', ['veg', 'fish', 'meat', 'egg', 'pulse']]];
+  const body = () => `${groups.map(([l, ks]) => `<b>${l}</b>${chips(ks.map((k) => `<button class="chip" data-a="on" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`))}`).join('')}
+    ${Object.entries(REFINE).filter(([k]) => k !== 'origin' || lib.cat === 'asie').map(([k, [l, o]]) => `<b>${l}</b>${chips(o.map(([v, x]) => `<button class="chip" data-a="ref" data-k="${k}" data-v="${v}" aria-pressed="${lib.refine[k] === v}">${x}</button>`))}`).join('')}
     <b>Trier</b>${chips(Object.entries(SORTS).map(([k, l]) => `<button class="chip" data-a="sort" data-v="${k}" aria-pressed="${lib.sort === k}">${l}</button>`))}
     <button class="btn block" data-a="ok">Voir ${recs(found(ctx.cx).length)}</button><button class="txt-btn" style="margin-top:var(--sp-3)" data-a="reset">Enlever les filtres</button>`;
   const redo = () => { sheet.update(body); app.refresh(); };
@@ -283,7 +243,7 @@ function planThisSheet(recipeId) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i)); // déborde sur la semaine suivante : le week-end, il ne resterait qu'un ou deux jours
   if (!r) return; let n = r.servings; const cooked = r.dish ? cookedItems(state.dishes.find((d) => d.id === r.id)) : [];
   const slots = ['breakfast', 'lunch', 'lunchDessert', 'snack', 'dinner', 'dinnerDessert'].filter((s) => r.kind.includes(s === 'breakfast' || s === 'snack' ? s : MEAL_OF[s] ? 'dessert' : 'meal')); const main = r.kind.includes('meal');
-  if (main && !r.dish && portionsOf === r.id) n = portions;
+  const open = shown(); const { portions } = open; const portionsOf = open.id; if (main && !r.dish && portionsOf === r.id) n = portions;
   let pickDay = days[0]; let pickSlot = r.dish ? 'dinner' : slots[slots.length - 1];
   const body = () => `
     <div class="label" style="margin-bottom:var(--sp-2)">Quel jour ?</div>
@@ -315,8 +275,9 @@ export default {
     ctx.plan = await getWeekPlan(ahead && !view ? addDays(today(), 7) : today());
     if (view === 'recette' && String(id).startsWith('d:')) { // les menus et la liste pointent vers « recette » : un plat a son propre écran
       const to = `nutrition/plat/${encodeURIComponent(id)}`; history.replaceState(null, '', `#/${to}`); app.current.path = decodeURIComponent(to); return dishView(id); }
-    if (view === 'recette') return recipeView(id, query);
-    if (view === 'recettes') return libraryView();
+    if (view === 'recette') return recipeView(id, query, ctx.plan);
+    if (view === 'recettes') return libraryView(id);
+    if (view === 'sauces') return saucesView();
     if (view === 'courses') return shoppingView();
     if (view === 'planning') return planningView();
     if (view === 'depenses') return spendingView();
@@ -355,16 +316,13 @@ export default {
     dessert: (el) => dessertSheet(el.dataset.d, el.dataset.s),
     swap(el) { swapSheet(el.dataset.d, el.dataset.s); },
     regen: () => askRegen(ahead ? addDays(today(), 7) : today()),
-    libMoment(el) { const v = el.dataset.v; const g = (x) => (x === 'dinner' ? 'lunch' : x); if (g(v) !== g(lib.moment)) { lib.on = []; lib.refine = {}; } lib.moment = v; app.refresh(); },
     libOn(el) { flip(el.dataset.v); app.refresh(); }, libFav() { lib.fav = !lib.fav; app.refresh(); }, libReset() { libClear(); app.refresh(); }, libMore: filterSheet,
-    planThis(el) { planThisSheet(el.dataset.id); },
+    async planThis(el) { const id = await keepMine(el.dataset.id); if (id !== el.dataset.id) { toast('Ta version est gardée dans « Mes plats »'); app.refresh(); } planThisSheet(id); },
     week() { ahead = !ahead; sel = null; app.refresh(); },
     async fav(el) { const f = state.profile.favRecipes || []; const id = el.dataset.id; await saveProfile({ favRecipes: f.includes(id) ? f.filter((x) => x !== id) : [...f, id] }); app.refresh(); },
-    recEat: (el) => eatRecipe(R[el.dataset.id]),
-    way(el) { way = Number(el.dataset.v); app.refresh(); },
-    portions(el) { portions = Math.max(1, Math.min(12, portions + Number(el.dataset.d))); app.refresh(); },
-    ...shoppingActions, ...monthActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
+    async recEat(el) { const id = await keepMine(el.dataset.id); if (id === el.dataset.id) return eatRecipe(R[id]); app.refresh(); return eatDish(state.dishes.find((d) => d.id === id)); },
+    ...recipeActions, ...shoppingActions, ...monthActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
   },
-  changes: { ...shoppingChanges, ...monthChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
+  changes: { libQ(el) { lib.q = el.value; const on = !!lib.q.trim(); document.getElementById('lib-res').innerHTML = on ? `<section class="sec">${searchHtml()}</section>` : ''; document.getElementById('lib-home').hidden = on; }, ...shoppingChanges, ...monthChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
   mount: shoppingMount,
 };

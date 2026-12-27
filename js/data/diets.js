@@ -18,6 +18,8 @@ export const TAGS = {
   'poulet-cuisse': 'v', 'boeuf-rumsteck': 'v', 'steak-hache-5': 'v', 'porc-filet': 'vp', 'crevettes-crues': 'c', 'patate-douce-crue': '', 'pak-choi': '', aubergine: '', avocat: '', ciboule: '', 'pousses-soja': 's',
   feta: 'l', 'yaourt-grec': 'l', 'creme-7': 'l', mayonnaise: 'od', vinaigre: '', worcestershire: 'fg', sriracha: '', 'huile-pimentee': 'sea', 'ail-poudre': '', 'oignon-poudre': '', piment: '', 'lait-coco-leger': '', panko: 'g',
   kimchi: 'fc', tteok: 'g', 'vermicelles-patate': '', 'pate-haricot-noir': 'sg',
+  'oignon-rouge': '', poireau: '', 'citron-vert': '', basilic: '', menthe: '', persil: '', aneth: '', ciboulette: '', mascarpone: 'l', quinoa: '', granola: 'gn', pesto: 'ln', 'tomates-sechees': '', cornichons: 'd', 'ananas-boite': '', cacahuetes: 'a', boudoirs: 'go', 'petit-beurre': 'gl',
+  'petits-pois-surgeles': '', pita: 'g', 'vinaigre-balsamique': '', 'sucre-vanille': '', 'pate-curry-verte': 'fc', 'nuoc-mam': 'f', 'sauce-huitre': 'csg', 'nouilles-riz': '', 'vermicelles-riz': '', 'feuilles-riz': '',
 };
 // Bouillon : en cubes, il existe en version légumes. Il n'écarte donc pas une recette végétarienne, seulement les allergies.
 const SOFT = { bouillon: 'v', 'curry-japonais': 'v' };

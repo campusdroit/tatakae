@@ -1,7 +1,7 @@
 // Fabriqué par scripts/etiquettes.py, ne pas modifier à la main.
 // Ingrédients absents de la table Ciqual : médiane d’étiquettes réelles, Open Food Facts (licence ODbL).
 // Pour 100 g, mêmes colonnes que js/data/ciqual.js ; null = trop peu d’étiquettes l’indiquent.
-export const LABELS_META = { updated: '2026-12-26', url: 'https://world.openfoodfacts.org' };
+export const LABELS_META = { updated: '2026-12-27', url: 'https://world.openfoodfacts.org' };
 export const LABELS = {
   'ricotta': [150.0, 8.0, 3.7, 11.1, 0.0, 3.4, 7.4, 0.36], // Ricotta
   'cottage': [88.0, 12.0, 3.6, 3.7, 0.0, 3.5, 2.4, 0.8], // Cottage cheese
@@ -24,6 +24,11 @@ export const LABELS = {
   'lait-coco-leger': [65.0, 0.6, 1.3, 6.2, 0.0, 0.9, 5.4, 0.05], // Lait de coco allégé
   'creme-7': [101.0, 3.1, 6.2, 7.0, 0.1, 3.6, 4.6, 0.13], // Crème légère à 7 %
   'huile-pimentee': [650.0, 4.0, 13.3, 62.0, 6.7, 4.6, 7.2, 2.19], // Huile pimentée croustillante
+  'tomates-sechees': [200.0, 4.2, 11.4, 13.3, 6.2, 7.7, 1.4, 2.5], // Tomates séchées à l’huile, égouttées
+  'nouilles-riz': [355.0, 6.9, 80.0, 0.8, 1.8, 0.0, 0.2, 0.05], // Nouilles de riz plates, sèches
+  'vermicelles-riz': [354.0, 6.4, 80.0, 0.8, 1.1, 0.0, 0.3, 0.05], // Vermicelles de riz secs
+  'feuilles-riz': [342.0, 1.1, 83.8, 0.0, 0.0, 0.0, 0.0, 1.0], // Galettes de riz à rouler
+  'pate-curry-verte': [101.0, 2.2, 13.3, 3.8, 5.2, 5.1, 0.6, 6.32], // Pâte de curry verte
 };
 // Nombre d’étiquettes retenues
 export const LABELS_REF = {
@@ -48,4 +53,9 @@ export const LABELS_REF = {
   'lait-coco-leger': [78, "Lait de coco allégé"],
   'creme-7': [4, "Crème légère à 7 %"],
   'huile-pimentee': [77, "Huile pimentée croustillante"],
+  'tomates-sechees': [166, "Tomates séchées à l’huile, égouttées"],
+  'nouilles-riz': [161, "Nouilles de riz plates, sèches"],
+  'vermicelles-riz': [103, "Vermicelles de riz secs"],
+  'feuilles-riz': [98, "Galettes de riz à rouler"],
+  'pate-curry-verte': [85, "Pâte de curry verte"],
 };
