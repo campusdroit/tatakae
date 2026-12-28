@@ -64,7 +64,7 @@ export const gate = {
     if (step === 'home') { found = await A.orphan().catch(() => null); if (!found && A.accounts().length === 1 && !file) step = 'login'; }
     const [title, body] = VIEWS[step]();
     const open = step === 'home' || step === 'choice'; const first = !seen; seen = true; // le soleil ne se lève qu'à l'ouverture
-    return `<div class="gate ${open ? 'open' : 'form'} ${first ? 'first' : ''}"><header class="gt-sky">${duskSky()}<div class="gt-name">${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>${open ? `<h1>${title}</h1><p>Sport, repas et bien-être, un pas après l’autre.</p>` : ''}</header>
+    return `<div class="gate ${open ? 'open' : 'form'} ${first ? 'first' : ''}"><header class="gt-sky">${duskSky()}<div class="gt-name">${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>${open ? `<h1>${title}</h1>${step === 'home' && found ? '' : '<p>Sport, repas et bien-être, un pas après l’autre.</p>'}` : ''}</header>
       <section class="gt-sea">${duskSea()}<div class="${open ? 'gt-acts' : 'gt-panel'}">${open ? '' : `<h1>${title}</h1>`}${body}</div></section></div>`;
   },
   changes: {
