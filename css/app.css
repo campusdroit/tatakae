@@ -619,23 +619,23 @@ ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; } ol.steps
 .dots { margin: 0; padding-left: var(--sp-4); line-height: 1.5; } .dots li { margin: var(--sp-2) 0; } .dots li::marker { color: var(--coral); } .sec-h + .dots li:first-child { margin-top: 0; }
 
 /* Page d'arrivée et compte */
-.gate { --v1: #54325F; --v2: #94476A; --v3: #DD6A55; --v4: #F7A26F; --v5: #FFD3A0; --w1: #A14B69; --w2: #6B3860; --w3: #43274E; --deep: #2B1937; --cream: #FFF4E9; --x: 66%; --edge: var(--sp-4);
-  position: relative; min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; overflow: hidden; background: var(--v1); color: var(--cream); }
-[data-theme=dark] .gate { --v1: #3B2447; --v2: #7A3858; --v3: #C65A49; --v4: #E98D5F; --v5: #F9BE88; --w1: #843D5B; --w2: #552C50; --w3: #351F40; --deep: #20132B; }
-html:has(.gate) { background: var(--paper); } html:has(.gate) body { background: #2B1937; }
-/* le ciel s'éclaire autour du soleil ; le haut reste violet, sous le nom */
-.gt-sky { position: relative; min-height: 340px; padding: calc(var(--sp-5) + env(safe-area-inset-top)) var(--edge) 130px; background: linear-gradient(180deg, var(--v1), color-mix(in srgb, var(--v1) 78%, transparent) 130px, transparent 270px), radial-gradient(130% 88% at var(--x) 100%, var(--v5), var(--v4) 24%, var(--v3) 46%, var(--v2) 70%, var(--v1)); }
-.gt-sky > :not(.dk-sun) { position: relative; } .gt-name { display: flex; align-items: flex-end; gap: var(--sp-3); } .gt-name .wm { width: min(64vw, 248px); height: auto; } .gt-name .wm-sun { fill: #FFB98A; } .gt-name .kana { font-size: var(--fs-title); line-height: 1; opacity: .92; }
+.gate { --k1: #FAE3C6; --k2: #F6C89B; --k3: #EBA070; --halo: #FFEFD6; --rim: #FFE2BC; --refl: #F2743F; --w1: #4F8583; --w2: #51302A; --w3: #3A201B; --deep: #1F100E; --cream: #FFF4E9; --x: 66%; --edge: var(--sp-4);
+  position: relative; min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; overflow: hidden; background: var(--k1); color: #2B1A16; }
+[data-theme=dark] .gate { --k1: #171011; --k2: #3A1F18; --k3: #8A4128; --halo: #A9532F; --rim: #E9A27C; --refl: #E8693C; --w1: #35605F; --w2: #432620; --w3: #2A1713; --deep: #140B0A; color: #F8F2ED; }
+html:has(.gate) { background: var(--paper); } html:has(.gate) body { background: #1F100E; }
+/* les couleurs de l'icône : ciel crème et pêche, soleil vermillon, vague bleu-vert, mer brune */
+.gt-sky { position: relative; min-height: 340px; padding: calc(var(--sp-5) + env(safe-area-inset-top)) var(--edge) 130px; background: radial-gradient(70% 62% at var(--x) 100%, var(--halo), transparent), linear-gradient(180deg, var(--k1), var(--k2) 58%, var(--k3)); }
+.gt-sky > :not(.dk-sun) { position: relative; } .gt-name { display: flex; align-items: flex-end; gap: var(--sp-3); } .gt-name .wm { width: min(64vw, 248px); height: auto; } .gt-name .wm-sun { fill: var(--coral); } .gt-name .kana { font-size: var(--fs-title); line-height: 1; opacity: .92; }
 .gt-sky h1 { margin: var(--sp-4) 0 0; font-size: var(--fs-large); max-width: 14em; } .gt-sky p { margin: var(--sp-1) 0 0; max-width: 17em; font-size: var(--fs-body); line-height: 1.45; }
-.dk-sun { position: absolute; left: var(--x); bottom: -6px; width: var(--sun); height: var(--sun); margin-left: calc(var(--sun) / -2); --sun: clamp(150px, 25dvh, 236px); border-radius: 50%; background: radial-gradient(64% 58% at 38% 22%, rgba(255, 214, 160, .75), transparent), linear-gradient(180deg, #FF9A5F, #E4502F 62%, #C93A2B); box-shadow: 0 0 110px 26px rgba(255, 190, 130, .55); }
+.dk-sun { position: absolute; left: var(--x); bottom: -6px; width: var(--sun); height: var(--sun); margin-left: calc(var(--sun) / -2); --sun: clamp(150px, 25dvh, 236px); border-radius: 50%; background: radial-gradient(64% 58% at 38% 22%, rgba(255, 208, 160, .5), transparent), linear-gradient(180deg, #F0713F, #DB4525 52%, #B92C17); box-shadow: 0 0 90px 20px color-mix(in srgb, var(--halo) 60%, transparent); }
 .gate.first .dk-sun { animation: sunUp 1.4s var(--ease); }
 .gt-sea { position: relative; padding: 0 var(--edge) calc(var(--sp-4) + env(safe-area-inset-bottom)); background: linear-gradient(180deg, var(--w3), var(--deep)); }
-.dk-sea { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 112px; pointer-events: none; } .dk-w { position: absolute; inset: 0; width: 100%; height: 100%; } .dk-w .w1 { fill: var(--w1); } .dk-w .w2 { fill: var(--w2); } .dk-w .w3 { fill: var(--w3); } .dk-w .wl { fill: none; stroke: var(--v5); stroke-width: 1.6; opacity: .6; vector-effect: non-scaling-stroke; }
-.dk-r { position: absolute; left: var(--x); bottom: 12px; width: 132px; margin-left: -66px; fill: var(--v5); opacity: .82; }
-.gt-acts, .gt-panel { position: relative; width: 100%; max-width: 440px; } .gt-acts { display: grid; gap: var(--sp-3); } .gt-acts p { margin: 0 0 var(--sp-1); font-size: var(--fs-body); line-height: 1.45; }
+.dk-sea { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 112px; pointer-events: none; } .dk-w { position: absolute; inset: 0; width: 100%; height: 100%; } .dk-w .w1 { fill: var(--w1); } .dk-w .w2 { fill: var(--w2); } .dk-w .w3 { fill: var(--w3); } .dk-w .wl { fill: none; stroke: var(--rim); stroke-width: 1.6; opacity: .6; vector-effect: non-scaling-stroke; }
+.dk-r { position: absolute; left: var(--x); bottom: 12px; width: 132px; margin-left: -66px; fill: var(--refl); }
+.gt-acts, .gt-panel { position: relative; width: 100%; max-width: 440px; } .gt-acts { display: grid; gap: var(--sp-3); color: var(--cream); } .gt-acts p { margin: 0 0 var(--sp-1); font-size: var(--fs-body); line-height: 1.45; }
 .btn.on-sea { background: rgba(255, 240, 228, .13); color: var(--cream); box-shadow: inset 0 0 0 1px rgba(255, 240, 228, .5); }
 .gt-more { display: grid; justify-items: center; } .gt-more .txt-btn { color: var(--cream); font-size: var(--fs-sub); cursor: pointer; } .gt-more .ac-free { opacity: .84; font-weight: 500; }
-.gate :is(.gt-acts, .gt-more) :is(:focus-visible, label:has(:focus-visible)) { outline: 2.5px solid var(--v5); outline-offset: 3px; border-radius: var(--r-s); }
+.gate :is(.gt-acts, .gt-more) :is(:focus-visible, label:has(:focus-visible)) { outline: 2.5px solid var(--rim); outline-offset: 3px; border-radius: var(--r-s); }
 /* formulaires : une feuille claire posée sur la mer */
 .gate.form .gt-sky { min-height: 232px; } .gate.form .dk-sun { --sun: 148px; } .gate.form .gt-sea { padding: 0; }
 .gt-panel { max-width: none; color: var(--ink); background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: var(--sp-5) var(--edge) calc(var(--sp-5) + env(safe-area-inset-bottom)); } .gt-panel > * + * { margin-top: var(--sp-3); } .gt-panel h1 { font-size: var(--fs-large); } .gt-panel p { margin-bottom: 0; } .gt-panel h1 + .ac-form, .gt-panel .stack-sm { margin-top: var(--sp-4); } .gt-panel .txt-btn { min-height: var(--tap); } .gt-panel > .txt-btn { margin-right: var(--sp-4); vertical-align: middle; }
