@@ -1,0 +1,527 @@
+{
+ "format": 1,
+ "updated": "2026-12-28",
+ "runs": [
+  {
+   "date": "2026-12-28",
+   "found": 3,
+   "searched": true,
+   "queries": [
+    "recette salade gourmande protéinée poulet (tiktok)",
+    "high protein dinner 200g chicken one pan (tiktok)",
+    "recette méditerranéenne pois chiches feta four (tiktok)",
+    "easy salmon rice bowl soy sriracha (tiktok)",
+    "recette pâtes crémeuses champignons épinards (tiktok)",
+    "lentil curry budget serves 2 (tiktok)",
+    "recette snack ou dessert skyr avoine banane (tiktok)"
+   ]
+  }
+ ],
+ "recipes": [
+  {
+   "id": "tk-bol-saumon-epice",
+   "name": "Bol de saumon épicé et mayo sriracha",
+   "desc": "Dés de saumon marinés soja-miel, riz, avocat, concombre et sauce crémeuse relevée.",
+   "color": "coral",
+   "kind": [
+    "meal"
+   ],
+   "time": 55,
+   "prep": 15,
+   "level": "facile",
+   "servings": 2,
+   "tags": [
+    "bol",
+    "plaisir"
+   ],
+   "balance": [
+    "proteines",
+    "legumes",
+    "feculents"
+   ],
+   "ingredients": [
+    [
+     240,
+     "g",
+     "Pavé de saumon"
+    ],
+    [
+     140,
+     "g",
+     "Riz"
+    ],
+    [
+     0.75,
+     "",
+     "Avocats"
+    ],
+    [
+     1,
+     "",
+     "Concombre"
+    ],
+    [
+     20,
+     "g",
+     "Oignons verts"
+    ],
+    [
+     3,
+     "c. à soupe",
+     "Sauce soja"
+    ],
+    [
+     1,
+     "c. à soupe",
+     "Miel"
+    ],
+    [
+     0.5,
+     "c. à café",
+     "Piment en poudre"
+    ],
+    [
+     1,
+     "c. à soupe",
+     "Vinaigre de riz ou de cidre"
+    ],
+    [
+     0.5,
+     "c. à soupe",
+     "Huile de sésame"
+    ],
+    [
+     0.5,
+     "c. à soupe",
+     "Graines de sésame"
+    ],
+    [
+     1,
+     "c. à soupe",
+     "Mayonnaise"
+    ],
+    [
+     1,
+     "c. à soupe",
+     "Sauce sriracha"
+    ],
+    [
+     5,
+     "g",
+     "Persil frais"
+    ],
+    [
+     100,
+     "g",
+     "Petits pois surgelés"
+    ],
+    [
+     1,
+     "",
+     "Carottes"
+    ]
+   ],
+   "from": [
+    "environ 225 g dans la vidéo, arrondi à 2 pavés",
+    "1 tasse dans la vidéo, un peu réduit",
+    "1 dans la vidéo, un peu réduit",
+    "un tiers dans la vidéo, augmenté pour les légumes",
+    "un quart de tasse dans la vidéo",
+    "un quart de tasse dans la vidéo, un peu réduit",
+    "2 c. à soupe dans la vidéo, réduit",
+    "1 c. à café de flocons dans la vidéo, réduit",
+    "v",
+    "1 c. à soupe dans la vidéo, réduit",
+    "2 c. à soupe dans la vidéo, réduit",
+    "une demi-mesure dans la vidéo, réduit",
+    "un quart de tasse dans la vidéo, réduit",
+    "à la place de la coriandre de la vidéo",
+    "ajoutés pour les légumes, non prévus dans la vidéo",
+    "ajoutée pour les légumes, non prévue dans la vidéo"
+   ],
+   "steps": [
+    "Mélange la sauce soja, l'huile de sésame, le miel, le vinaigre et le piment.",
+    "Retire la peau du saumon, coupe-le en dés, sale un peu, poivre, verse la marinade et laisse 30 minutes au frais.",
+    "Rince le riz plusieurs fois, puis cuis-le à la casserole selon le paquet.",
+    "Cuis les dés de saumon égouttés à l'air fryer à 200 °C pendant 10 à 12 minutes, ou au four à 200 °C pendant 12 à 15 minutes, jusqu'à ce qu'ils soient dorés et opaques au centre.",
+    "Mélange la mayonnaise et la sriracha.",
+    "Réchauffe les petits pois à l'eau bouillante et râpe la carotte. Sers le riz avec le saumon, l'avocat, le concombre en tranches, la carotte et les petits pois, puis ajoute la sauce, l'oignon vert, le sésame et le persil."
+   ],
+   "swaps": [
+    "Mayonnaise → yaourt à la grecque"
+   ],
+   "tip": "Jette la marinade crue qui reste dans le bol.",
+   "side": "Carotte et petits pois ajoutés pour plus de légumes.",
+   "cuisine": "japon",
+   "gear": [
+    {
+     "need": [
+      "plaques",
+      "airfryer"
+     ],
+     "label": "Plaques et air fryer"
+    },
+    {
+     "need": [
+      "plaques",
+      "four"
+     ],
+     "label": "Plaques et four"
+    }
+   ],
+   "art": {
+    "v": "bowl",
+    "base": "#F7EFE0",
+    "i": [
+     [
+      "rice",
+      10
+     ],
+     [
+      "salmon",
+      5
+     ],
+     [
+      "avocado",
+      3
+     ],
+     [
+      "cucumber",
+      3
+     ]
+    ]
+   },
+   "src": {
+    "url": "https://www.tiktok.com/@everything_delish/video/7466844873782725893",
+    "author": "@everything_delish",
+    "read": "caption",
+    "servings": 2,
+    "missing": [
+     "la cuisson au four"
+    ]
+   },
+   "added": "2026-12-28"
+  },
+  {
+   "id": "tk-poulet-moutarde-quartiers",
+   "name": "Poulet crémeux à la moutarde et quartiers dorés",
+   "desc": "Blancs de poulet en sauce moutarde à l'ail, pommes de terre à l'air fryer et brocoli.",
+   "color": "sun",
+   "kind": [
+    "meal"
+   ],
+   "time": 50,
+   "prep": 15,
+   "level": "facile",
+   "servings": 2,
+   "tags": [
+    "réconfort"
+   ],
+   "balance": [
+    "proteines",
+    "legumes",
+    "feculents"
+   ],
+   "ingredients": [
+    [
+     260,
+     "g",
+     "Blanc de poulet"
+    ],
+    [
+     700,
+     "g",
+     "Pommes de terre"
+    ],
+    [
+     300,
+     "g",
+     "Brocoli surgelé"
+    ],
+    [
+     1,
+     "",
+     "Oignons rouges"
+    ],
+    [
+     2,
+     "gousse",
+     "Ail"
+    ],
+    [
+     50,
+     "ml",
+     "Crème légère"
+    ],
+    [
+     1,
+     "",
+     "Cubes de bouillon"
+    ],
+    [
+     1.5,
+     "c. à café",
+     "Moutarde"
+    ],
+    [
+     1.5,
+     "c. à soupe",
+     "Huile"
+    ],
+    [
+     1,
+     "c. à café",
+     "Ail en poudre"
+    ],
+    [
+     0.5,
+     "c. à café",
+     "Paprika"
+    ],
+    [
+     10,
+     "g",
+     "Persil frais"
+    ]
+   ],
+   "from": [
+    "200 g dans la vidéo, augmenté pour caler",
+    "500 g dans la vidéo, augmenté pour caler",
+    "quantité non précisée dans la vidéo",
+    "v",
+    "v",
+    "à la place de la crème entière de la vidéo",
+    "v",
+    "une grosse c. à café dans la vidéo",
+    "un peu d'huile en spray dans la vidéo, augmenté pour les quartiers",
+    "à la place du sel à l'ail (2 c. à café) de la vidéo",
+    "quantité non précisée dans la vidéo",
+    "quantité non précisée dans la vidéo"
+   ],
+   "steps": [
+    "Coupe les pommes de terre en quartiers avec la peau, fais-les bouillir 5 minutes, égoutte-les et mélange-les avec 1 cuillère à soupe d'huile, l'ail en poudre, du sel et du poivre.",
+    "Cuis-les à l'air fryer à 190 °C pendant 25 à 30 minutes, ou au four à 200 °C pendant 35 à 40 minutes, en les remuant à mi-cuisson.",
+    "Cuis le brocoli à l'eau bouillante jusqu'à ce qu'il soit tendre.",
+    "Aplatis le poulet, assaisonne-le de paprika, sel et poivre, puis dore-le à la poêle huilée 5 à 10 minutes par face, jusqu'à ce qu'il soit bien blanc au centre, et réserve.",
+    "Dans la même poêle, fais revenir 2 minutes l'oignon émincé et l'ail haché avec un filet d'eau.",
+    "Ajoute 300 ml d'eau bouillante, le cube, la crème, la moutarde et le persil, puis laisse frémir pour épaissir.",
+    "Remets le poulet, nappe-le de sauce et sers avec les quartiers et le brocoli."
+   ],
+   "swaps": [
+    "Crème légère → crème légère à 7 %",
+    "Brocoli surgelé → haricots verts surgelés"
+   ],
+   "tip": "Utilise un bouillon réduit en sel si tu en as.",
+   "batch": true,
+   "gear": [
+    {
+     "need": [
+      "plaques",
+      "airfryer"
+     ],
+     "label": "Plaques et air fryer"
+    },
+    {
+     "need": [
+      "plaques",
+      "four"
+     ],
+     "label": "Plaques et four"
+    }
+   ],
+   "art": {
+    "v": "plate",
+    "base": "#F6EBD2",
+    "i": [
+     [
+      "thigh",
+      2
+     ],
+     [
+      "wedge",
+      7
+     ],
+     [
+      "broccoli",
+      4
+     ],
+     [
+      "onion",
+      2
+     ]
+    ]
+   },
+   "src": {
+    "url": "https://www.tiktok.com/@sohonutrition/video/7320666648896097537",
+    "author": "@sohonutrition",
+    "read": "caption",
+    "servings": 2,
+    "missing": [
+     "la température de l'air fryer",
+     "la quantité de brocoli"
+    ]
+   },
+   "added": "2026-12-28"
+  },
+  {
+   "id": "tk-curry-lentilles-corail-coco",
+   "name": "Curry de lentilles corail au coco",
+   "desc": "Lentilles fondantes mijotées avec tomate, lait de coco et épices, servies avec du riz.",
+   "color": "plum",
+   "kind": [
+    "meal"
+   ],
+   "time": 60,
+   "prep": 10,
+   "level": "facile",
+   "servings": 2,
+   "tags": [
+    "réconfort",
+    "bol"
+   ],
+   "balance": [
+    "proteines",
+    "legumes",
+    "feculents"
+   ],
+   "ingredients": [
+    [
+     130,
+     "g",
+     "Lentilles corail"
+    ],
+    [
+     140,
+     "g",
+     "Riz"
+    ],
+    [
+     1,
+     "",
+     "Oignons"
+    ],
+    [
+     1,
+     "gousse",
+     "Ail"
+    ],
+    [
+     0.5,
+     "c. à café",
+     "Gingembre en poudre"
+    ],
+    [
+     0.5,
+     "c. à soupe",
+     "Huile"
+    ],
+    [
+     200,
+     "g",
+     "Tomates concassées"
+    ],
+    [
+     200,
+     "ml",
+     "Lait de coco allégé"
+    ],
+    [
+     0.5,
+     "",
+     "Cubes de bouillon"
+    ],
+    [
+     0.5,
+     "c. à café",
+     "Cumin"
+    ],
+    [
+     0.25,
+     "c. à café",
+     "Piment en poudre"
+    ],
+    [
+     0.5,
+     "c. à café",
+     "Curry en poudre"
+    ]
+   ],
+   "from": [
+    "100 g dans la vidéo, augmenté pour caler",
+    "ajouté pour caler, non prévu dans la vidéo",
+    "v",
+    "v",
+    "à la place du gingembre frais (5 g) de la vidéo",
+    "à la place de l'huile de coco de la vidéo",
+    "v",
+    "v",
+    "pour remplacer le bouillon de légumes de la vidéo",
+    "v",
+    "v",
+    "à la place du garam masala de la vidéo"
+   ],
+   "steps": [
+    "Émince l'oignon et fais-le fondre dans l'huile à feu moyen environ 10 minutes.",
+    "Ajoute l'ail haché et le gingembre et cuis encore 2 minutes.",
+    "Ajoute les lentilles rincées, les tomates, le lait de coco, 350 ml d'eau, le demi-cube et les épices.",
+    "Couvre et laisse mijoter 30 minutes à feu doux en remuant de temps en temps.",
+    "Pendant ce temps, cuis le riz selon le paquet.",
+    "Découvre le curry et poursuis 15 minutes, jusqu'à ce que les lentilles soient fondantes, en ajoutant un peu d'eau s'il accroche."
+   ],
+   "swaps": [
+    "Riz → pain pita",
+    "Lait de coco allégé → lait de coco"
+   ],
+   "tip": "Il est encore meilleur réchauffé le lendemain.",
+   "side": "Des épinards surgelés ajoutés en fin de cuisson apportent plus de légumes.",
+   "batch": true,
+   "gear": [
+    {
+     "need": [
+      "plaques"
+     ],
+     "label": "Aux plaques"
+    }
+   ],
+   "art": {
+    "v": "bowl",
+    "base": "#F3D9B0",
+    "i": [
+     [
+      "rice",
+      8
+     ],
+     [
+      "bean",
+      8
+     ],
+     [
+      "tomato",
+      3
+     ],
+     [
+      "leaf",
+      3
+     ]
+    ]
+   },
+   "src": {
+    "url": "https://www.tiktok.com/@scottbaptie/video/7173660882168335621",
+    "author": "@scottbaptie",
+    "read": "caption",
+    "servings": null,
+    "missing": [
+     "le nombre de portions (quantités divisées par deux)"
+    ]
+   },
+   "added": "2026-12-28"
+  }
+ ],
+ "links": [],
+ "seen": {
+  "7640526770629922081": "proche d'une salade pois chiches, feta et concombre déjà au catalogue",
+  "7466844873782725893": "proposée",
+  "7320666648896097537": "proposée",
+  "7173660882168335621": "proposée"
+ }
+}
