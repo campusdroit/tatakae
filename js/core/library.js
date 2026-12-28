@@ -78,12 +78,17 @@ export const catNames = (r) => CATEGORIES.filter(([k]) => inCat(r).includes(k)).
 const inOven = (r) => (NEEDS[r.id]?.v || []).some((v) => v.need.includes('four') || v.need.includes('airfryer'));
 const cookTime = (r, time) => (time ? time(r) : r.time);
 const has = (r, ...l) => l.some((x) => traits(r).ids.has(x));
+// Inspiration anti-inflammatoire : une assiette d'ensemble proche de l'alimentation méditerranéenne, jamais un ingrédient « remède ».
+// Beaucoup de végétaux et de fibres, de bonnes sources de lipides ou de protéines, peu de graisses saturées, ni charcuterie ni viande rouge.
+const RED = ['steak-hache', 'steak-hache-5', 'boeuf-rumsteck', 'porc-filet']; const GOOD = ['huile-olive', 'amandes', 'avocat', 'saumon-cru', 'sardines', 'maquereaux', 'pois-chiches', 'haricots-rouges', 'haricots-blancs', 'lentilles', 'lentilles-corail', 'tofu', 'quinoa', 'pates-completes', 'pain-complet', 'avoine'];
+const calm = (r) => { const n = recipeNut(r.id); const x = meal(r) ? [150, 7, 7] : [80, 3, 4]; return !traits(r).deli && !has(r, ...RED, 'sucre', 'sucre-roux', 'mayonnaise') && has(r, ...GOOD) && n.fv >= x[0] && n.fib >= x[1] && n.sat != null && n.sat <= x[2]; };
+export const CALM_NOTE = ['Une assiette d’ensemble, proche de l’alimentation méditerranéenne : légumes ou fruits, fibres, bonnes graisses, peu de graisses saturées, sans charcuterie ni viande rouge. Aucun plat ni aliment ne soigne une inflammation.', 'Harvard T.H. Chan, The Nutrition Source', 'https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/anti-inflammatory-diet/'];
 export const FILTERS = [
   ['lunch', 'Pour le midi', (r) => isLunch(r)], ['dinner', 'Pour le soir', (r) => isDinner(r)],
   ['quick', 'Rapides', (r, o) => cookTime(r, o.time) <= (meal(r) ? 30 : 20)], ['cheap', 'Petits budgets', (r, o) => ['low', 'mid'].includes(o.cost(r).level)],
   ['pantry', 'Avec mes placards', (r, o) => !!o.pantry && pantryMatch(r, o.pantry).missing.length <= 3],
   ['protein', 'Riches en protéines', (r) => recipeNut(r.id).prot >= (meal(r) ? 30 : 12)], ['ahead', 'À préparer à l’avance', (r) => !!r.batch], ['oven', 'Four et air fryer', inOven],
-  ['treat', 'Plaisir', (r) => tagged(r, 'plaisir')], ['slow', 'Plus élaborées', (r) => r.level === 'élaboré'], ['soup', 'Soupes et bouillons', (r) => /ramen|soupe|veloute|velouté|minestrone|jjigae/i.test(r.name)],
+  ['calm', 'Inspiration anti-inflammatoire', calm], ['treat', 'Plaisir', (r) => tagged(r, 'plaisir')], ['slow', 'Plus élaborées', (r) => r.level === 'élaboré'], ['soup', 'Soupes et bouillons', (r) => /ramen|soupe|veloute|velouté|minestrone|jjigae/i.test(r.name)],
   ['veg', 'Végétarien', (r) => traits(r).veg], ['fish', 'Poisson', (r) => traits(r).fish && !traits(r).meat], ['meat', 'Viande', (r) => traits(r).meat || traits(r).deli], ['egg', 'Œufs', (r) => traits(r).egg], ['pulse', 'Légumineuses', (r) => traits(r).pulse],
   ['pasta', 'Pâtes', (r) => traits(r).pasta], ['rice', 'Riz', (r) => traits(r).rice], ['noodle', 'Nouilles', (r) => traits(r).noodle],
   ['simple', 'Très simples', (r, o) => !meal(r) && cookTime(r, o.time) <= 5], ['fruit', 'Aux fruits', (r) => !meal(r) && (r.balance.includes('fruits') || has(r, 'fruits-rouges', 'banane', 'pomme', 'poire', 'peche', 'fraise'))],

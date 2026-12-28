@@ -32,7 +32,8 @@ import { timeOf, hasInventory, canCook, has, lacking } from '../data/gear.js';
 import { awake } from '../core/meals.js';
 import { paused } from '../core/pause.js';
 import { pauseNote } from './pause.js';
-import { FILTER, REFINE, SORTS, LEVEL, browse, costOf, find, forYou, inCat } from '../core/library.js';
+import { CALM_NOTE, FILTER, REFINE, SORTS, LEVEL, browse, costOf, find, forYou, inCat } from '../core/library.js';
+import { discoverView, discoverHint, discoverActions } from './discover.js';
 import { supplementsView, supChanges } from './supplements.js';
 import { app } from '../app.js';
 
@@ -135,19 +136,20 @@ async function libraryView(cat) {
     <div id="lib-home" ${lib.q.trim() ? 'hidden' : ''}>
     ${ideas.length ? sec(moment === 'lunch' ? 'Pour toi, ce midi' : 'Pour toi, ce soir', `<div class="shelf">${ideas.map(({ r, why }) => `<a class="rec" href="#/nutrition/recette/${r.id}">${plate(r.id)}${esc(r.name)}<small>${esc(why)}</small></a>`).join('')}</div><p class="hint" style="margin-top:var(--sp-3)">Selon tes goûts, ton matériel, ton budget${Object.keys(cx.pantry).length ? ', tes placards' : ''}${target ? ' et ton repère' : ''}. Ça change chaque jour.</p>`) : ''}
     ${sec('Catégories', `<div class="shelf">${CATEGORIES.map(([k, n, d, art]) => `<a class="rec" href="#/nutrition/recettes/${k}">${plate(art)}${n}<small>${d}<br><span class="num">${recs(count(k))}</span></small></a>`).join('')}</div>`)}
-    ${sec('', hub([['nutrition/recettes/toutes', 'book', 'coral', 'Toutes les recettes', recs(RECIPES.filter(ok).length)], ['nutrition/sauces', 'bowl', 'sun', 'Sauces maison', 'À choisir et à doser'], ['nutrition/plats', 'plate', 'sage', 'Mes plats', state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Mes propres recettes'], ['nutrition/envies', 'love', 'plum', 'J’ai envie de…', 'Avec mes mots'], ['nutrition/materiel', 'flame', 'sky', 'Mon matériel', hasInventory(state.profile.kitchen) ? 'Pris en compte' : 'À indiquer'], ['nutrition/placards', 'cart', 'water', 'Mes placards', 'Ce que j’ai déjà']]))}</div>`);
+    ${sec('', hub([['nutrition/decouvrir', 'spark', 'coral', 'À découvrir', discoverHint()], ['nutrition/recettes/toutes', 'book', 'coral', 'Toutes les recettes', recs(RECIPES.filter(ok).length)], ['nutrition/sauces', 'bowl', 'sun', 'Sauces maison', 'À choisir et à doser'], ['nutrition/plats', 'plate', 'sage', 'Mes plats', state.dishes.length ? `${state.dishes.length} enregistré${state.dishes.length > 1 ? 's' : ''}` : 'Mes propres recettes'], ['nutrition/envies', 'love', 'plum', 'J’ai envie de…', 'Avec mes mots'], ['nutrition/materiel', 'flame', 'sky', 'Mon matériel', hasInventory(state.profile.kitchen) ? 'Pris en compte' : 'À indiquer'], ['nutrition/placards', 'cart', 'water', 'Mes placards', 'Ce que j’ai déjà']]))}</div>`);
 }
 async function categoryView(cat) {
   if (lib.cat !== cat) { const keep = lib.cat && !!FIRST[lib.cat] === !!FIRST[cat]; lib.cat = cat; if (!keep) libClear(); lib.refine = { ...lib.refine, origin: null }; }
   const cx = await context([], ctx.plan); ctx.cx = cx; const list = found(cx); const n = libCount(); const has = Object.keys(cx.pantry).length; const keys = [...first().filter((k) => k !== 'pantry' || has), ...lib.on.filter((k) => !first().includes(k))]; const [, name, sub] = CAT[cat] || ['', 'Toutes les recettes', ''];
   return page(banner({ tone: 'sage', back: 'nutrition/recettes', title: name, sub }), `
     <div class="chips" style="margin-top:var(--sp-3)" role="group" aria-label="Filtres"><button class="chip" data-a="libMore" aria-haspopup="dialog">${icon('filter')}Filtrer${n ? ` (${n})` : ''}</button><button class="chip" data-a="libFav" aria-pressed="${!!lib.fav}">Favorites</button>${keys.map((k) => `<button class="chip" data-a="libOn" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`).join('')}</div>
+    ${lib.on.includes('calm') ? `<p class="note sage" style="margin:var(--sp-3) 0 0">${icon('info')}<span>${CALM_NOTE[0]} <a href="${CALM_NOTE[2]}" target="_blank" rel="noopener">Source : ${CALM_NOTE[1]}</a></span></p>` : ''}
     <section class="sec"><p class="hint num" style="margin:0 0 var(--sp-3)">${recs(list.length)}, prix par portion estimés${lib.sort !== 'mix' ? `, ${SORTS[lib.sort].toLowerCase()} d’abord` : ''}</p><div class="shelf">${list.map(card(cx)).join('')}</div>${list.length ? '' : `${empty('Aucune recette ne réunit tous ces filtres.', { art: 'loupe' })}<button class="btn secondary block" data-a="libReset">Enlever les filtres</button>`}
       <a class="txt-btn" href="#/nutrition/materiel">${hasInventory(state.profile.kitchen) ? 'Recettes faisables avec ton matériel. Le modifier' : 'Indiquer mon matériel de cuisine'}${icon('right')}</a>${cat === 'asie' ? `<br><a class="txt-btn" href="#/nutrition/epicerie">Les produits à prévoir${icon('right')}</a>` : ''}</section>`);
 }
 function filterSheet() {
   const chips = (l) => `<div class="chips wrap" style="margin:var(--sp-2) 0 var(--sp-4)">${l.join('')}</div>`; const sweet = ['snacks', 'desserts', 'matin'].includes(lib.cat); const has = Object.keys(ctx.cx.pantry).length > 0;
-  const groups = sweet ? [['Type', [...new Set([...first(), 'treat', 'ahead'])]]] : [['Repas', ['lunch', 'dinner']], ['Organisation', ['quick', 'cheap', ...(has ? ['pantry'] : []), 'ahead', 'oven', 'slow']], ['Envie', ['treat', 'soup', 'protein']], ['Base', ['pasta', 'rice', 'noodle']], ['Régime', ['veg', 'fish', 'meat', 'egg', 'pulse']]];
+  const groups = sweet ? [['Type', [...new Set([...first(), 'treat', 'ahead', 'calm'])]]] : [['Repas', ['lunch', 'dinner']], ['Organisation', ['quick', 'cheap', ...(has ? ['pantry'] : []), 'ahead', 'oven', 'slow']], ['Envie', ['treat', 'soup', 'protein', 'calm']], ['Base', ['pasta', 'rice', 'noodle']], ['Régime', ['veg', 'fish', 'meat', 'egg', 'pulse']]];
   const body = () => `${groups.map(([l, ks]) => `<b>${l}</b>${chips(ks.map((k) => `<button class="chip" data-a="on" data-v="${k}" aria-pressed="${lib.on.includes(k)}">${FILTER[k][1]}</button>`))}`).join('')}
     ${Object.entries(REFINE).filter(([k]) => k !== 'origin' || lib.cat === 'asie').map(([k, [l, o]]) => `<b>${l}</b>${chips(o.map(([v, x]) => `<button class="chip" data-a="ref" data-k="${k}" data-v="${v}" aria-pressed="${lib.refine[k] === v}">${x}</button>`))}`).join('')}
     <b>Trier</b>${chips(Object.entries(SORTS).map(([k, l]) => `<button class="chip" data-a="sort" data-v="${k}" aria-pressed="${lib.sort === k}">${l}</button>`))}
@@ -277,6 +279,7 @@ export default {
       const to = `nutrition/plat/${encodeURIComponent(id)}`; history.replaceState(null, '', `#/${to}`); app.current.path = decodeURIComponent(to); return dishView(id); }
     if (view === 'recette') return recipeView(id, query, ctx.plan);
     if (view === 'recettes') return libraryView(id);
+    if (view === 'decouvrir') return discoverView();
     if (view === 'sauces') return saucesView();
     if (view === 'courses') return shoppingView();
     if (view === 'planning') return planningView();
@@ -321,7 +324,7 @@ export default {
     week() { ahead = !ahead; sel = null; app.refresh(); },
     async fav(el) { const f = state.profile.favRecipes || []; const id = el.dataset.id; await saveProfile({ favRecipes: f.includes(id) ? f.filter((x) => x !== id) : [...f, id] }); app.refresh(); },
     async recEat(el) { const id = await keepMine(el.dataset.id); if (id === el.dataset.id) return eatRecipe(R[id]); app.refresh(); return eatDish(state.dishes.find((d) => d.id === id)); },
-    ...recipeActions, ...shoppingActions, ...monthActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions,
+    ...recipeActions, ...shoppingActions, ...monthActions, ...planningActions, ...energyActions, ...foodActions, ...calcActions, ...dishActions, ...historyActions, ...kitchenActions, ...discoverActions,
   },
   changes: { libQ(el) { lib.q = el.value; const on = !!lib.q.trim(); document.getElementById('lib-res').innerHTML = on ? `<section class="sec">${searchHtml()}</section>` : ''; document.getElementById('lib-home').hidden = on; }, ...shoppingChanges, ...monthChanges, ...planningChanges, ...energyChanges, ...foodChanges, ...calcChanges, ...dishChanges, ...kitchenChanges, ...supChanges },
   mount: shoppingMount,

@@ -31,6 +31,15 @@ export function landscape(d = new Date()) {
     </svg></div>`;
 }
 
+// Page d'arrivée : le même soleil au couchant. Le ciel et la mer sont deux morceaux, pour que l'horizon
+// se pose toujours juste au-dessus des boutons, quelle que soit la hauteur de l'écran.
+export const duskSky = () => '<i class="dk-sun" aria-hidden="true"></i>';
+export const duskSea = () => `<div class="dk-sea" aria-hidden="true"><svg class="dk-w" viewBox="0 0 1200 140" preserveAspectRatio="none">
+  <path class="w1" d="M0 140V52C150 26 330 24 540 44S930 74 1200 34V140Z"/><path class="wl" d="M0 52C150 26 330 24 540 44S930 74 1200 34"/>
+  <path class="w2" d="M0 140V72C210 88 380 60 610 64S980 96 1200 70V140Z"/>
+  <path class="w3" d="M0 140V112C240 92 420 118 660 108S1010 88 1200 106V140Z"/></svg>
+  <svg class="dk-r" viewBox="0 66 100 34"><path d="${REFLECT[0]}"/><path d="${REFLECT[1]}"/></svg></div>`;
+
 // ---------- Les 7 étapes : un soleil qui se lève. Il ne redescend jamais. ----------
 let gid = 0;
 export function rise(level = 0, cls = '') {

@@ -3,7 +3,8 @@ import * as A from '../core/account.js';
 import { readAll, writeRows } from '../core/db.js';
 import { mergeAll, summary } from '../core/merge.js';
 import { state } from '../core/state.js';
-import { mark, wordmark } from '../core/brand.js';
+import { wordmark, APP_JA } from '../core/brand.js';
+import { duskSky, duskSea } from '../art/scenes.js';
 import { icon } from '../core/icons.js';
 import { esc, toast, openSheet, confirmSheet } from '../core/ui.js';
 import { banner, page, sec } from '../core/layout.js';
@@ -19,6 +20,8 @@ const mail = (v = '') => `<div class="field"><label for="ac-mail">Adresse e-mail
 const pass = (id, label, auto, hint = '') => `<div class="field"><label for="${id}">${label}</label><div class="pw"><input id="${id}" class="input" type="password" autocomplete="${auto}" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="txt-btn" data-a="acShow" data-for="${id}" aria-pressed="false">Afficher</button></div>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
 const stay = '<label class="ac-stay"><input id="ac-stay" type="checkbox" checked><span>Rester connecté sur cet appareil</span></label>';
 const picker = (label, cls = 'secondary') => `<label class="btn ${cls} block">${icon('upload')} ${label}<input type="file" accept="application/json,.json" data-c="acFile" class="sr-only"></label>`;
+const restore = `<label class="txt-btn">${icon('upload')} Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-c="acFile" class="sr-only"></label>`;
+const free = '<button class="txt-btn ac-free" data-a="acFree">Continuer sans compte</button>';
 const acShow = (el) => { const i = document.getElementById(el.dataset.for); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; el.textContent = on ? 'Masquer' : 'Afficher'; el.setAttribute('aria-pressed', on); };
 const fail = (err) => { const e = document.getElementById('ac-err'); if (!e) { toast(err.message, 'alert'); return; } e.textContent = err.message; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); };
 // Un seul envoi à la fois : le calcul du mot de passe prend un instant
@@ -27,16 +30,14 @@ const codeBox = (c) => `<p class="ac-code" aria-label="Code de secours">${esc(c)
 const HONEST = 'Ton compte et tes données sont enregistrés dans ce navigateur, sur cet appareil. Rien n’est envoyé, aucun e-mail non plus. Le mot de passe évite qu’on ouvre ton app par curiosité, mais il ne chiffre pas les données.';
 
 // ---------- Page d'arrivée ----------
-let step = 'home'; let file = null; let found = null; let draft = null; let code = ''; let copied = true; let mailWas = '';
+let step = 'home'; let file = null; let found = null; let draft = null; let code = ''; let copied = true; let mailWas = ''; let seen = false;
 const go = (s) => { step = s; app.refresh(); window.scrollTo(0, 0); };
 const back = `<button class="txt-btn" data-a="acHome">${icon('left')} Retour</button>`;
 const form = (body, action, label) => `<form class="ac-form" onsubmit="return false">${body}<p id="ac-err" class="ac-err" role="alert" hidden></p><button class="btn block" data-a="${action}">${label}</button></form>`;
 const VIEWS = {
-  home: () => [found ? 'Tes données sont toujours là' : 'Bienvenue', found
-    ? `<p>On a trouvé des données sur cet appareil : ${inside(found)}.</p><p class="muted">Crée ton compte pour les garder avec toi. Rien n’est effacé, et tu retrouves l’app comme avant.</p>
-      <div class="stack-sm"><button class="btn block" data-a="acNew">Créer mon compte</button>${picker('J’ai une sauvegarde')}<button class="btn secondary block" data-a="acFree">Continuer sans compte</button></div>`
-    : `<p class="muted">Sport, repas et bien-être, un pas après l’autre.</p>
-      <div class="stack-sm"><button class="btn block" data-a="acNew">Créer un compte</button><button class="btn secondary block" data-a="acLogin">Se connecter</button>${picker('J’ai une sauvegarde')}${A.accounts().length ? '' : '<button class="txt-btn ac-free" data-a="acFree">Continuer sans compte</button>'}</div>`],
+  home: () => [found ? 'Tes données sont toujours là' : 'Bienvenue', `${found ? `<p>On a trouvé des données sur cet appareil : ${inside(found)}. Crée ton compte pour les garder avec toi. Rien n’est effacé.</p>` : ''}
+    <button class="btn block" data-a="acNew">${found ? 'Créer mon compte' : 'Créer un compte'}</button><button class="btn block on-sea" data-a="acLogin">Se connecter</button>
+    <div class="gt-more">${restore}${found || !A.accounts().length ? free : ''}</div>`],
   create: () => [file ? 'Crée ton compte ici' : 'Créer un compte', `${file ? `<p class="note sage">${icon('check')}<span>Sauvegarde vérifiée : ${inside(file.sum)}. Elle sera enregistrée dans ce compte.</span></p>` : ''}
     ${form(`${mail(draft?.email || file?.account?.email)}${pass('ac-pass', 'Mot de passe', 'new-password', '8 caractères au moins.')}${stay}`, 'acCreate', 'Créer mon compte')}<p class="hint">${HONEST}</p>${back}`],
   move: () => ['Reprendre tes données ?', `<p>On a trouvé des données sur cet appareil : ${inside(found)}. Veux-tu les transférer vers ton nouveau compte ?</p><p class="muted">Tu retrouves l’app exactement comme avant. Si tu refuses, elles restent ici, à part, et tu pourras les récupérer dans « Mon compte ».</p><p id="ac-err" class="ac-err" role="alert" hidden></p>
@@ -62,7 +63,9 @@ export const gate = {
   async render() {
     if (step === 'home') { found = await A.orphan().catch(() => null); if (!found && A.accounts().length === 1 && !file) step = 'login'; }
     const [title, body] = VIEWS[step]();
-    return `<div class="gate"><div class="ac-brand">${mark()}${wordmark()}</div><section class="sec lift"><h1 class="h2">${title}</h1>${body}</section></div>`;
+    const open = step === 'home' || step === 'choice'; const first = !seen; seen = true; // le soleil ne se lève qu'à l'ouverture
+    return `<div class="gate ${open ? 'open' : 'form'} ${first ? 'first' : ''}"><header class="gt-sky">${duskSky()}<div class="gt-name">${wordmark()}<span class="kana" lang="ja">${APP_JA}</span></div>${open ? `<h1>${title}</h1><p>Sport, repas et bien-être, un pas après l’autre.</p>` : ''}</header>
+      <section class="gt-sea">${duskSea()}<div class="${open ? 'gt-acts' : 'gt-panel'}">${open ? '' : `<h1>${title}</h1>`}${body}</div></section></div>`;
   },
   changes: {
     async acFile(el) {
@@ -89,14 +92,14 @@ export const gate = {
     acDone: () => { history.replaceState(null, '', '#/accueil'); location.reload(); },
   },
 };
-VIEWS.choice = () => ['Bienvenue', `<div class="stack-sm"><button class="btn block" data-a="acLogin">Se connecter</button><button class="btn secondary block" data-a="acNew">Créer un autre compte</button>${picker('J’ai une sauvegarde')}</div>`];
+VIEWS.choice = () => ['Bienvenue', `<button class="btn block" data-a="acLogin">Se connecter</button><button class="btn block on-sea" data-a="acNew">Créer un autre compte</button><div class="gt-more">${restore}</div>`];
 
 // ---------- Mon compte ----------
 export const accountLink = () => { const a = A.me(); return `<a class="list-item" href="#/reglages/compte"><span class="thumb coral">${icon('user')}</span><span class="grow"><span class="nm">Mon compte</span><br><span class="subtle">${a ? esc(a.email) : 'Pas encore de compte'}</span></span>${icon('right', 'chev')}</a>`; };
 export async function accountView() {
   const a = A.me(); const u = await undoable(); const left = a ? await A.leftBehind().catch(() => null) : null;
   const head = banner({ tone: 'plain', back: 'reglages', title: 'Mon compte' });
-  const data = sec('Changer d’appareil', `<p>Enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil avec « J’ai une sauvegarde ». Tout s’enregistre là-bas.</p><p class="subtle">Pas de synchronisation automatique : chaque appareil garde ses données. ${lastBackup()}</p>
+  const data = sec('Changer d’appareil', `<p>Enregistre une sauvegarde ici, puis ouvre-la sur l’autre appareil avec « Restaurer une sauvegarde ». Tout s’enregistre là-bas.</p><p class="subtle">Pas de synchronisation automatique : chaque appareil garde ses données. ${lastBackup()}</p>
     <div class="stack-sm" style="margin-top:var(--sp-4)"><button class="btn block" data-a="export" data-photos="0">${icon('download')} Sauvegarder (sans photos)</button><button class="btn secondary block" data-a="export" data-photos="1">${icon('download')} Sauvegarde complète (avec photos)</button>
     <label class="btn secondary block">${icon('upload')} Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-c="import" class="sr-only"></label>
     ${u ? `<button class="txt-btn" data-a="acUndo">Annuler la restauration du ${day(u.at)}</button>` : ''}</div>`);

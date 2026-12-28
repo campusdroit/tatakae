@@ -80,7 +80,7 @@ mq.addEventListener?.('change', () => { if (!locked) applyTheme(); });
 
 // La barre du navigateur prend la couleur du bandeau affiché
 function tintChrome() {
-  const top = view.querySelector('.land, .stage, .ban');
+  const top = view.querySelector('.gate, .land, .stage, .ban');
   const c = top ? getComputedStyle(top).backgroundColor : getComputedStyle(document.body).backgroundColor;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c));
 }
@@ -124,7 +124,7 @@ const smooth = (screen, before) => !!document.startViewTransition && !document.h
 const share = (e) => { if (seenOn(e)) e.style.viewTransitionName = 'plat'; };
 let renderToken = 0; let goingBack = false; addEventListener('click', (e) => { goingBack = !!e.target.closest?.('[data-a="__back"], .ob-prev, .topbar > a.tb:first-child'); }, true);
 async function render(keepScroll = false) {
-  if (locked) { current = { screen: gate, name: '', params: [], path: '' }; view.classList.add('fullscreen'); tabbar.classList.add('hidden'); view.innerHTML = await gate.render(); document.title = APP_NAME; return; }
+  if (locked) { current = { screen: gate, name: '', params: [], path: '' }; view.classList.add('fullscreen'); tabbar.classList.add('hidden'); view.innerHTML = await gate.render(); tintChrome(); document.title = APP_NAME; return; }
   const { name, params, query, path } = parseHash();
   const screen = ROUTES[name];
   if (!state.onboarded && screen !== onboarding) { history.replaceState(null, '', `#/bienvenue/${state.onb.step || 'accueil'}`); return render(); } // première ouverture : reprise là où on s'était arrêté

@@ -13,6 +13,7 @@ import { isMain } from './account.js';
 import { paused, anyPaused } from './pause.js';
 import { registerDishes } from './dishes.js';
 import { delTrack } from './trackdb.js';
+import { register, emptyFound } from './found.js';
 
 export const state = {
   profile: { ...DEFAULT_PROFILE },
@@ -45,6 +46,8 @@ export const state = {
   body: {},         // « Comprendre mon corps » : { read: { fiche: date }, fav, last } (js/core/body.js)
   care: {},         // Body Wellness : { fav: [routines], vid: { routine: vidéo } } (js/core/care.js)
   onb: {},          // mise en route : { step, a (réponses pas encore validées), doneAt } (js/core/onboarding.js)
+  found: { got: {}, out: {}, links: [], told: {} }, // « À découvrir » : recettes ajoutées ou écartées, liens pour Armin (js/core/found.js)
+  feed: null,       // dernier fichier de la veille, propre à l'appareil : il se retélécharge
   coach: {},        // coach central : { moves: [{ from, to }] }, séances de renforcement déplacées (js/core/coachday.js)
 };
 
@@ -65,8 +68,8 @@ export async function loadState() {
   setAvatar(state.settings.avatar);
   state.habits = await kvGet('habits', DEFAULT_HABITS.map((h) => ({ ...h })));
   state.weeklyGoals = { ...DEFAULT_WEEKLY_GOALS, ...(await kvGet('weeklyGoals', {})) };
-  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}], ['onb', {}]]) state[k] = await kvGet(k, d);
-  registerCustom(state.customEx); registerDishes(state.dishes);
+  for (const [k, d] of [['sessions', []], ['programs', []], ['exPrefs', {}], ['customEx', []], ['live', null], ['walk', null], ['guided', null], ['backup', {}], ['walkPrefs', {}], ['run', {}], ['runLive', null], ['paths', {}], ['pantry', {}], ['prices', []], ['nutri', {}], ['foods', []], ['dishes', []], ['foodPrefs', {}], ['pauses', []], ['coach', {}], ['videos', {}], ['prog', {}], ['body', {}], ['care', {}], ['calis', {}], ['onb', {}], ['found', {}], ['feed', null]]) state[k] = await kvGet(k, d);
+  registerCustom(state.customEx); registerDishes(state.dishes); state.found = { ...emptyFound(), ...state.found }; register(state.feed, state.found);
   state.onboarded = await kvGet('onboarded', false);
   return state;
 }
@@ -92,6 +95,8 @@ export const saveNutri = (patch) => saveKey('nutri', { ...state.nutri, ...patch 
 export const savePauses = (v) => saveKey('pauses', v);
 export const saveFoods = (v) => saveKey('foods', v);
 export async function saveDishes(v) { registerDishes(v); await saveKey('dishes', v); }
+export async function saveFound(patch) { await saveKey('found', { ...state.found, ...patch }); register(state.feed, state.found); }
+export async function saveFeed(v) { await saveKey('feed', v); register(state.feed, state.found); }
 export const saveFoodPrefs = (patch) => saveKey('foodPrefs', { ...state.foodPrefs, ...patch });
 export const saveWalk = (v) => saveKey('walk', v);
 export const saveWalkPrefs = (patch) => saveKey('walkPrefs', { ...state.walkPrefs, ...patch });

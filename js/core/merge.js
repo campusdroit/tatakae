@@ -4,7 +4,7 @@
 // simplement moins de clés : elle suit le même chemin.
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS, DEFAULT_WEEKLY_GOALS } from '../data/defaults.js';
 
-export const DEVICE_KEYS = ['live', 'walk', 'guided', 'runLive', 'backup']; // propres à l'appareil : jamais restaurées
+export const DEVICE_KEYS = ['live', 'walk', 'guided', 'runLive', 'backup', 'feed']; // propres à l'appareil : jamais restaurées
 const DEFAULTS = { profile: DEFAULT_PROFILE, settings: DEFAULT_SETTINGS, weeklyGoals: DEFAULT_WEEKLY_GOALS };
 const LISTS = { habits: 'id', sessions: 'id', programs: 'id', customEx: 'id', foods: 'id', dishes: 'id', pauses: 'id', prices: (x) => `${x.key}|${x.store}|${x.date}` };
 const FAVS = new Set(['fav', 'favRecipes', 'mine']); // listes de favoris : on réunit les deux

@@ -55,7 +55,7 @@ function index(food) {
   const name = norm(food.name).split(' ').filter(Boolean).map(same); const extra = norm(food.words || '').split(' ').filter(Boolean).map(same);
   return { ...food, _n: name, _e: extra, _st: stateOf(CIQUAL_REF[food.id]?.[1] || food.name) };
 }
-const own = FOODS.map(index); const recs = RECIPES.map((r) => ({ recipe: r, ...index({ name: r.name }) }));
+const own = FOODS.map(index); let recs = []; const recipesNow = () => { if (recs.length !== RECIPES.length) recs = RECIPES.map((r) => ({ recipe: r, ...index({ name: r.name }) })); return recs; }; // des recettes s'ajoutent depuis « À découvrir »
 const ODD = /infantile|martinique|reunion|destinees/;
 // Plus petit = plus proche ; null si un des mots manque
 function rank(f, q) {
@@ -74,7 +74,7 @@ const split = (q) => norm(q).split(' ').filter(Boolean).map(same);
 export function search(q, { custom = [], dishes = [], recipes = true, limit = 30 } = {}) {
   const w = split(q); if (!w.length) return [];
   const pool = [...custom.map((c) => ({ food: customFood(c), ...index(customFood(c)), _b: -0.8 })), ...dishes.map((d) => ({ dish: d, ...index({ name: d.name || 'Plat sans nom' }), _b: -0.8 })),
-    ...own.map((f) => ({ ...f, food: FOOD[f.id], _b: -1.3 })), ...(recipes ? recs.map((r) => ({ ...r, _b: 0.3 })) : []), ...(table || []).map((f) => ({ ...f, food: byId.get(f.id), _b: 0 }))];
+    ...own.map((f) => ({ ...f, food: FOOD[f.id], _b: -1.3 })), ...(recipes ? recipesNow().map((r) => ({ ...r, _b: 0.3 })) : []), ...(table || []).map((f) => ({ ...f, food: byId.get(f.id), _b: 0 }))];
   return pool.map((x) => { const s = rank(x, w); return s == null ? null : { s: s + x._b, food: x.food, dish: x.dish, recipe: x.recipe }; }).filter(Boolean).sort((a, b) => a.s - b.s).slice(0, limit);
 }
 

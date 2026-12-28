@@ -16,6 +16,7 @@ import { ING, resolve, idsFor, showQty } from '../data/ingredients.js';
 import { ASIA, onlyAsia } from '../data/asia.js';
 import { fit, stepsOf, scaleStep, aidsOf, needText, lacking } from '../data/gear.js';
 import { recipeNut, recipeItems, portionWeight, roundG, nutOf, scaleNut, extrasOf } from '../core/intake.js';
+import { sourceBlock, choiceBlock } from './discover.js';
 import { costOf, costLines, COST_NAME, LEVEL, keepOf, inCat } from '../core/library.js';
 import * as A from '../core/adapt.js';
 import { asRecipe, dishFromRecipe, dishTotals, itemFrom, itemNut } from '../core/dishes.js';
@@ -39,13 +40,13 @@ export async function recipeView(id, query = {}, plan) {
   const cx = await context([], plan); const mx = { ...cx, memo: new Map() }; const pc = mine ? costOf(asRecipe(mine), mx) : costOf(r, cx); const k = portions / r.servings;
   const f = fit(r, state.profile.kitchen); const ways = f.ok ? f.can : f.all.slice(0, 1); const v = ways[way] || ways[0]; const aids = aidsOf(r, state.profile.kitchen); const tips = mine ? A.notes(r, mine) : [];
   const versions = state.dishes.filter((d) => d.from === r.id && d.items.length); const keep = keepOf(r);
-  return `<header class="rec-top">${topbar({ backBtn: r.isSauce ? 'nutrition/sauces' : 'nutrition' })}<div class="rec-hero">${plate(id, '', { big: true })}</div></header>
+  return `<header class="rec-top">${topbar({ backBtn: r.isSauce ? 'nutrition/sauces' : r.pending ? 'nutrition/decouvrir' : 'nutrition' })}<div class="rec-hero">${plate(id, '', { big: true })}</div></header>
     <div class="wrap"><div class="rec-head"><p class="over num">${times(r, v)}, ${LEVEL[r.level] || esc(r.level)}, ${many(r.servings)}</p>
       <h1>${esc(r.name)}</h1>${r.desc ? `<p class="lead">${esc(r.desc)}</p>` : ''}
       <div class="row wrap" style="gap:var(--sp-2);margin-top:var(--sp-3)">${r.isSauce ? '<span class="tag plum">Sauce maison</span>' : CATEGORIES.filter(([c]) => inCat(r).includes(c)).map(([c, n]) => `<a class="tag plum" href="#/nutrition/recettes/${c}">${n}</a>`).join('')}${r.cuisine ? `<span class="tag">${CUISINES[r.cuisine]}</span>` : ''}${r.balance.map((b) => `<span class="tag ${BALANCE[b].color}">${BALANCE[b].label}</span>`).join('')}</div>
-      ${r.isSauce ? '' : `<button class="btn block" style="margin-top:var(--sp-4);max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
+      ${r.pending ? choiceBlock(r) : r.isSauce ? '' : `<button class="btn block" style="margin-top:var(--sp-4);max-width:420px" data-a="planThis" data-id="${r.id}">${icon('calendar')} Mettre au menu</button>
       <button class="txt-btn" data-a="fav" data-id="${r.id}" aria-pressed="${isFav(r.id)}">${icon('star')} ${isFav(r.id) ? 'Dans tes favorites' : 'Ajouter à mes favorites'}</button> <button class="txt-btn" data-a="recEat" data-id="${r.id}">${icon('bowl')} Je l’ai mangée</button>`} <button class="txt-btn" data-a="recPdf">${icon('download')} Télécharger en PDF</button></div>
-      <div class="split"><div>${ingredients(r, k, v, tips, versions)}</div>
+      <div class="split"><div>${ingredients(r, k, v, tips, versions)}${sourceBlock(r)}</div>
       <div>${numbersOn() ? sec('Valeurs nutritionnelles', mine ? mineNut() : nutBlock(r, portions)) : ''}${sec('Préparation', `${f.ok ? '' : `<p class="note" style="margin:0 0 var(--sp-3)"><span>Il te manque : ${lacking(r, state.profile.kitchen)}. D’après ton matériel, cette recette n’est pas faisable chez toi, elle ne sera donc pas proposée. <a href="#/nutrition/materiel">Voir mon matériel</a></span></p>`}
         ${ways.length > 1 ? `<div class="chips wrap" role="group" aria-label="Mode de cuisson" style="margin-bottom:var(--sp-4)">${ways.map((x, i) => `<button class="chip" data-a="way" data-v="${i}" aria-pressed="${x === v}">${esc(x.label.split(',')[0])}</button>`).join('')}</div>` : ''}
         ${tips.length ? `<p class="note sun" style="margin:0 0 var(--sp-3)">${icon('info')}<span>Étapes de la recette d’origine. Tiens compte des conseils de ta version, sous les ingrédients.</span></p>` : ''}

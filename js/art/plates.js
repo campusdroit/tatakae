@@ -410,6 +410,10 @@ const missing = (e) => { const i = e.target; const s = i.tagName === 'IMG' && i.
 if (typeof document !== 'undefined') { document.addEventListener('load', shown, true); document.addEventListener('error', missing, true); }
 
 export const hasArt = (id) => !!D[id];
+// Dessin d'une recette trouvée par la veille (js/core/found.js) : mêmes contenants et mêmes motifs, rien d'autre
+const VESSELS = ['plate', 'bowl', 'pan', 'dish'];
+export const ARTS = { vessels: VESSELS, motifs: Object.keys(M), ok: (a) => !!a && VESSELS.includes(a.v) && /^#[0-9A-Fa-f]{6}$/.test(a.base) && Array.isArray(a.i) && a.i.length > 0 && a.i.length <= 6 && a.i.every((x) => Array.isArray(x) && typeof x[0] === 'string' && Object.hasOwn(M, x[0]) && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= 24) };
+export const registerArt = (id, a) => { if (ARTS.ok(a)) D[id] = { v: a.v, base: a.base, i: a.i }; };
 function drawn(id, cls = '') {
   const d = D[id] || { v: 'plate', base: '#EFE6C8', i: [['leaf', 5], ['cherry', 5]] };
   return `<span class="dish ${cls}"><svg viewBox="-62 -62 124 124" aria-hidden="true">${V[d.v](d, id)}</svg></span>`;
